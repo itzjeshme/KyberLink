@@ -159,17 +159,64 @@
   #right-indicator-btn{
     top:-16px; right:8px;
   }
-  .indicator-arrow{
+  #light-btn{
+    bottom:-16px; left:8px;
+  }
+  #wiper-btn{
+    bottom:-16px; right:8px;
+  }
+  .indicator-arrow, .wheel-btn-icon{
     width:18px; height:18px;
     display:block;
   }
-  .indicator-arrow path{
+  .indicator-arrow path, .wheel-btn-icon path{
     fill:transparent;
     stroke:var(--text-1);
     stroke-width:1.9;
     stroke-linejoin:round;
     stroke-linecap:round;
     transition:fill .1s ease, stroke .1s ease, filter .1s ease;
+  }
+
+  /* Light button dark blue glow when toggled active (long press, mapped to 7) */
+  #light-btn.active{
+    border-color: #1d4ed8;
+    background: rgba(30, 58, 138, 0.45);
+    box-shadow: 0 0 16px rgba(29, 78, 216, 0.85), inset 0 0 8px rgba(30, 58, 138, 0.65);
+  }
+  #light-btn.active .wheel-btn-icon path{
+    stroke: #60a5fa;
+    filter: drop-shadow(0 0 5px #1d4ed8);
+  }
+  #light-btn.active .wheel-btn-icon path.light-body{
+    fill: #1d4ed8;
+  }
+
+  /* Light button light blue glow when tapped / flashing lights (mapped to 6) */
+  #light-btn.flashing, #light-btn.active.flashing{
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.35);
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.95), inset 0 0 8px rgba(56, 189, 248, 0.6);
+    transform: scale(0.92);
+  }
+  #light-btn.flashing .wheel-btn-icon path, #light-btn.active.flashing .wheel-btn-icon path{
+    stroke: #e0f2fe;
+    filter: drop-shadow(0 0 6px #38bdf8);
+  }
+  #light-btn.flashing .wheel-btn-icon path.light-body, #light-btn.active.flashing .wheel-btn-icon path.light-body{
+    fill: #38bdf8;
+  }
+
+  /* Wiper button momentary tap active state */
+  #wiper-btn:active, #wiper-btn.active{
+    transform: scale(0.92);
+    border-color: var(--amber);
+    background: rgba(255, 106, 0, 0.2);
+    box-shadow: 0 0 14px rgba(255, 106, 0, 0.6), inset 0 0 6px rgba(255, 106, 0, 0.35);
+  }
+  #wiper-btn:active .wheel-btn-icon path, #wiper-btn.active .wheel-btn-icon path{
+    stroke: var(--amber);
+    filter: drop-shadow(0 0 4px rgba(255, 106, 0, 0.6));
   }
 
   @keyframes indicator-arrow-blink {
@@ -490,13 +537,26 @@
             <path d="M 11 5 L 20 12 L 11 19 L 11 15.5 L 4 15.5 L 4 8.5 L 11 8.5 Z" />
           </svg>
         </button>
+        <button type="button" id="light-btn" class="indicator-btn" aria-label="Lights" title="Lights (Tap: 6, Hold: 7)">
+          <svg class="wheel-btn-icon" viewBox="0 0 24 24">
+            <path class="light-body" d="M 14 6 C 18.5 6 20.5 8.7 20.5 12 C 20.5 15.3 18.5 18 14 18 Z" />
+            <path class="light-rays" d="M 11 7.5 L 3.5 7.5 M 11 10.5 L 3.5 10.5 M 11 13.5 L 3.5 13.5 M 11 16.5 L 3.5 16.5" />
+          </svg>
+        </button>
+        <button type="button" id="wiper-btn" class="indicator-btn" aria-label="Wiper" title="Wiper (8)">
+          <svg class="wheel-btn-icon" viewBox="0 0 24 24">
+            <path class="wiper-glass" d="M 3.5 16 C 4.5 8.5 8 6.5 12 6.5 C 16 6.5 19.5 8.5 20.5 16 C 16 18 8 18 3.5 16 Z" />
+            <path class="wiper-arm" d="M 12 17 L 15 8.5" />
+            <path class="wiper-blade" d="M 13 7.8 L 17 9.2" />
+          </svg>
+        </button>
       </div>
     </div>
 
     <div id="pedal-zone">
       <div id="custom-buttons-row">
-        <button class="custom-btn" data-index="0"><span class="glyph">[L]</span><span class="label">LIGHTS</span></button>
-        <button class="custom-btn" data-index="1"><span class="glyph">[I]</span><span class="label">LIMITER</span></button>
+        <button class="custom-btn" data-index="0"><span class="glyph">[L]</span><span class="label">KERS</span></button>
+        <button class="custom-btn" data-index="1"><span class="glyph">[I]</span><span class="label">DRS</span></button>
         <button class="custom-btn" data-index="2"><span class="glyph">[E]</span><span class="label">GEAR UP</span></button>
         <button class="custom-btn" data-index="3"><span class="glyph">[K]</span><span class="label">LOOK BACK</span></button>
         <button class="custom-btn" data-index="4"><span class="glyph">[SPACE]</span><span class="label">HANDBRAKE</span></button>
@@ -646,8 +706,14 @@
     brake: 0,
     clutch: 0,
     horn: false,          // horn button state (mapped to "H" key)
-    leftIndicator: false,  // left indicator state (mapped to "9" key or Button 10)
-    rightIndicator: false, // right indicator state (mapped to "0" key or Button 11)
+    leftIndicator: false,       // left indicator animation state (blinking when active)
+    leftIndicatorPulse: false,  // single keypress pulse for "9" (Button 10 in Forza mode)
+    rightIndicator: false,      // right indicator animation state (blinking when active)
+    rightIndicatorPulse: false, // single keypress pulse for "0" (Button 11 in Forza mode)
+    light: false,          // steady light glow state (long press toggle: dark blue)
+    lightPulse: false,     // single keypress pulse for "7" (Button 12 in Forza mode)
+    lightFlash: false,     // flashing light state (tap: light blue, mapped to "6" key or Button 14)
+    wiper: false,          // wiper button state (mapped to "8" key or Button 13)
     throttleMode: 'click', // 'click' or 'slide'
     brakeMode: 'click',
     clutchMode: 'click',
@@ -680,8 +746,8 @@
     handbrake: 0,          // Forza analog handbrake (0..1)
     forzaButtons: {},      // button_id (1-based) -> bool for vJoy buttons
     customButtons: [
-      { label: "LIGHTS",     key: "l",     pressed: false },
-      { label: "LIMITER",    key: "i",     pressed: false },
+      { label: "KERS",       key: "l",     pressed: false },
+      { label: "DRS",        key: "i",     pressed: false },
       { label: "GEAR UP",    key: "e",     pressed: false },
       { label: "LOOK BACK",  key: "k",     pressed: false },
       { label: "HANDBRAKE",  key: "space", pressed: false },
@@ -695,6 +761,8 @@
   const hornBtn    = $("horn-btn");
   const leftIndBtn  = $("left-indicator-btn");
   const rightIndBtn = $("right-indicator-btn");
+  const lightBtn    = $("light-btn");
+  const wiperBtn    = $("wiper-btn");
   const telemetry  = $("telemetry");
   const led        = $("led");
   const statusText = $("status-text");
@@ -909,36 +977,74 @@
   const FORZA_LEFT_IND_BTN = 10;
   const FORZA_RIGHT_IND_BTN = 11;
 
+  let leftIndPulseTimer = null;
+  function pulseLeftIndicatorKey(){
+    if(leftIndPulseTimer) clearTimeout(leftIndPulseTimer);
+    state.leftIndicatorPulse = true;
+    if(state.forzaMode) state.forzaButtons[FORZA_LEFT_IND_BTN] = true;
+    sendState();
+
+    leftIndPulseTimer = setTimeout(()=>{
+      leftIndPulseTimer = null;
+      state.leftIndicatorPulse = false;
+      if(state.forzaMode) state.forzaButtons[FORZA_LEFT_IND_BTN] = false;
+      sendState();
+    }, 100);
+  }
+
+  let rightIndPulseTimer = null;
+  function pulseRightIndicatorKey(){
+    if(rightIndPulseTimer) clearTimeout(rightIndPulseTimer);
+    state.rightIndicatorPulse = true;
+    if(state.forzaMode) state.forzaButtons[FORZA_RIGHT_IND_BTN] = true;
+    sendState();
+
+    rightIndPulseTimer = setTimeout(()=>{
+      rightIndPulseTimer = null;
+      state.rightIndicatorPulse = false;
+      if(state.forzaMode) state.forzaButtons[FORZA_RIGHT_IND_BTN] = false;
+      sendState();
+    }, 100);
+  }
+
   function toggleIndicator(dir){
     if(dir === "left"){
       state.leftIndicator = !state.leftIndicator;
       leftIndBtn.classList.toggle("blinking", state.leftIndicator);
-      if(state.forzaMode){
-        state.forzaButtons[FORZA_LEFT_IND_BTN] = state.leftIndicator;
-      }
+      pulseLeftIndicatorKey();
     } else if(dir === "right"){
       state.rightIndicator = !state.rightIndicator;
       rightIndBtn.classList.toggle("blinking", state.rightIndicator);
-      if(state.forzaMode){
-        state.forzaButtons[FORZA_RIGHT_IND_BTN] = state.rightIndicator;
-      }
+      pulseRightIndicatorKey();
     }
     vibrate(15);
-    sendState();
   }
 
   function stopIndicators(){
+    if(leftIndPulseTimer){
+      clearTimeout(leftIndPulseTimer);
+      leftIndPulseTimer = null;
+    }
+    if(rightIndPulseTimer){
+      clearTimeout(rightIndPulseTimer);
+      rightIndPulseTimer = null;
+    }
+    state.leftIndicatorPulse = false;
+    state.rightIndicatorPulse = false;
+    if(state.forzaMode){
+      state.forzaButtons[FORZA_LEFT_IND_BTN] = false;
+      state.forzaButtons[FORZA_RIGHT_IND_BTN] = false;
+    }
+
     let changed = false;
     if(state.leftIndicator){
       state.leftIndicator = false;
       leftIndBtn.classList.remove("blinking");
-      if(state.forzaMode) state.forzaButtons[FORZA_LEFT_IND_BTN] = false;
       changed = true;
     }
     if(state.rightIndicator){
       state.rightIndicator = false;
       rightIndBtn.classList.remove("blinking");
-      if(state.forzaMode) state.forzaButtons[FORZA_RIGHT_IND_BTN] = false;
       changed = true;
     }
     if(changed) sendState();
@@ -957,6 +1063,161 @@
   leftIndBtn.addEventListener("pointerup", (e)=>{ e.stopPropagation(); });
   rightIndBtn.addEventListener("pointerup", (e)=>{ e.stopPropagation(); });
 
+  /* ====================================================
+     LIGHT & WIPER BUTTONS — Bottom-left and Bottom-right of wheel
+     Light:
+       - Long press: toggles dark blue glow, mapped to "7" (Button 12 in Forza mode).
+       - Tap: momentary light blue glow for flashing lights, mapped to "6" (Button 14 in Forza mode).
+     Wiper: mapped to "8" key (Button 13 in Forza mode), momentary tap button.
+     ==================================================== */
+  const FORZA_LIGHT_BTN = 12;
+  const FORZA_LIGHT_FLASH_BTN = 14;
+  const FORZA_WIPER_BTN = 13;
+
+  function pressLightFlash(e){
+    state.lightFlash = true;
+    if(state.forzaMode) state.forzaButtons[FORZA_LIGHT_FLASH_BTN] = true;
+    if(lightBtn) lightBtn.classList.add("flashing");
+    vibrate(10);
+    sendState();
+  }
+
+  function releaseLightFlash(e){
+    state.lightFlash = false;
+    if(state.forzaMode) state.forzaButtons[FORZA_LIGHT_FLASH_BTN] = false;
+    if(lightBtn) lightBtn.classList.remove("flashing");
+    sendState();
+  }
+
+  let lightPulseTimer = null;
+  function pulseLightKey(){
+    if(lightPulseTimer) clearTimeout(lightPulseTimer);
+    state.lightPulse = true;
+    if(state.forzaMode) state.forzaButtons[FORZA_LIGHT_BTN] = true;
+    sendState();
+
+    lightPulseTimer = setTimeout(()=>{
+      lightPulseTimer = null;
+      state.lightPulse = false;
+      if(state.forzaMode) state.forzaButtons[FORZA_LIGHT_BTN] = false;
+      sendState();
+    }, 100);
+  }
+
+  function toggleLight(){
+    state.light = !state.light;
+    if(lightBtn) lightBtn.classList.toggle("active", state.light);
+    vibrate(35);
+    pulseLightKey();
+  }
+
+  let lightPressTimer = null;
+  let lightPressStart = 0;
+  let isLightLongPress = false;
+
+  function startLightPress(e){
+    if(e && e.pointerId !== undefined && lightBtn && lightBtn.setPointerCapture){
+      try{ lightBtn.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    isLightLongPress = false;
+    lightPressStart = performance.now();
+
+    // Tap/flash starts immediately with light blue glow & key "6"
+    pressLightFlash(e);
+
+    if(lightPressTimer) clearTimeout(lightPressTimer);
+    lightPressTimer = setTimeout(()=>{
+      lightPressTimer = null;
+      isLightLongPress = true;
+
+      // Release flash
+      releaseLightFlash(e);
+
+      // Long press threshold reached: toggle steady lights (dark blue & key "7")
+      toggleLight();
+    }, 400);
+
+    if(e && e.preventDefault) e.preventDefault();
+  }
+
+  function endLightPress(e){
+    if(lightPressTimer){
+      clearTimeout(lightPressTimer);
+      lightPressTimer = null;
+    }
+
+    if(isLightLongPress){
+      isLightLongPress = false;
+      return;
+    }
+
+    // It was a short tap: ensure key "6" and light blue glow are held for a brief minimum (~80ms)
+    // so game engines and displays cleanly register the flash
+    const elapsed = performance.now() - lightPressStart;
+    const remaining = Math.max(0, 80 - elapsed);
+    setTimeout(()=>{
+      releaseLightFlash(e);
+    }, remaining);
+  }
+
+  let wiperPid = null;
+  function pressWiper(e){
+    if(wiperPid !== null) return;
+    wiperPid = e ? e.pointerId : "wiper";
+    if(e && e.pointerId !== undefined && wiperBtn && wiperBtn.setPointerCapture){
+      try{ wiperBtn.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    state.wiper = true;
+    if(state.forzaMode){
+      state.forzaButtons[FORZA_WIPER_BTN] = true;
+    }
+    if(wiperBtn) wiperBtn.classList.add("active");
+    vibrate(15);
+    sendState();
+    if(e && e.preventDefault) e.preventDefault();
+  }
+
+  function releaseWiper(e){
+    if(e && e.pointerId !== undefined && wiperPid !== null && e.pointerId !== wiperPid) return;
+    wiperPid = null;
+    state.wiper = false;
+    if(state.forzaMode){
+      state.forzaButtons[FORZA_WIPER_BTN] = false;
+    }
+    if(wiperBtn) wiperBtn.classList.remove("active");
+    sendState();
+  }
+
+  if(lightBtn){
+    lightBtn.addEventListener("pointerdown", (e)=>{
+      startLightPress(e);
+      e.stopPropagation();
+    });
+    lightBtn.addEventListener("pointerup", (e)=>{
+      endLightPress(e);
+      e.stopPropagation();
+    });
+    lightBtn.addEventListener("pointercancel", endLightPress);
+    lightBtn.addEventListener("lostpointercapture", endLightPress);
+  }
+
+  if(wiperBtn){
+    wiperBtn.addEventListener("pointerdown", (e)=>{
+      pressWiper(e);
+      e.stopPropagation();
+    });
+    wiperBtn.addEventListener("pointerup", (e)=>{
+      releaseWiper(e);
+      e.stopPropagation();
+    });
+    wiperBtn.addEventListener("pointercancel", releaseWiper);
+    wiperBtn.addEventListener("lostpointercapture", (e)=>{
+      if(wiperPid !== null){
+        releaseWiper(e);
+      }
+    });
+  }
+
   window.addEventListener("keydown", (e)=>{
     if(!e.key || e.repeat) return;
     const tag = document.activeElement ? document.activeElement.tagName : "";
@@ -967,14 +1228,24 @@
       toggleIndicator("left");
     } else if(e.key === "0"){
       toggleIndicator("right");
+    } else if(e.key === "6"){
+      pressLightFlash(e);
+    } else if(e.key === "7"){
+      toggleLight();
+    } else if(e.key === "8"){
+      pressWiper(e);
     }
   });
   window.addEventListener("keyup", (e)=>{
-    if(e.key && e.key.toLowerCase() === "h"){
-      const tag = document.activeElement ? document.activeElement.tagName : "";
-      if(tag !== "INPUT" && tag !== "TEXTAREA"){
-        releaseHorn(e);
-      }
+    if(!e.key) return;
+    const tag = document.activeElement ? document.activeElement.tagName : "";
+    if(tag === "INPUT" || tag === "TEXTAREA") return;
+    if(e.key.toLowerCase() === "h"){
+      releaseHorn(e);
+    } else if(e.key === "6"){
+      releaseLightFlash(e);
+    } else if(e.key === "8"){
+      releaseWiper(e);
     }
   });
 
@@ -1337,8 +1608,11 @@
       state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
       if(!state.forzaMode){
         customKeys["h"] = !!customKeys["h"] || !!state.horn;
-        customKeys["9"] = !!state.leftIndicator;
-        customKeys["0"] = !!state.rightIndicator;
+        customKeys["9"] = !!state.leftIndicatorPulse;
+        customKeys["0"] = !!state.rightIndicatorPulse;
+        customKeys["6"] = !!state.lightFlash;
+        customKeys["7"] = !!state.lightPulse;
+        customKeys["8"] = !!state.wiper;
       }
       const payload = {
         Normalized_Steering: Math.round((state.normalized||0)*1000)/1000,
@@ -1350,8 +1624,11 @@
         Clutch_State: !!state.clutch,
         Custom_Keys: customKeys,
         Horn_State: !state.forzaMode && !!state.horn,
-        Left_Indicator_State: !state.forzaMode && !!state.leftIndicator,
-        Right_Indicator_State: !state.forzaMode && !!state.rightIndicator
+        Left_Indicator_State: !state.forzaMode && !!state.leftIndicatorPulse,
+        Right_Indicator_State: !state.forzaMode && !!state.rightIndicatorPulse,
+        Light_Flash_State: !state.forzaMode && !!state.lightFlash,
+        Light_State: !state.forzaMode && !!state.lightPulse,
+        Wiper_State: !state.forzaMode && !!state.wiper
       };
       if(state.forzaMode){
         payload.Handbrake_Value = state.handbrake || 0.0;
@@ -1729,12 +2006,17 @@
       state.forzaButtons = {};
     } else {
       if(state.horn) state.forzaButtons[FORZA_HORN_BTN] = true;
-      if(state.leftIndicator) state.forzaButtons[FORZA_LEFT_IND_BTN] = true;
-      if(state.rightIndicator) state.forzaButtons[FORZA_RIGHT_IND_BTN] = true;
+      if(state.leftIndicatorPulse) state.forzaButtons[FORZA_LEFT_IND_BTN] = true;
+      if(state.rightIndicatorPulse) state.forzaButtons[FORZA_RIGHT_IND_BTN] = true;
+      if(state.lightPulse) state.forzaButtons[FORZA_LIGHT_BTN] = true;
+      if(state.lightFlash) state.forzaButtons[FORZA_LIGHT_FLASH_BTN] = true;
+      if(state.wiper) state.forzaButtons[FORZA_WIPER_BTN] = true;
     }
     if(hornBtn) hornBtn.title = state.forzaMode ? "Horn (Button 9)" : "Horn (H)";
     if(leftIndBtn) leftIndBtn.title = state.forzaMode ? "Left Indicator (Button 10)" : "Left Indicator (9)";
     if(rightIndBtn) rightIndBtn.title = state.forzaMode ? "Right Indicator (Button 11)" : "Right Indicator (0)";
+    if(lightBtn) lightBtn.title = state.forzaMode ? "Lights (Tap: Button 14, Hold: Button 12)" : "Lights (Tap: 6, Hold: 7)";
+    if(wiperBtn) wiperBtn.title = state.forzaMode ? "Wiper (Button 13)" : "Wiper (8)";
     renderAllCustomButtons();
     try{ localStorage.setItem("kyberlink_forza_mode", state.forzaMode ? "1" : "0"); }catch(e){}
     if(fromTap) vibrate(30);
@@ -1791,12 +2073,18 @@
       haptics.silence();
       if(state.horn) releaseHorn();
       stopIndicators();
+      if(state.lightFlash) releaseLightFlash();
+      if(lightPulseTimer){ clearTimeout(lightPulseTimer); lightPulseTimer = null; state.lightPulse = false; }
+      if(state.wiper) releaseWiper();
     }
   });
   window.addEventListener("pagehide", ()=>{
     haptics.silence();
     if(state.horn) releaseHorn();
     stopIndicators();
+    if(state.lightFlash) releaseLightFlash();
+    if(lightPulseTimer){ clearTimeout(lightPulseTimer); lightPulseTimer = null; state.lightPulse = false; }
+    if(state.wiper) releaseWiper();
   });
 
   /* ====================================================

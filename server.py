@@ -9,7 +9,8 @@ What this does
        { "Normalized_Steering": -1.0..1.0, "Throttle_State": bool,
          "Brake_State": bool, "Custom_Keys": {"<key name>": bool, ...},
          "Horn_State": bool, "Left_Indicator_State": bool,
-         "Right_Indicator_State": bool }
+         "Right_Indicator_State": bool, "Light_Flash_State": bool,
+         "Light_State": bool, "Wiper_State": bool }
 3. Feeds a vJoy virtual joystick, which Windows and KyberLink see as a
    real DirectInput controller:
        - Steering     -> vJoy X axis  (absolute position, no mouse involved)
@@ -1363,6 +1364,27 @@ async def handle_client(websocket):
                     custom_keys["0"] = True
                 elif "0" not in custom_keys and controller.custom_key_states.get("0", False):
                     custom_keys["0"] = False
+
+            flash_state = data.get("Light_Flash_State")
+            if flash_state is not None and not controller.forza_mode:
+                if flash_state:
+                    custom_keys["6"] = True
+                elif "6" not in custom_keys and controller.custom_key_states.get("6", False):
+                    custom_keys["6"] = False
+
+            light_state = data.get("Light_State")
+            if light_state is not None and not controller.forza_mode:
+                if light_state:
+                    custom_keys["7"] = True
+                elif "7" not in custom_keys and controller.custom_key_states.get("7", False):
+                    custom_keys["7"] = False
+
+            wiper_state = data.get("Wiper_State")
+            if wiper_state is not None and not controller.forza_mode:
+                if wiper_state:
+                    custom_keys["8"] = True
+                elif "8" not in custom_keys and controller.custom_key_states.get("8", False):
+                    custom_keys["8"] = False
 
             controller.steering = steer
             controller.throttle = float(data.get("Throttle_Value", 1.0 if data.get("Throttle_State", False) else 0.0))
