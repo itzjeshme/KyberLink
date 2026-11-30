@@ -1043,6 +1043,7 @@ class ControllerState:
         self.forza_mode = FORZA_MODE_DEFAULT
         self.handbrake = 0.0
         self.forza_buttons = {}   # button_id (1-based) -> bool
+        self.pedal_direct = False
 
 
 controller = ControllerState()
@@ -1107,9 +1108,14 @@ async def output_loop():
             brk_target = (BRAKE_MAX * controller.brake) if live else 0.0
             clt_target = (CLUTCH_MAX * controller.clutch) if live else 0.0
             
-            controller.out_throttle = approach(controller.out_throttle, thr_target, THROTTLE_RISE, THROTTLE_FALL, dt)
-            controller.out_brake = approach(controller.out_brake, brk_target, BRAKE_RISE, BRAKE_FALL, dt)
-            controller.out_clutch = approach(controller.out_clutch, clt_target, CLUTCH_RISE, CLUTCH_FALL, dt)
+            if controller.pedal_direct:
+                controller.out_throttle = thr_target
+                controller.out_brake = brk_target
+                controller.out_clutch = clt_target
+            else:
+                controller.out_throttle = approach(controller.out_throttle, thr_target, THROTTLE_RISE, THROTTLE_FALL, dt)
+                controller.out_brake = approach(controller.out_brake, brk_target, BRAKE_RISE, BRAKE_FALL, dt)
+                controller.out_clutch = approach(controller.out_clutch, clt_target, CLUTCH_RISE, CLUTCH_FALL, dt)
 
             if controller.forza_mode:
                 # Forza mode: steer normal, pedals inverted (0=full, max=released)
@@ -1391,6 +1397,7 @@ async def handle_client(websocket):
             controller.brake = float(data.get("Brake_Value", 1.0 if data.get("Brake_State", False) else 0.0))
             controller.clutch = float(data.get("Clutch_Value", 1.0 if data.get("Clutch_State", False) else 0.0))
             controller.handbrake = float(data.get("Handbrake_Value", 1.0 if data.get("Handbrake_State", False) else 0.0))
+            controller.pedal_direct = bool(data.get("Pedal_Direct", False))
             forza_btns = data.get("Forza_Buttons", {})
             if isinstance(forza_btns, dict):
                 controller.forza_buttons = {int(k): bool(v) for k, v in forza_btns.items() if str(k).isdigit()}

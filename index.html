@@ -532,6 +532,184 @@
     transition:filter .12s, transform .12s;
   }
   #close-drawer:active{ filter:brightness(.9); transform:scale(.99); }
+
+  /* ---------- Curve Pedal Mode & Editor Modal ---------- */
+  .pedal-mode-wrap{ margin-bottom:8px; }
+  .pedal-curve-row{ margin-top:4px; display:flex; justify-content:flex-end; }
+  .curve-edit-btn{
+    background:var(--bg-2); border:1px solid var(--amber-dim); color:var(--amber);
+    font-family:var(--mono); font-size:10px; font-weight:700; padding:5px 10px;
+    border-radius:4px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;
+    letter-spacing:.04em; transition:all .15s ease;
+  }
+  .curve-edit-btn:hover, .curve-edit-btn:active{
+    background:rgba(255,106,0,0.15); border-color:var(--amber);
+  }
+
+  #curve-modal-backdrop{
+    position:absolute; inset:0; background:rgba(0,0,0,0.75); z-index:59;
+    backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+  }
+  #curve-modal-backdrop.hidden{ display:none !important; }
+  #curve-modal{
+    position:absolute; inset:0; z-index:60;
+    width:100%; height:100%;
+    background:var(--bg-0);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    animation:settings-in .15s ease-out;
+  }
+  #curve-modal.hidden{ display:none !important; }
+
+  #curve-modal-header{
+    flex:0 0 auto; height:42px;
+    background:var(--bg-1); border-bottom:1px solid var(--line);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 12px; z-index:2;
+  }
+  #curve-modal-title-group{
+    display:flex; align-items:center; gap:8px; min-width:0;
+  }
+  #curve-modal-icon{ font-size:14px; }
+  #curve-modal-title{
+    font-family:var(--mono); font-size:12px; font-weight:700;
+    letter-spacing:.1em; color:var(--text-0); white-space:nowrap;
+  }
+  .curve-badge{
+    font-family:var(--mono); font-size:9.5px; font-weight:700;
+    padding:2px 6px; border-radius:3px; letter-spacing:.06em;
+    background:rgba(255,106,0,0.15); color:var(--amber); border:1px solid var(--amber-dim);
+  }
+  .curve-badge.throttle{ background:rgba(31,174,92,0.15); color:var(--green-glow); border-color:var(--green); }
+  .curve-badge.brake{ background:rgba(226,58,58,0.15); color:var(--red-glow); border-color:var(--red); }
+  .curve-badge.clutch{ background:rgba(255,235,59,0.15); color:var(--yellow-glow); border-color:var(--yellow); }
+
+  #curve-tab-bar{
+    flex:0 0 auto; height:36px;
+    display:flex; gap:4px; background:var(--bg-1);
+    padding:3px 10px; border-bottom:1px solid var(--line);
+  }
+  .curve-tab-btn{
+    flex:1; border:none; background:var(--bg-2); color:var(--text-1);
+    font-family:var(--mono); font-size:10.5px; font-weight:700;
+    border-radius:4px; cursor:pointer; display:flex; align-items:center;
+    justify-content:center; gap:5px; transition:all .15s ease;
+  }
+  .curve-tab-btn .tab-arrow{ font-size:12px; }
+  .curve-tab-btn .tab-hint{ font-size:9px; opacity:.65; font-weight:400; }
+  .curve-tab-btn.active{
+    background:rgba(255,106,0,0.16); color:var(--amber);
+    box-shadow:inset 0 0 0 1px var(--amber);
+  }
+
+  #curve-toolbar{
+    flex:0 0 auto;
+    background:var(--bg-1); border-bottom:1px solid var(--line);
+    padding:5px 10px; display:flex; align-items:center;
+    justify-content:space-between; gap:6px; flex-wrap:wrap;
+  }
+  .curve-tool-group{ display:flex; align-items:center; gap:4px; }
+  .curve-tool-btn{
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:10px; padding:4px 8px; border-radius:4px;
+    cursor:pointer; display:inline-flex; align-items:center; gap:3px;
+    transition:all .15s ease; user-select:none;
+  }
+  .curve-tool-btn:hover, .curve-tool-btn:active{
+    border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,0.08);
+  }
+  .curve-tool-btn.primary{
+    background:var(--amber); border-color:var(--amber); color:var(--bg-0); font-weight:700;
+  }
+  .curve-tool-btn.primary:hover{ filter:brightness(1.1); }
+  .curve-tool-btn.danger{
+    background:rgba(226,58,58,0.15); border-color:rgba(226,58,58,0.3); color:var(--red-glow);
+  }
+  .curve-tool-btn.danger:hover, .curve-tool-btn.danger:active{
+    background:var(--red); color:#fff;
+  }
+  .curve-tool-btn:disabled{ opacity:.35; cursor:not-allowed; border-color:var(--line); }
+
+  .duration-ctrl{
+    display:flex; align-items:center; gap:3px; background:var(--bg-2);
+    border:1px solid var(--line); border-radius:4px; padding:2px 6px;
+  }
+  .duration-label{ font-family:var(--mono); font-size:9.5px; color:var(--text-1); font-weight:700; }
+  .duration-step-btn{
+    background:none; border:none; color:var(--amber); font-family:var(--mono);
+    font-size:13px; font-weight:700; width:18px; height:18px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; border-radius:3px;
+  }
+  .duration-step-btn:active{ background:rgba(255,106,0,0.2); }
+  #curve-duration-input{
+    width:38px; background:var(--bg-0); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:11px; font-weight:700; text-align:center;
+    padding:2px 0; border-radius:3px; -moz-appearance:textfield;
+  }
+  #curve-duration-input::-webkit-outer-spin-button, #curve-duration-input::-webkit-inner-spin-button{
+    -webkit-appearance:none; margin:0;
+  }
+  .duration-unit{ font-family:var(--mono); font-size:10px; color:var(--text-1); }
+
+  #curve-modal-body{
+    flex:1 1 auto; min-height:0; display:flex; padding:8px 10px; overflow:hidden;
+  }
+  .curve-main-layout{
+    flex:1 1 auto; display:flex; flex-direction:column; min-height:0;
+  }
+  .curve-canvas-card{
+    background:var(--bg-1); border:1px solid var(--line); border-radius:6px;
+    padding:8px; display:flex; flex-direction:column; gap:6px; min-height:0; flex:1 1 auto;
+  }
+  .curve-info-bar{
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:9.5px; font-family:var(--sans); color:var(--text-1); gap:6px;
+  }
+  .curve-legend{ display:flex; gap:8px; font-size:9px; font-family:var(--mono); color:var(--text-1); }
+  .leg-item{ display:flex; align-items:center; gap:4px; }
+  .leg-dot{ width:6px; height:6px; border-radius:50%; }
+  .leg-dot.key{ background:#fff; }
+  .leg-dot.tangent{ background:#fbbf24; }
+  .leg-dot.line{ background:#38bdf8; }
+
+  .curve-canvas-wrap{
+    position:relative; flex:1 1 auto; min-height:140px;
+    background:#07090d; border:1px solid #1e2433; border-radius:5px;
+    overflow:hidden; touch-action:none;
+  }
+  #modalCurveCanvas{
+    display:block; width:100%; height:100%; cursor:crosshair; touch-action:none;
+  }
+
+  .curve-simulator{
+    flex:0 0 auto; display:flex; flex-direction:column; gap:4px;
+  }
+  .curve-sim-readout{
+    display:flex; justify-content:space-between; font-family:var(--mono);
+    font-size:10px; color:var(--text-1);
+  }
+  .curve-sim-readout strong{ color:#38bdf8; }
+  .curve-gauge-wrapper{
+    height:10px; background:#07090d; border:1px solid #1e2433;
+    border-radius:999px; overflow:hidden; position:relative;
+  }
+  .curve-gauge-fill{
+    height:100%; width:0%; background:linear-gradient(90deg, #3b82f6, #38bdf8);
+    border-radius:999px; transition:width 0.04s linear;
+  }
+  .curve-time-slider{
+    width:100%; height:5px; accent-color:#38bdf8; cursor:pointer;
+  }
+
+  @media (max-height: 480px){
+    #curve-modal-header{ height:36px; padding:0 8px; }
+    #curve-tab-bar{ height:30px; padding:2px 8px; }
+    .curve-tab-btn{ font-size:9.5px; }
+    #curve-toolbar{ padding:3px 8px; gap:4px; }
+    .curve-tool-btn{ font-size:9px; padding:3px 6px; }
+    .curve-instruction{ display:none; }
+    .curve-canvas-card{ padding:6px; gap:4px; }
+  }
 </style>
 </head>
 <body>
@@ -777,6 +955,98 @@
     </div>
   </div>
 
+  <!-- ====================================================
+       CURVE PEDAL EDITOR MODAL
+       ==================================================== -->
+  <div id="curve-modal-backdrop" class="hidden"></div>
+  <div id="curve-modal" class="hidden">
+    <div id="curve-modal-header">
+      <div id="curve-modal-title-group">
+        <span id="curve-modal-icon">📈</span>
+        <span id="curve-modal-title">THROTTLE CURVE EDITOR</span>
+        <span id="curve-modal-pedal-badge" class="curve-badge throttle">THROTTLE</span>
+      </div>
+      <div id="curve-modal-header-actions">
+        <button type="button" id="close-curve-modal-btn" class="drawer-close-btn" aria-label="Close Curve Editor">
+          <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span>DONE</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab Bar: When Pressed vs When Released -->
+    <div id="curve-tab-bar">
+      <button type="button" class="curve-tab-btn active" id="tab-press" data-tab="press">
+        <span class="tab-arrow">⇗</span> WHEN PRESSED
+        <span class="tab-hint">(Pedal Hold)</span>
+      </button>
+      <button type="button" class="curve-tab-btn" id="tab-release" data-tab="release">
+        <span class="tab-arrow">⇘</span> WHEN RELEASED
+        <span class="tab-hint">(Return to 0)</span>
+      </button>
+    </div>
+
+    <!-- Controls & Toolbar -->
+    <div id="curve-toolbar">
+      <div class="curve-tool-group presets">
+        <button type="button" class="curve-tool-btn" data-preset="linear">Linear</button>
+        <button type="button" class="curve-tool-btn extra-preset" data-preset="ease-in">Ease In</button>
+        <button type="button" class="curve-tool-btn extra-preset" data-preset="ease-out">Ease Out</button>
+        <button type="button" class="curve-tool-btn" data-preset="s-curve">S-Curve</button>
+        <button type="button" class="curve-tool-btn" id="curve-reset-btn" title="Reset to default">↺</button>
+      </div>
+
+      <div class="curve-tool-group duration-ctrl">
+        <span class="duration-label">DURATION:</span>
+        <button type="button" class="duration-step-btn" id="curve-dur-minus">−</button>
+        <input type="number" id="curve-duration-input" min="0.2" max="10.0" step="0.1" value="3.0">
+        <span class="duration-unit">s</span>
+        <button type="button" class="duration-step-btn" id="curve-dur-plus">+</button>
+      </div>
+
+      <div class="curve-tool-group actions">
+        <button type="button" class="curve-tool-btn" id="curve-fit-btn" title="Reset Zoom / Pan">⌕ Fit</button>
+        <button type="button" class="curve-tool-btn primary" id="curve-add-key-btn">+ Key</button>
+        <button type="button" class="curve-tool-btn danger" id="curve-del-key-btn" disabled>🗑</button>
+        <button type="button" class="curve-tool-btn" id="curve-play-btn">▶ Test</button>
+      </div>
+    </div>
+
+    <!-- Main Editor Body -->
+    <div id="curve-modal-body">
+      <div class="curve-main-layout">
+        <!-- Canvas Card -->
+        <div class="curve-canvas-card">
+          <div class="curve-info-bar">
+            <span class="curve-instruction">Drag empty space to pan. <b>Double-tap curve</b> to add key. Pinch to zoom.</span>
+            <div class="curve-legend">
+              <span class="leg-item"><span class="leg-dot key"></span>Key</span>
+              <span class="leg-item"><span class="leg-dot tangent"></span>Tangent</span>
+              <span class="leg-item"><span class="leg-dot line"></span>Curve</span>
+            </div>
+          </div>
+          <div class="curve-canvas-wrap" id="modalCanvasContainer">
+            <canvas id="modalCurveCanvas"></canvas>
+          </div>
+          <!-- Scrubber & Gauge -->
+          <div class="curve-simulator">
+            <div class="curve-sim-readout">
+              <span>Time: <strong id="curveSimTime">0.00 s</strong></span>
+              <span>Axle Position: <strong id="curveSimAxle">0.00 %</strong></span>
+            </div>
+            <div class="curve-gauge-wrapper">
+              <div class="curve-gauge-fill" id="curveGaugeFill"></div>
+            </div>
+            <input type="range" class="curve-time-slider" id="curveScrubberSlider" min="0" max="3" step="0.01" value="0">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
@@ -805,9 +1075,61 @@
     lightPulse: false,     // single keypress pulse for "7" (Button 12 in Forza mode)
     lightFlash: false,     // flashing light state (tap: light blue, mapped to "6" key or Button 14)
     wiper: false,          // wiper button state (mapped to "8" key or Button 13)
-    throttleMode: 'click', // 'click' or 'slide'
+    throttleMode: 'click', // 'click', 'slide', or 'curve'
     brakeMode: 'click',
     clutchMode: 'click',
+    currentEditingPedal: 'throttle',
+    currentEditingTab: 'press',
+    pedalCurves: {
+      throttle: {
+        press: {
+          duration: 3.0,
+          keyframes: [
+            { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: -20.0 }, handleOut: { dt: 1.0, dval: 33.333 } },
+            { t: 3.0, val: 100.0, handleIn: { dt: -1.0, dval: -33.333 }, handleOut: { dt: 0.6, dval: 20.0 } }
+          ]
+        },
+        release: {
+          duration: 3.0,
+          keyframes: [
+            { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 20.0 }, handleOut: { dt: 1.0, dval: -33.333 } },
+            { t: 3.0, val: 0.0, handleIn: { dt: -1.0, dval: 33.333 }, handleOut: { dt: 0.6, dval: -20.0 } }
+          ]
+        }
+      },
+      brake: {
+        press: {
+          duration: 3.0,
+          keyframes: [
+            { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: -20.0 }, handleOut: { dt: 1.0, dval: 33.333 } },
+            { t: 3.0, val: 100.0, handleIn: { dt: -1.0, dval: -33.333 }, handleOut: { dt: 0.6, dval: 20.0 } }
+          ]
+        },
+        release: {
+          duration: 3.0,
+          keyframes: [
+            { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 20.0 }, handleOut: { dt: 1.0, dval: -33.333 } },
+            { t: 3.0, val: 0.0, handleIn: { dt: -1.0, dval: 33.333 }, handleOut: { dt: 0.6, dval: -20.0 } }
+          ]
+        }
+      },
+      clutch: {
+        press: {
+          duration: 3.0,
+          keyframes: [
+            { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: -20.0 }, handleOut: { dt: 1.0, dval: 33.333 } },
+            { t: 3.0, val: 100.0, handleIn: { dt: -1.0, dval: -33.333 }, handleOut: { dt: 0.6, dval: 20.0 } }
+          ]
+        },
+        release: {
+          duration: 3.0,
+          keyframes: [
+            { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 20.0 }, handleOut: { dt: 1.0, dval: -33.333 } },
+            { t: 3.0, val: 0.0, handleIn: { dt: -1.0, dval: 33.333 }, handleOut: { dt: 0.6, dval: -20.0 } }
+          ]
+        }
+      }
+    },
     ws: null,
     wsConnected: false,
     ffbMode: false,        // false = normal steering, true = force feedback (phone vibrates)
@@ -1355,6 +1677,1009 @@
   });
 
   /* ====================================================
+     CURVE EVALUATION MATHEMATICS & HELPER UTILITIES
+     ==================================================== */
+  function evaluateCurveAt(t, kfs) {
+    if (!kfs || kfs.length === 0) return 0;
+    if (t <= kfs[0].t) return kfs[0].val;
+    if (t >= kfs[kfs.length - 1].t) return kfs[kfs.length - 1].val;
+
+    for (let i = 0; i < kfs.length - 1; i++) {
+      const k0 = kfs[i];
+      const k1 = kfs[i + 1];
+      if (t >= k0.t && t <= k1.t) {
+        const p0 = { x: k0.t, y: k0.val };
+        const p1 = { x: k0.t + k0.handleOut.dt, y: k0.val + k0.handleOut.dval };
+        const p2 = { x: k1.t + k1.handleIn.dt, y: k1.val + k1.handleIn.dval };
+        const p3 = { x: k1.t, y: k1.val };
+
+        let low = 0.0, high = 1.0, u = 0.5;
+        for (let iter = 0; iter < 18; iter++) {
+          u = (low + high) * 0.5;
+          const oneMinusU = 1 - u;
+          const xt = oneMinusU**3 * p0.x +
+                     3 * oneMinusU**2 * u * p1.x +
+                     3 * oneMinusU * u**2 * p2.x +
+                     u**3 * p3.x;
+          if (xt < t) low = u;
+          else high = u;
+        }
+
+        const oneMinusU = 1 - u;
+        const yt = oneMinusU**3 * p0.y +
+                   3 * oneMinusU**2 * u * p1.y +
+                   3 * oneMinusU * u**2 * p2.y +
+                   u**3 * p3.y;
+        return yt;
+      }
+    }
+    return 0;
+  }
+
+  function findTimeForVal(targetVal, kfs, duration) {
+    if (!kfs || kfs.length === 0) return 0;
+    if (targetVal <= 0.01) return 0;
+    let low = 0.0, high = duration || 3.0;
+    for (let i = 0; i < 20; i++) {
+      const mid = (low + high) * 0.5;
+      const v = evaluateCurveAt(mid, kfs);
+      if (v < targetVal) low = mid;
+      else high = mid;
+    }
+    return (low + high) * 0.5;
+  }
+
+  function getNiceStep(range, targetTicks) {
+    if (range <= 0) return 1;
+    const roughStep = range / targetTicks;
+    const pow = Math.pow(10, Math.floor(Math.log10(roughStep)));
+    const factor = roughStep / pow;
+    let niceFactor;
+    if (factor < 1.5) niceFactor = 1;
+    else if (factor < 3.5) niceFactor = 2;
+    else if (factor < 7.5) niceFactor = 5;
+    else niceFactor = 10;
+    return niceFactor * pow;
+  }
+
+  /* ====================================================
+     CURVE EDITOR MODAL CONTROLLER
+     ==================================================== */
+  const curveModalBackdrop = $("curve-modal-backdrop");
+  const curveModal = $("curve-modal");
+  const curveModalTitle = $("curve-modal-title");
+  const curveModalBadge = $("curve-modal-pedal-badge");
+  const closeCurveModalBtn = $("close-curve-modal-btn");
+  const tabPressBtn = $("tab-press");
+  const tabReleaseBtn = $("tab-release");
+  const modalCanvasContainer = $("modalCanvasContainer");
+  const modalCurveCanvas = $("modalCurveCanvas");
+  const modalCtx = modalCurveCanvas.getContext("2d");
+  const curveDurationInput = $("curve-duration-input");
+  const curveDurMinus = $("curve-dur-minus");
+  const curveDurPlus = $("curve-dur-plus");
+  const curveFitBtn = $("curve-fit-btn");
+  const curveAddKeyBtn = $("curve-add-key-btn");
+  const curveDelKeyBtn = $("curve-del-key-btn");
+  const curvePlayBtn = $("curve-play-btn");
+  const curveResetBtn = $("curve-reset-btn");
+  const curveScrubberSlider = $("curveScrubberSlider");
+  const curveSimTime = $("curveSimTime");
+  const curveSimAxle = $("curveSimAxle");
+  const curveGaugeFill = $("curveGaugeFill");
+
+  let modalViewTimeMin = 0.0;
+  let modalViewTimeMax = 3.0;
+  let modalViewAxleMin = 0.0;
+  let modalViewAxleMax = 100.0;
+  let modalSelectedKeyIndex = -1;
+  let modalActiveDrag = null;
+  let modalCurrentTime = 0.0;
+  let modalIsPlaying = false;
+  let modalAnimFrameId = null;
+  const modalActivePointers = new Map();
+  let modalPinchData = null;
+  let modalLastTapTime = 0;
+  let modalLastKeyAddedTime = 0;
+
+  function getCurrentCurveObj() {
+    return state.pedalCurves[state.currentEditingPedal][state.currentEditingTab];
+  }
+
+  function savePedalCurves() {
+    try {
+      localStorage.setItem("kyberlink_pedal_curves", JSON.stringify(state.pedalCurves));
+    } catch(e) {}
+  }
+
+  function getModalMargins() {
+    const h = modalCurveCanvas.clientHeight || modalCanvasContainer.clientHeight || 200;
+    if (h < 180) {
+      return { top: 12, right: 16, bottom: 20, left: 34 };
+    } else if (h < 260) {
+      return { top: 16, right: 18, bottom: 24, left: 40 };
+    } else {
+      return { top: 22, right: 24, bottom: 28, left: 46 };
+    }
+  }
+
+  function resizeModalCanvas() {
+    if (!modalCurveCanvas || curveModal.classList.contains("hidden")) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = modalCanvasContainer.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    modalCurveCanvas.width = Math.round(rect.width * dpr);
+    modalCurveCanvas.height = Math.round(rect.height * dpr);
+    modalCtx.resetTransform();
+    modalCtx.scale(dpr, dpr);
+    renderModalCurve();
+  }
+
+  function toModalScreenX(t) {
+    const m = getModalMargins();
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const plotWidth = w - m.left - m.right;
+    return m.left + ((t - modalViewTimeMin) / (modalViewTimeMax - modalViewTimeMin)) * plotWidth;
+  }
+
+  function toModalScreenY(val) {
+    const m = getModalMargins();
+    const h = modalCurveCanvas.height / (window.devicePixelRatio || 1);
+    const plotHeight = h - m.top - m.bottom;
+    return h - m.bottom - ((val - modalViewAxleMin) / (modalViewAxleMax - modalViewAxleMin)) * plotHeight;
+  }
+
+  function toModalTimeX(sx) {
+    const m = getModalMargins();
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const plotWidth = w - m.left - m.right;
+    return modalViewTimeMin + ((sx - m.left) / plotWidth) * (modalViewTimeMax - modalViewTimeMin);
+  }
+
+  function toModalAxleY(sy) {
+    const m = getModalMargins();
+    const h = modalCurveCanvas.height / (window.devicePixelRatio || 1);
+    const plotHeight = h - m.top - m.bottom;
+    const norm = (h - m.bottom - sy) / plotHeight;
+    return modalViewAxleMin + norm * (modalViewAxleMax - modalViewAxleMin);
+  }
+
+  function clampModalBounds() {
+    const curveObj = getCurrentCurveObj();
+    const maxT = curveObj.duration;
+    const timeSpan = modalViewTimeMax - modalViewTimeMin;
+    if (timeSpan >= maxT) {
+      modalViewTimeMin = 0.0;
+      modalViewTimeMax = maxT;
+    } else {
+      if (modalViewTimeMin < 0.0) {
+        modalViewTimeMax += (0.0 - modalViewTimeMin);
+        modalViewTimeMin = 0.0;
+      }
+      if (modalViewTimeMax > maxT) {
+        modalViewTimeMin -= (modalViewTimeMax - maxT);
+        modalViewTimeMax = maxT;
+      }
+      modalViewTimeMin = Math.max(0.0, modalViewTimeMin);
+      modalViewTimeMax = Math.min(maxT, modalViewTimeMax);
+    }
+
+    const axleSpan = modalViewAxleMax - modalViewAxleMin;
+    if (axleSpan >= 100.0) {
+      modalViewAxleMin = 0.0;
+      modalViewAxleMax = 100.0;
+    } else {
+      if (modalViewAxleMin < 0.0) {
+        modalViewAxleMax += (0.0 - modalViewAxleMin);
+        modalViewAxleMin = 0.0;
+      }
+      if (modalViewAxleMax > 100.0) {
+        modalViewAxleMin -= (modalViewAxleMax - 100.0);
+        modalViewAxleMax = 100.0;
+      }
+      modalViewAxleMin = Math.max(0.0, modalViewAxleMin);
+      modalViewAxleMax = Math.min(100.0, modalViewAxleMax);
+    }
+  }
+
+  function modalZoomAt(cx, cy, factor) {
+    const curveObj = getCurrentCurveObj();
+    const m = getModalMargins();
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const h = modalCurveCanvas.height / (window.devicePixelRatio || 1);
+    const plotW = w - m.left - m.right;
+    const plotH = h - m.top - m.bottom;
+
+    const tFocus = toModalTimeX(cx);
+    const axleFocus = toModalAxleY(cy);
+
+    let newTimeSpan = (modalViewTimeMax - modalViewTimeMin) / factor;
+    newTimeSpan = Math.max(0.2, Math.min(curveObj.duration, newTimeSpan));
+
+    let newAxleSpan = (modalViewAxleMax - modalViewAxleMin) / factor;
+    newAxleSpan = Math.max(5.0, Math.min(100.0, newAxleSpan));
+
+    const fracX = (cx - m.left) / plotW;
+    modalViewTimeMin = tFocus - fracX * newTimeSpan;
+    modalViewTimeMax = modalViewTimeMin + newTimeSpan;
+
+    const fracY = (h - m.bottom - cy) / plotH;
+    modalViewAxleMin = axleFocus - fracY * newAxleSpan;
+    modalViewAxleMax = modalViewAxleMin + newAxleSpan;
+
+    clampModalBounds();
+    renderModalCurve();
+  }
+
+  function modalPanBy(dx, dy) {
+    const m = getModalMargins();
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const h = modalCurveCanvas.height / (window.devicePixelRatio || 1);
+    const plotW = w - m.left - m.right;
+    const plotH = h - m.top - m.bottom;
+
+    const dt = (dx / plotW) * (modalViewTimeMax - modalViewTimeMin);
+    const dAxle = (dy / plotH) * (modalViewAxleMax - modalViewAxleMin);
+
+    modalViewTimeMin -= dt;
+    modalViewTimeMax -= dt;
+    modalViewAxleMin += dAxle;
+    modalViewAxleMax += dAxle;
+
+    clampModalBounds();
+    renderModalCurve();
+  }
+
+  function resetModalView() {
+    const curveObj = getCurrentCurveObj();
+    modalViewTimeMin = 0.0;
+    modalViewTimeMax = curveObj.duration;
+    modalViewAxleMin = 0.0;
+    modalViewAxleMax = 100.0;
+    renderModalCurve();
+  }
+
+  function getModalHitTarget(mx, my, isTouch) {
+    const HIT_RADIUS = isTouch ? 24 : 12;
+    const curveObj = getCurrentCurveObj();
+    const kfs = curveObj.keyframes;
+
+    for (let i = 0; i < kfs.length; i++) {
+      const k = kfs[i];
+      const px = toModalScreenX(k.t);
+      const py = toModalScreenY(k.val);
+
+      if (Math.hypot(mx - px, my - py) <= HIT_RADIUS) {
+        return { type: 'key', index: i };
+      }
+      if (i < kfs.length - 1) {
+        const hx = toModalScreenX(k.t + k.handleOut.dt);
+        const hy = toModalScreenY(k.val + k.handleOut.dval);
+        if (Math.hypot(mx - hx, my - hy) <= HIT_RADIUS) {
+          return { type: 'handleOut', index: i };
+        }
+      }
+      if (i > 0) {
+        const hx = toModalScreenX(k.t + k.handleIn.dt);
+        const hy = toModalScreenY(k.val + k.handleIn.dval);
+        if (Math.hypot(mx - hx, my - hy) <= HIT_RADIUS) {
+          return { type: 'handleIn', index: i };
+        }
+      }
+    }
+    return null;
+  }
+
+  function isModalPointNearCurve(mx, my, isTouch) {
+    const threshold = isTouch ? 24 : 14;
+    const m = getModalMargins();
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const h = modalCurveCanvas.height / (window.devicePixelRatio || 1);
+    const curveObj = getCurrentCurveObj();
+
+    if (mx < m.left - 5 || mx > w - m.right + 5 ||
+        my < m.top - 5 || my > h - m.bottom + 5) {
+      return false;
+    }
+
+    let minDist = Infinity;
+    for (let dx = -threshold; dx <= threshold; dx += 4) {
+      const testX = mx + dx;
+      const testT = toModalTimeX(testX);
+      if (testT >= 0.0 && testT <= curveObj.duration) {
+        const testY = toModalScreenY(evaluateCurveAt(testT, curveObj.keyframes));
+        const d = Math.hypot(mx - testX, my - testY);
+        if (d < minDist) minDist = d;
+      }
+    }
+    return minDist <= threshold;
+  }
+
+  function renderModalCurve() {
+    if (!modalCurveCanvas || curveModal.classList.contains("hidden")) return;
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const h = modalCurveCanvas.height / (window.devicePixelRatio || 1);
+    modalCtx.clearRect(0, 0, w, h);
+
+    drawModalGrid(w, h);
+    drawModalCurveLine();
+    drawModalHandlesAndPoints();
+    drawModalScrubber(h);
+    updateModalSimulationUI();
+  }
+
+  function drawModalGrid(w, h) {
+    const m = getModalMargins();
+    const plotW = w - m.left - m.right;
+    const plotH = h - m.top - m.bottom;
+
+    modalCtx.save();
+    const isCompact = h < 220;
+    modalCtx.font = isCompact ? "9px monospace" : "10px monospace";
+
+    // Time (X) Grid
+    const timeRange = modalViewTimeMax - modalViewTimeMin;
+    const tStep = getNiceStep(timeRange, w > 500 ? 5 : 3);
+    const tDecimals = Math.max(0, Math.min(2, -Math.floor(Math.log10(tStep) + 1e-6)));
+
+    const firstT = Math.ceil((modalViewTimeMin - 1e-6) / tStep) * tStep;
+    modalCtx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+    modalCtx.fillStyle = "#8a9099";
+    for (let t = firstT; t <= modalViewTimeMax + 1e-6; t += tStep) {
+      const x = toModalScreenX(t);
+      if (x >= m.left && x <= w - m.right) {
+        modalCtx.beginPath();
+        modalCtx.moveTo(x, m.top);
+        modalCtx.lineTo(x, h - m.bottom);
+        modalCtx.stroke();
+
+        modalCtx.textAlign = "center";
+        modalCtx.fillText(Math.max(0, t).toFixed(tDecimals) + "s", x, h - m.bottom + (isCompact ? 12 : 15));
+      }
+    }
+
+    // Axle (Y) Grid
+    const axleRange = modalViewAxleMax - modalViewAxleMin;
+    const yStep = getNiceStep(axleRange, isCompact ? 3 : 4);
+    const yDecimals = Math.max(0, Math.min(2, -Math.floor(Math.log10(yStep) + 1e-6)));
+
+    const firstY = Math.ceil((modalViewAxleMin - 1e-6) / yStep) * yStep;
+    modalCtx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+    modalCtx.fillStyle = "#8a9099";
+    for (let v = firstY; v <= modalViewAxleMax + 1e-6; v += yStep) {
+      const y = toModalScreenY(v);
+      if (y >= m.top && y <= h - m.bottom) {
+        modalCtx.beginPath();
+        modalCtx.moveTo(m.left, y);
+        modalCtx.lineTo(w - m.right, y);
+        modalCtx.stroke();
+
+        modalCtx.textAlign = "right";
+        modalCtx.fillText(Math.max(0, v).toFixed(yDecimals) + "%", m.left - 5, y + 3);
+      }
+    }
+
+    // Border
+    modalCtx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+    modalCtx.lineWidth = 1;
+    modalCtx.beginPath();
+    modalCtx.moveTo(m.left, m.top);
+    modalCtx.lineTo(m.left, h - m.bottom);
+    modalCtx.lineTo(w - m.right, h - m.bottom);
+    modalCtx.stroke();
+
+    modalCtx.restore();
+  }
+
+  function drawModalCurveLine() {
+    const curveObj = getCurrentCurveObj();
+    const kfs = curveObj.keyframes;
+    if (kfs.length < 2) return;
+    const m = getModalMargins();
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const h = modalCurveCanvas.height / (window.devicePixelRatio || 1);
+
+    modalCtx.save();
+    modalCtx.beginPath();
+    modalCtx.rect(m.left, m.top, w - m.left - m.right, h - m.top - m.bottom);
+    modalCtx.clip();
+
+    modalCtx.strokeStyle = "#38bdf8";
+    modalCtx.lineWidth = 2.5;
+    modalCtx.lineCap = "round";
+    modalCtx.shadowColor = "rgba(56, 189, 248, 0.4)";
+    modalCtx.shadowBlur = 6;
+
+    modalCtx.beginPath();
+    modalCtx.moveTo(toModalScreenX(kfs[0].t), toModalScreenY(kfs[0].val));
+
+    for (let i = 0; i < kfs.length - 1; i++) {
+      const k0 = kfs[i];
+      const k1 = kfs[i + 1];
+      const cp1x = toModalScreenX(k0.t + k0.handleOut.dt);
+      const cp1y = toModalScreenY(k0.val + k0.handleOut.dval);
+      const cp2x = toModalScreenX(k1.t + k1.handleIn.dt);
+      const cp2y = toModalScreenY(k1.val + k1.handleIn.dval);
+      const p3x = toModalScreenX(k1.t);
+      const p3y = toModalScreenY(k1.val);
+
+      modalCtx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p3x, p3y);
+    }
+    modalCtx.stroke();
+    modalCtx.restore();
+  }
+
+  function drawModalHandlesAndPoints() {
+    const curveObj = getCurrentCurveObj();
+    const kfs = curveObj.keyframes;
+    const m = getModalMargins();
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const h = modalCurveCanvas.height / (window.devicePixelRatio || 1);
+
+    modalCtx.save();
+    modalCtx.beginPath();
+    modalCtx.rect(m.left, m.top, w - m.left - m.right, h - m.top - m.bottom);
+    modalCtx.clip();
+
+    kfs.forEach((k, idx) => {
+      const px = toModalScreenX(k.t);
+      const py = toModalScreenY(k.val);
+      const isSelected = (idx === modalSelectedKeyIndex);
+
+      if (idx < kfs.length - 1) {
+        const hx = toModalScreenX(k.t + k.handleOut.dt);
+        const hy = toModalScreenY(k.val + k.handleOut.dval);
+        modalCtx.strokeStyle = "#f59e0b";
+        modalCtx.lineWidth = 1.2;
+        modalCtx.beginPath();
+        modalCtx.moveTo(px, py);
+        modalCtx.lineTo(hx, hy);
+        modalCtx.stroke();
+
+        modalCtx.fillStyle = "#fbbf24";
+        modalCtx.beginPath();
+        modalCtx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+        modalCtx.fill();
+        modalCtx.strokeStyle = "#fff";
+        modalCtx.lineWidth = 1;
+        modalCtx.stroke();
+      }
+
+      if (idx > 0) {
+        const hx = toModalScreenX(k.t + k.handleIn.dt);
+        const hy = toModalScreenY(k.val + k.handleIn.dval);
+        modalCtx.strokeStyle = "#f59e0b";
+        modalCtx.lineWidth = 1.2;
+        modalCtx.beginPath();
+        modalCtx.moveTo(px, py);
+        modalCtx.lineTo(hx, hy);
+        modalCtx.stroke();
+
+        modalCtx.fillStyle = "#fbbf24";
+        modalCtx.beginPath();
+        modalCtx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+        modalCtx.fill();
+        modalCtx.strokeStyle = "#fff";
+        modalCtx.lineWidth = 1;
+        modalCtx.stroke();
+      }
+
+      if (isSelected) {
+        modalCtx.strokeStyle = "rgba(59, 130, 246, 0.6)";
+        modalCtx.lineWidth = 3;
+        modalCtx.beginPath();
+        modalCtx.arc(px, py, 9, 0, Math.PI * 2);
+        modalCtx.stroke();
+      }
+
+      modalCtx.fillStyle = isSelected ? "#38bdf8" : "#ffffff";
+      modalCtx.beginPath();
+      modalCtx.arc(px, py, 5.5, 0, Math.PI * 2);
+      modalCtx.fill();
+      modalCtx.strokeStyle = "#1e293b";
+      modalCtx.lineWidth = 1.5;
+      modalCtx.stroke();
+    });
+
+    modalCtx.restore();
+  }
+
+  function drawModalScrubber(h) {
+    const m = getModalMargins();
+    const w = modalCurveCanvas.width / (window.devicePixelRatio || 1);
+    const curveObj = getCurrentCurveObj();
+    const sx = toModalScreenX(modalCurrentTime);
+    const currentAxle = evaluateCurveAt(modalCurrentTime, curveObj.keyframes);
+    const sy = toModalScreenY(currentAxle);
+
+    modalCtx.save();
+    modalCtx.beginPath();
+    modalCtx.rect(m.left, m.top, w - m.left - m.right, h - m.top - m.bottom);
+    modalCtx.clip();
+
+    modalCtx.strokeStyle = "#ef4444";
+    modalCtx.lineWidth = 1.2;
+    modalCtx.setLineDash([3, 3]);
+    modalCtx.beginPath();
+    modalCtx.moveTo(sx, m.top);
+    modalCtx.lineTo(sx, h - m.bottom);
+    modalCtx.stroke();
+
+    modalCtx.setLineDash([]);
+    modalCtx.fillStyle = "#ef4444";
+    modalCtx.beginPath();
+    modalCtx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+    modalCtx.fill();
+    modalCtx.strokeStyle = "#fff";
+    modalCtx.lineWidth = 1.2;
+    modalCtx.stroke();
+    modalCtx.restore();
+  }
+
+  function updateModalSimulationUI() {
+    const curveObj = getCurrentCurveObj();
+    const axle = evaluateCurveAt(modalCurrentTime, curveObj.keyframes);
+    if (curveSimTime) curveSimTime.textContent = modalCurrentTime.toFixed(2) + " s";
+    if (curveSimAxle) curveSimAxle.textContent = axle.toFixed(2) + " %";
+    if (curveGaugeFill) curveGaugeFill.style.width = clamp(axle, 0, 100) + "%";
+    if (curveScrubberSlider) {
+      curveScrubberSlider.max = curveObj.duration;
+      curveScrubberSlider.value = modalCurrentTime;
+    }
+  }
+
+  function openCurveModal(pedalKey) {
+    state.currentEditingPedal = pedalKey || "throttle";
+    state.currentEditingTab = "press";
+    if (curveModalTitle) {
+      curveModalTitle.textContent = `${state.currentEditingPedal.toUpperCase()} CURVE EDITOR`;
+    }
+    if (curveModalBadge) {
+      curveModalBadge.textContent = state.currentEditingPedal.toUpperCase();
+      curveModalBadge.className = `curve-badge ${state.currentEditingPedal}`;
+    }
+    if (tabPressBtn) tabPressBtn.classList.add("active");
+    if (tabReleaseBtn) tabReleaseBtn.classList.remove("active");
+    if (curveModalBackdrop) curveModalBackdrop.classList.remove("hidden");
+    if (curveModal) curveModal.classList.remove("hidden");
+    initEditorForCurrentCurve();
+    setTimeout(resizeModalCanvas, 40);
+  }
+
+  function closeCurveModal() {
+    if (curveModalBackdrop) curveModalBackdrop.classList.add("hidden");
+    if (curveModal) curveModal.classList.add("hidden");
+    if (modalIsPlaying) toggleModalPlay();
+    savePedalCurves();
+  }
+
+  function switchCurveTab(tab) {
+    if (modalIsPlaying) toggleModalPlay();
+    state.currentEditingTab = tab;
+    if (tabPressBtn) tabPressBtn.classList.toggle("active", tab === "press");
+    if (tabReleaseBtn) tabReleaseBtn.classList.toggle("active", tab === "release");
+    initEditorForCurrentCurve();
+  }
+
+  function initEditorForCurrentCurve() {
+    const curveObj = getCurrentCurveObj();
+    modalSelectedKeyIndex = -1;
+    modalCurrentTime = 0.0;
+    if (curveDurationInput) curveDurationInput.value = curveObj.duration.toFixed(1);
+    if (curveScrubberSlider) {
+      curveScrubberSlider.max = curveObj.duration;
+      curveScrubberSlider.value = 0;
+    }
+    resetModalView();
+    updateModalDelBtn();
+  }
+
+  function updateModalDelBtn() {
+    if (!curveDelKeyBtn) return;
+    const curveObj = getCurrentCurveObj();
+    const canDel = modalSelectedKeyIndex > 0 && modalSelectedKeyIndex < curveObj.keyframes.length - 1;
+    curveDelKeyBtn.disabled = !canDel;
+  }
+
+  function setCurveDuration(newDur) {
+    newDur = Math.max(0.2, Math.min(10.0, Math.round(newDur * 10) / 10));
+    const curveObj = getCurrentCurveObj();
+    const oldDur = curveObj.duration;
+    if (Math.abs(newDur - oldDur) < 0.01) return;
+    const ratio = newDur / oldDur;
+    curveObj.keyframes.forEach(k => {
+      k.t = Math.round(k.t * ratio * 1000) / 1000;
+      k.handleIn.dt = Math.round(k.handleIn.dt * ratio * 1000) / 1000;
+      k.handleOut.dt = Math.round(k.handleOut.dt * ratio * 1000) / 1000;
+    });
+    curveObj.keyframes[0].t = 0.0;
+    curveObj.keyframes[curveObj.keyframes.length - 1].t = newDur;
+    curveObj.duration = newDur;
+    if (curveDurationInput) curveDurationInput.value = newDur.toFixed(1);
+    if (curveScrubberSlider) curveScrubberSlider.max = newDur;
+    resetModalView();
+    savePedalCurves();
+  }
+
+  function applyCurvePreset(name) {
+    const curveObj = getCurrentCurveObj();
+    const dur = curveObj.duration || 3.0;
+    const isPress = state.currentEditingTab === "press";
+
+    if (isPress) {
+      if (name === "linear") {
+        curveObj.keyframes = [
+          { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: -20.0 }, handleOut: { dt: dur / 3, dval: 33.333 } },
+          { t: dur, val: 100.0, handleIn: { dt: -dur / 3, dval: -33.333 }, handleOut: { dt: 0.6, dval: 20.0 } }
+        ];
+      } else if (name === "ease-in") {
+        curveObj.keyframes = [
+          { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.44, dval: 0 } },
+          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.28, dval: -50.0 }, handleOut: { dt: 0.6, dval: 0 } }
+        ];
+      } else if (name === "ease-out") {
+        curveObj.keyframes = [
+          { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.28, dval: 50.0 } },
+          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.44, dval: 0 }, handleOut: { dt: 0.6, dval: 0 } }
+        ];
+      } else if (name === "s-curve") {
+        curveObj.keyframes = [
+          { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.36, dval: 0 } },
+          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.36, dval: 0 }, handleOut: { dt: 0.6, dval: 0 } }
+        ];
+      }
+    } else {
+      if (name === "linear") {
+        curveObj.keyframes = [
+          { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 20.0 }, handleOut: { dt: dur / 3, dval: -33.333 } },
+          { t: dur, val: 0.0, handleIn: { dt: -dur / 3, dval: 33.333 }, handleOut: { dt: 0.6, dval: -20.0 } }
+        ];
+      } else if (name === "ease-in") {
+        curveObj.keyframes = [
+          { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.44, dval: 0 } },
+          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.28, dval: 50.0 }, handleOut: { dt: 0.6, dval: 0 } }
+        ];
+      } else if (name === "ease-out") {
+        curveObj.keyframes = [
+          { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.28, dval: -50.0 } },
+          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.44, dval: 0 }, handleOut: { dt: 0.6, dval: 0 } }
+        ];
+      } else if (name === "s-curve") {
+        curveObj.keyframes = [
+          { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.36, dval: 0 } },
+          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.36, dval: 0 }, handleOut: { dt: 0.6, dval: 0 } }
+        ];
+      }
+    }
+    modalSelectedKeyIndex = -1;
+    updateModalDelBtn();
+    renderModalCurve();
+    savePedalCurves();
+  }
+
+  function addModalKeyframeAt(t, val) {
+    const now = performance.now();
+    if (now - modalLastKeyAddedTime < 450) return;
+    modalLastKeyAddedTime = now;
+    const curveObj = getCurrentCurveObj();
+    const newKey = {
+      t: Math.round(t * 1000) / 1000,
+      val: Math.max(0, Math.min(100, Math.round(val * 100) / 100)),
+      handleIn: { dt: -0.25, dval: 0 },
+      handleOut: { dt: 0.25, dval: 0 }
+    };
+    curveObj.keyframes.push(newKey);
+    curveObj.keyframes.sort((a, b) => a.t - b.t);
+    modalSelectedKeyIndex = curveObj.keyframes.indexOf(newKey);
+    updateModalDelBtn();
+    renderModalCurve();
+    savePedalCurves();
+  }
+
+  function addModalKeyAtMidpoint() {
+    const curveObj = getCurrentCurveObj();
+    const kfs = curveObj.keyframes;
+    let bestIdx = 0, maxGap = 0;
+    for (let i = 0; i < kfs.length - 1; i++) {
+      const gap = kfs[i + 1].t - kfs[i].t;
+      if (gap > maxGap) {
+        maxGap = gap;
+        bestIdx = i;
+      }
+    }
+    const midT = (kfs[bestIdx].t + kfs[bestIdx + 1].t) / 2;
+    addModalKeyframeAt(midT, evaluateCurveAt(midT, kfs));
+  }
+
+  function deleteModalSelectedKey() {
+    const curveObj = getCurrentCurveObj();
+    if (modalSelectedKeyIndex > 0 && modalSelectedKeyIndex < curveObj.keyframes.length - 1) {
+      curveObj.keyframes.splice(modalSelectedKeyIndex, 1);
+      modalSelectedKeyIndex = -1;
+      updateModalDelBtn();
+      renderModalCurve();
+      savePedalCurves();
+    }
+  }
+
+  let modalLastPlayTime = 0;
+  function toggleModalPlay() {
+    modalIsPlaying = !modalIsPlaying;
+    if (curvePlayBtn) {
+      curvePlayBtn.textContent = modalIsPlaying ? "⏸ Pause" : "▶ Test";
+      curvePlayBtn.classList.toggle("primary", modalIsPlaying);
+    }
+    if (modalIsPlaying) {
+      modalLastPlayTime = performance.now();
+      modalPlayLoop();
+    } else {
+      if (modalAnimFrameId) cancelAnimationFrame(modalAnimFrameId);
+    }
+  }
+
+  function modalPlayLoop(ts = performance.now()) {
+    if (!modalIsPlaying) return;
+    const dt = (ts - modalLastPlayTime) / 1000;
+    modalLastPlayTime = ts;
+    const curveObj = getCurrentCurveObj();
+    modalCurrentTime += dt;
+    if (modalCurrentTime > curveObj.duration) {
+      modalCurrentTime = 0;
+    }
+    renderModalCurve();
+    modalAnimFrameId = requestAnimationFrame(modalPlayLoop);
+  }
+
+  // Pointer event listeners on curve canvas
+  modalCurveCanvas.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const rect = modalCurveCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    modalActivePointers.set(e.pointerId, { x: mx, y: my });
+
+    if (modalActivePointers.size === 2) {
+      modalActiveDrag = null;
+      modalCurveCanvas.style.cursor = "default";
+      const pts = Array.from(modalActivePointers.values());
+      modalPinchData = {
+        lastDist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        lastCenter: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }
+      };
+      return;
+    }
+
+    if (modalActivePointers.size > 2) return;
+
+    const isTouch = (e.pointerType === "touch");
+    const now = performance.now();
+
+    const hit = getModalHitTarget(mx, my, isTouch);
+    if (hit) {
+      modalLastTapTime = 0;
+      modalActiveDrag = hit;
+      modalCurveCanvas.setPointerCapture(e.pointerId);
+      modalCurveCanvas.style.cursor = "grabbing";
+      if (hit.type === "key") {
+        modalSelectedKeyIndex = hit.index;
+        updateModalDelBtn();
+      }
+      renderModalCurve();
+      return;
+    }
+
+    modalSelectedKeyIndex = -1;
+    updateModalDelBtn();
+
+    const nearCurve = isModalPointNearCurve(mx, my, isTouch);
+    if (nearCurve) {
+      if (isTouch && (now - modalLastTapTime < 350)) {
+        const clickT = toModalTimeX(mx);
+        const curveObj = getCurrentCurveObj();
+        if (clickT > 0.1 && clickT < curveObj.duration - 0.1) {
+          addModalKeyframeAt(clickT, evaluateCurveAt(clickT, curveObj.keyframes));
+          modalLastTapTime = 0;
+          renderModalCurve();
+          return;
+        }
+      }
+      modalLastTapTime = now;
+      modalActiveDrag = null;
+      modalCurveCanvas.style.cursor = "default";
+    } else {
+      modalLastTapTime = 0;
+      modalActiveDrag = { type: "pan", lastX: mx, lastY: my };
+      modalCurveCanvas.setPointerCapture(e.pointerId);
+      modalCurveCanvas.style.cursor = "grabbing";
+    }
+    renderModalCurve();
+  });
+
+  modalCurveCanvas.addEventListener("pointermove", (e) => {
+    const rect = modalCurveCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+
+    if (!modalActiveDrag && modalActivePointers.size === 0) {
+      if (getModalHitTarget(mx, my, false)) {
+        modalCurveCanvas.style.cursor = "pointer";
+      } else if (isModalPointNearCurve(mx, my, false)) {
+        modalCurveCanvas.style.cursor = "crosshair";
+      } else {
+        modalCurveCanvas.style.cursor = "grab";
+      }
+    }
+
+    if (!modalActivePointers.has(e.pointerId)) return;
+    e.preventDefault();
+    modalActivePointers.set(e.pointerId, { x: mx, y: my });
+
+    if (modalActivePointers.size === 2 && modalPinchData) {
+      const pts = Array.from(modalActivePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const center = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+      if (modalPinchData.lastDist > 10 && dist > 10) {
+        const factor = dist / modalPinchData.lastDist;
+        const dx = center.x - modalPinchData.lastCenter.x;
+        const dy = center.y - modalPinchData.lastCenter.y;
+        modalZoomAt(center.x, center.y, factor);
+        modalPanBy(dx, dy);
+        modalPinchData.lastDist = dist;
+        modalPinchData.lastCenter = center;
+      }
+      return;
+    }
+
+    if (modalActiveDrag && modalActivePointers.size === 1) {
+      if (modalActiveDrag.type === "pan") {
+        const dx = mx - modalActiveDrag.lastX;
+        const dy = my - modalActiveDrag.lastY;
+        modalActiveDrag.lastX = mx;
+        modalActiveDrag.lastY = my;
+        modalPanBy(dx, dy);
+        return;
+      }
+
+      const t = toModalTimeX(mx);
+      const val = toModalAxleY(my);
+      const curveObj = getCurrentCurveObj();
+      const kfs = curveObj.keyframes;
+      const k = kfs[modalActiveDrag.index];
+
+      if (modalActiveDrag.type === "key") {
+        if (modalActiveDrag.index === 0 || modalActiveDrag.index === kfs.length - 1) {
+          k.val = Math.max(0, Math.min(100, val));
+        } else {
+          const minT = kfs[modalActiveDrag.index - 1].t + 0.05;
+          const maxT = kfs[modalActiveDrag.index + 1].t - 0.05;
+          k.t = Math.max(minT, Math.min(maxT, t));
+          k.val = Math.max(0, Math.min(100, val));
+        }
+      } else if (modalActiveDrag.type === "handleOut") {
+        k.handleOut.dt = Math.max(0.04, t - k.t);
+        k.handleOut.dval = val - k.val;
+      } else if (modalActiveDrag.type === "handleIn") {
+        k.handleIn.dt = Math.min(-0.04, t - k.t);
+        k.handleIn.dval = val - k.val;
+      }
+      renderModalCurve();
+      savePedalCurves();
+    }
+  });
+
+  function endModalPointer(e) {
+    modalActivePointers.delete(e.pointerId);
+    if (modalActivePointers.size < 2) modalPinchData = null;
+    if (modalActivePointers.size === 0) {
+      if (modalActiveDrag) {
+        try { modalCurveCanvas.releasePointerCapture(e.pointerId); } catch(err) {}
+        modalActiveDrag = null;
+      }
+      modalCurveCanvas.style.cursor = "grab";
+    }
+  }
+  modalCurveCanvas.addEventListener("pointerup", endModalPointer);
+  modalCurveCanvas.addEventListener("pointercancel", endModalPointer);
+
+  modalCurveCanvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const rect = modalCurveCanvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    const factor = e.deltaY < 0 ? 1.15 : (1 / 1.15);
+    modalZoomAt(cx, cy, factor);
+  }, { passive: false });
+
+  modalCurveCanvas.addEventListener("dblclick", (e) => {
+    if (performance.now() - modalLastKeyAddedTime < 500) return;
+    const rect = modalCurveCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    if (!isModalPointNearCurve(mx, my, false)) return;
+    const clickT = toModalTimeX(mx);
+    const curveObj = getCurrentCurveObj();
+    if (clickT > 0.1 && clickT < curveObj.duration - 0.1) {
+      addModalKeyframeAt(clickT, evaluateCurveAt(clickT, curveObj.keyframes));
+    }
+  });
+
+  modalCurveCanvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    const rect = modalCurveCanvas.getBoundingClientRect();
+    const hit = getModalHitTarget(e.clientX - rect.left, e.clientY - rect.top, false);
+    const curveObj = getCurrentCurveObj();
+    if (hit && hit.type === "key" && hit.index > 0 && hit.index < curveObj.keyframes.length - 1) {
+      curveObj.keyframes.splice(hit.index, 1);
+      modalSelectedKeyIndex = -1;
+      updateModalDelBtn();
+      renderModalCurve();
+      savePedalCurves();
+    }
+  });
+
+  if (closeCurveModalBtn) closeCurveModalBtn.addEventListener("click", closeCurveModal);
+  if (curveModalBackdrop) curveModalBackdrop.addEventListener("click", closeCurveModal);
+  if (tabPressBtn) tabPressBtn.addEventListener("click", () => switchCurveTab("press"));
+  if (tabReleaseBtn) tabReleaseBtn.addEventListener("click", () => switchCurveTab("release"));
+  if (curveFitBtn) curveFitBtn.addEventListener("click", resetModalView);
+  if (curveAddKeyBtn) curveAddKeyBtn.addEventListener("click", addModalKeyAtMidpoint);
+  if (curveDelKeyBtn) curveDelKeyBtn.addEventListener("click", deleteModalSelectedKey);
+  if (curvePlayBtn) curvePlayBtn.addEventListener("click", toggleModalPlay);
+  if (curveResetBtn) curveResetBtn.addEventListener("click", () => applyCurvePreset("linear"));
+
+  document.querySelectorAll("#curve-toolbar .curve-tool-btn[data-preset]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      applyCurvePreset(btn.dataset.preset);
+    });
+  });
+
+  if (curveDurMinus) {
+    curveDurMinus.addEventListener("click", () => {
+      const curveObj = getCurrentCurveObj();
+      setCurveDuration(curveObj.duration - 0.5);
+    });
+  }
+  if (curveDurPlus) {
+    curveDurPlus.addEventListener("click", () => {
+      const curveObj = getCurrentCurveObj();
+      setCurveDuration(curveObj.duration + 0.5);
+    });
+  }
+  if (curveDurationInput) {
+    curveDurationInput.addEventListener("change", () => {
+      const val = parseFloat(curveDurationInput.value);
+      if (!isNaN(val) && val >= 0.2 && val <= 10.0) {
+        setCurveDuration(val);
+      } else {
+        curveDurationInput.value = getCurrentCurveObj().duration.toFixed(1);
+      }
+    });
+  }
+
+  if (curveScrubberSlider) {
+    curveScrubberSlider.addEventListener("input", (e) => {
+      modalCurrentTime = parseFloat(e.target.value);
+      if (modalIsPlaying) toggleModalPlay();
+      renderModalCurve();
+    });
+  }
+
+  window.addEventListener("resize", () => {
+    if (curveModal && !curveModal.classList.contains("hidden")) resizeModalCanvas();
+  });
+
+  function updatePedalGlyphs() {
+    const tGlyph = throttleEl ? throttleEl.querySelector(".glyph") : null;
+    const bGlyph = brakeEl ? brakeEl.querySelector(".glyph") : null;
+    const cGlyph = clutchEl ? clutchEl.querySelector(".glyph") : null;
+    if (tGlyph) tGlyph.textContent = state.throttleMode === 'curve' ? "CURVE" : (state.throttleMode === 'slide' ? "SLIDE" : "LMB");
+    if (bGlyph) bGlyph.textContent = state.brakeMode === 'curve' ? "CURVE" : (state.brakeMode === 'slide' ? "SLIDE" : "RMB");
+    if (cGlyph) cGlyph.textContent = state.clutchMode === 'curve' ? "CURVE" : (state.clutchMode === 'slide' ? "SLIDE" : "RMB");
+  }
+
+  /* ====================================================
      PEDALS — boolean hold buttons, pointer-capture based
      so a finger drifting slightly off the button edge
      doesn't release it early.
@@ -1380,17 +2705,55 @@
     let currentVal = 0;
     let targetVal = 0;
     let animationFrame = null;
+    let curvePhase = 'idle'; // 'idle', 'press', 'release'
+    let curveStartTime = 0;
+    let curveReleaseStartVal = 0;
 
     function updateLoop(){
-      if(currentVal !== targetVal){
-        // Smoothly approach targetVal
-        const diff = targetVal - currentVal;
-        if(Math.abs(diff) < 0.001){
-          currentVal = targetVal;
+      const mode = state[modeKey];
+      if(mode === 'curve'){
+        const now = performance.now();
+        const pedalCurve = state.pedalCurves[key];
+        if(curvePhase === 'press'){
+          const dur = pedalCurve.press.duration || 3.0;
+          const kfs = pedalCurve.press.keyframes;
+          const elapsed = (now - curveStartTime) / 1000;
+          const t = Math.min(dur, Math.max(0, elapsed));
+          currentVal = clamp(evaluateCurveAt(t, kfs) / 100.0, 0, 1);
+          state[key] = currentVal;
           fillEl.style.height = (currentVal * 100) + "%";
-        } else {
-          currentVal += diff * 0.2; // simple smoothing
-          fillEl.style.height = (currentVal * 100) + "%";
+          sendState();
+        } else if(curvePhase === 'release'){
+          const dur = pedalCurve.release.duration || 3.0;
+          const kfs = pedalCurve.release.keyframes;
+          const elapsed = (now - curveStartTime) / 1000;
+          const t = Math.min(dur, Math.max(0, elapsed));
+          const topVal = evaluateCurveAt(0, kfs) || 100.0;
+          const curCurveVal = evaluateCurveAt(t, kfs);
+          const norm = topVal > 0.001 ? (curCurveVal / topVal) : 0;
+          currentVal = (curveReleaseStartVal / 100.0) * clamp(norm, 0, 1);
+          state[key] = clamp(currentVal, 0, 1);
+          fillEl.style.height = (state[key] * 100) + "%";
+          sendState();
+          if(elapsed >= dur || state[key] <= 0.0001){
+            currentVal = 0;
+            state[key] = 0;
+            fillEl.style.height = "0%";
+            curvePhase = 'idle';
+            sendState();
+            stopUpdateLoop();
+          }
+        }
+      } else {
+        if(currentVal !== targetVal){
+          const diff = targetVal - currentVal;
+          if(Math.abs(diff) < 0.001){
+            currentVal = targetVal;
+            fillEl.style.height = (currentVal * 100) + "%";
+          } else {
+            currentVal += diff * 0.2;
+            fillEl.style.height = (currentVal * 100) + "%";
+          }
         }
       }
       if(animationFrame){
@@ -1405,14 +2768,14 @@
     }
 
     function stopUpdateLoop(){
-      cancelAnimationFrame(animationFrame);
-      animationFrame = null;
+      if(animationFrame){
+        cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+      }
     }
 
     function getPosValue(e){
       const rect = el.getBoundingClientRect();
-      // Y is from top, we want value from bottom.
-      // bottom = 0, top = 1
       return 1.0 - ((e.clientY - rect.top) / rect.height);
     }
 
@@ -1422,18 +2785,23 @@
       try{ el.setPointerCapture(pid); }catch(err){}
       
       const mode = state[modeKey];
-      if(mode === 'click'){
+      if(mode === 'curve'){
+        curvePhase = 'press';
+        const dur = state.pedalCurves[key].press.duration || 3.0;
+        const kfs = state.pedalCurves[key].press.keyframes;
+        const tOffset = findTimeForVal(currentVal * 100, kfs, dur);
+        curveStartTime = performance.now() - (tOffset * 1000);
         targetVal = 1.0;
+        state[key] = currentVal;
+      } else if(mode === 'click'){
+        targetVal = 1.0;
+        state[key] = targetVal;
       } else {
         targetVal = getPosValue(e);
+        state[key] = targetVal;
       }
       
       startUpdateLoop();
-      
-      // For 'click' mode, we also set the boolean state for backward compatibility if needed,
-      // but we are moving to values.
-      state[key] = targetVal; 
-      
       el.classList.add("active");
       vibrate(10);
       sendState();
@@ -1451,11 +2819,20 @@
     function release(e){
       if(e.pointerId !== pid) return;
       pid = null;
-      targetVal = 0;
-      state[key] = 0;
-      el.classList.remove("active");
-      sendState();
-      // The updateLoop will handle the smooth return to 0
+      const mode = state[modeKey];
+      if(mode === 'curve'){
+        curvePhase = 'release';
+        curveStartTime = performance.now();
+        curveReleaseStartVal = currentVal * 100.0;
+        el.classList.remove("active");
+        startUpdateLoop();
+        sendState();
+      } else {
+        targetVal = 0;
+        state[key] = 0;
+        el.classList.remove("active");
+        sendState();
+      }
     }
 
     el.addEventListener("pointerdown", press);
@@ -1465,11 +2842,21 @@
     el.addEventListener("lostpointercapture", (e)=>{
       if(pid!==null){
         pid=null;
-        targetVal = 0;
-        state[key] = 0;
-        el.classList.remove("active");
-        sendState();
-        stopUpdateLoop();
+        const mode = state[modeKey];
+        if(mode === 'curve'){
+          curvePhase = 'release';
+          curveStartTime = performance.now();
+          curveReleaseStartVal = currentVal * 100.0;
+          el.classList.remove("active");
+          startUpdateLoop();
+          sendState();
+        } else {
+          targetVal = 0;
+          state[key] = 0;
+          el.classList.remove("active");
+          sendState();
+          stopUpdateLoop();
+        }
       }
     });
   }
@@ -1601,29 +2988,51 @@
 
     modes.forEach(m => {
       const modeKey = m.key + "Mode"; // throttleMode, etc.
-      const row = document.createElement("div");
-      row.className = "mode-toggle-row";
-      row.innerHTML = `
-        <span class="mode-label">${m.label}</span>
-        <div class="mode-toggle-group">
-          <button class="mode-toggle-btn ${state[modeKey] === 'click' ? 'selected' : ''}" data-mode="click" data-key="${m.key}">CLICK</button>
-          <button class="mode-toggle-btn ${state[modeKey] === 'slide' ? 'selected' : ''}" data-mode="slide" data-key="${m.key}">SLIDE</button>
+      const isCurve = state[modeKey] === 'curve';
+      const wrap = document.createElement("div");
+      wrap.className = "pedal-mode-wrap";
+      wrap.innerHTML = `
+        <div class="mode-toggle-row">
+          <span class="mode-label">${m.label}</span>
+          <div class="mode-toggle-group">
+            <button type="button" class="mode-toggle-btn ${state[modeKey] === 'click' ? 'selected' : ''}" data-mode="click" data-key="${m.key}">CLICK</button>
+            <button type="button" class="mode-toggle-btn ${state[modeKey] === 'slide' ? 'selected' : ''}" data-mode="slide" data-key="${m.key}">SLIDE</button>
+            <button type="button" class="mode-toggle-btn ${isCurve ? 'selected' : ''}" data-mode="curve" data-key="${m.key}">CURVE</button>
+          </div>
+        </div>
+        <div class="pedal-curve-row ${isCurve ? '' : 'hidden'}" id="${m.key}-curve-row">
+          <button type="button" class="curve-edit-btn" data-pedal="${m.key}">
+            <span>📈</span>
+            <span>CONFIGURE ${m.label} CURVES</span>
+          </button>
         </div>
       `;
-      row.querySelectorAll(".mode-toggle-btn").forEach(btn => {
+      wrap.querySelectorAll(".mode-toggle-btn").forEach(btn => {
         btn.addEventListener("click", (e) => {
           e.preventDefault();
           const mode = btn.dataset.mode;
           const key = btn.dataset.key;
           state[key + "Mode"] = mode;
-          // Update UI
-          row.querySelectorAll(".mode-toggle-btn").forEach(b => b.classList.toggle("selected", b.dataset.mode === mode));
-          // Save settings? User might want to save these.
-          // For now, let's just update state.
+          try{ localStorage.setItem("kyberlink_" + key + "_mode", mode); }catch(err){}
+          wrap.querySelectorAll(".mode-toggle-btn").forEach(b => b.classList.toggle("selected", b.dataset.mode === mode));
+          const curveRow = wrap.querySelector("#" + key + "-curve-row");
+          if(curveRow) curveRow.classList.toggle("hidden", mode !== 'curve');
+          updatePedalGlyphs();
+          if(mode === 'curve'){
+            openCurveModal(key);
+          }
         });
       });
-      container.appendChild(row);
+      const editBtn = wrap.querySelector(".curve-edit-btn");
+      if(editBtn){
+        editBtn.addEventListener("click", (e)=>{
+          e.preventDefault();
+          openCurveModal(m.key);
+        });
+      }
+      container.appendChild(wrap);
     });
+    updatePedalGlyphs();
   }
   renderPedalModes();
 
@@ -1716,6 +3125,10 @@
         Throttle_Value: state.throttle,
         Brake_Value: state.brake,
         Clutch_Value: state.clutch,
+        Throttle_Mode: state.throttleMode,
+        Brake_Mode: state.brakeMode,
+        Clutch_Mode: state.clutchMode,
+        Pedal_Direct: (state.throttleMode === 'curve' || state.brakeMode === 'curve' || state.clutchMode === 'curve' || state.throttleMode === 'slide' || state.brakeMode === 'slide' || state.clutchMode === 'slide'),
         Throttle_State: !!state.throttle,
         Brake_State: !!state.brake,
         Clutch_State: !!state.clutch,
@@ -2252,6 +3665,26 @@
 
     // Load saved preferences from localStorage first
     try{
+      const savedThrottleMode = localStorage.getItem("kyberlink_throttle_mode");
+      const savedBrakeMode = localStorage.getItem("kyberlink_brake_mode");
+      const savedClutchMode = localStorage.getItem("kyberlink_clutch_mode");
+      if(savedThrottleMode) state.throttleMode = savedThrottleMode;
+      if(savedBrakeMode) state.brakeMode = savedBrakeMode;
+      if(savedClutchMode) state.clutchMode = savedClutchMode;
+
+      const savedCurves = localStorage.getItem("kyberlink_pedal_curves");
+      if(savedCurves){
+        const parsed = JSON.parse(savedCurves);
+        if(parsed && typeof parsed === "object"){
+          ['throttle', 'brake', 'clutch'].forEach(p => {
+            if(parsed[p]){
+              if(parsed[p].press) state.pedalCurves[p].press = parsed[p].press;
+              if(parsed[p].release) state.pedalCurves[p].release = parsed[p].release;
+            }
+          });
+        }
+      }
+
       const savedInv = localStorage.getItem("kyberlink_ffb_invert");
       if(savedInv !== null) setFfbInvert(savedInv === "1");
       const savedMode = localStorage.getItem("kyberlink_ffb_mode");
