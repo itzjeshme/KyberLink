@@ -628,6 +628,9 @@
   .curve-tool-btn.danger:hover, .curve-tool-btn.danger:active{
     background:var(--red); color:#fff;
   }
+  .curve-tool-btn.active{
+    background:rgba(255,106,0,0.18); border-color:var(--amber); color:var(--amber); font-weight:700;
+  }
   .curve-tool-btn:disabled{ opacity:.35; cursor:not-allowed; border-color:var(--line); }
 
   .duration-ctrl{
@@ -1002,7 +1005,7 @@
       <div class="curve-tool-group duration-ctrl">
         <span class="duration-label">DURATION:</span>
         <button type="button" class="duration-step-btn" id="curve-dur-minus">−</button>
-        <input type="number" id="curve-duration-input" min="0.2" max="10.0" step="0.1" value="3.0">
+        <input type="number" id="curve-duration-input" min="0.1" max="10.0" step="0.1" value="0.5">
         <span class="duration-unit">s</span>
         <button type="button" class="duration-step-btn" id="curve-dur-plus">+</button>
       </div>
@@ -1012,6 +1015,7 @@
         <button type="button" class="curve-tool-btn primary" id="curve-add-key-btn">+ Key</button>
         <button type="button" class="curve-tool-btn danger" id="curve-del-key-btn" disabled>🗑</button>
         <button type="button" class="curve-tool-btn" id="curve-play-btn">▶ Test</button>
+        <button type="button" class="curve-tool-btn" id="modal-curve-slide-btn" title="Slide Mode: touch or drag to a percentage level, curves up to that level and holds constant">🖐 Slide: OFF</button>
       </div>
     </div>
 
@@ -1080,52 +1084,57 @@
     clutchMode: 'click',
     currentEditingPedal: 'throttle',
     currentEditingTab: 'press',
+    pedalCurveSlideMode: {
+      throttle: false,
+      brake: false,
+      clutch: false
+    },
     pedalCurves: {
       throttle: {
         press: {
-          duration: 3.0,
+          duration: 0.5,
           keyframes: [
-            { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: -20.0 }, handleOut: { dt: 1.0, dval: 33.333 } },
-            { t: 3.0, val: 100.0, handleIn: { dt: -1.0, dval: -33.333 }, handleOut: { dt: 0.6, dval: 20.0 } }
+            { t: 0.0, val: 0.0, handleIn: { dt: -0.1, dval: -20.0 }, handleOut: { dt: 0.167, dval: 33.333 } },
+            { t: 0.5, val: 100.0, handleIn: { dt: -0.167, dval: -33.333 }, handleOut: { dt: 0.1, dval: 20.0 } }
           ]
         },
         release: {
-          duration: 3.0,
+          duration: 0.5,
           keyframes: [
-            { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 20.0 }, handleOut: { dt: 1.0, dval: -33.333 } },
-            { t: 3.0, val: 0.0, handleIn: { dt: -1.0, dval: 33.333 }, handleOut: { dt: 0.6, dval: -20.0 } }
+            { t: 0.0, val: 100.0, handleIn: { dt: -0.1, dval: 20.0 }, handleOut: { dt: 0.167, dval: -33.333 } },
+            { t: 0.5, val: 0.0, handleIn: { dt: -0.167, dval: 33.333 }, handleOut: { dt: 0.1, dval: -20.0 } }
           ]
         }
       },
       brake: {
         press: {
-          duration: 3.0,
+          duration: 0.5,
           keyframes: [
-            { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: -20.0 }, handleOut: { dt: 1.0, dval: 33.333 } },
-            { t: 3.0, val: 100.0, handleIn: { dt: -1.0, dval: -33.333 }, handleOut: { dt: 0.6, dval: 20.0 } }
+            { t: 0.0, val: 0.0, handleIn: { dt: -0.1, dval: -20.0 }, handleOut: { dt: 0.167, dval: 33.333 } },
+            { t: 0.5, val: 100.0, handleIn: { dt: -0.167, dval: -33.333 }, handleOut: { dt: 0.1, dval: 20.0 } }
           ]
         },
         release: {
-          duration: 3.0,
+          duration: 0.5,
           keyframes: [
-            { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 20.0 }, handleOut: { dt: 1.0, dval: -33.333 } },
-            { t: 3.0, val: 0.0, handleIn: { dt: -1.0, dval: 33.333 }, handleOut: { dt: 0.6, dval: -20.0 } }
+            { t: 0.0, val: 100.0, handleIn: { dt: -0.1, dval: 20.0 }, handleOut: { dt: 0.167, dval: -33.333 } },
+            { t: 0.5, val: 0.0, handleIn: { dt: -0.167, dval: 33.333 }, handleOut: { dt: 0.1, dval: -20.0 } }
           ]
         }
       },
       clutch: {
         press: {
-          duration: 3.0,
+          duration: 0.5,
           keyframes: [
-            { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: -20.0 }, handleOut: { dt: 1.0, dval: 33.333 } },
-            { t: 3.0, val: 100.0, handleIn: { dt: -1.0, dval: -33.333 }, handleOut: { dt: 0.6, dval: 20.0 } }
+            { t: 0.0, val: 0.0, handleIn: { dt: -0.1, dval: -20.0 }, handleOut: { dt: 0.167, dval: 33.333 } },
+            { t: 0.5, val: 100.0, handleIn: { dt: -0.167, dval: -33.333 }, handleOut: { dt: 0.1, dval: 20.0 } }
           ]
         },
         release: {
-          duration: 3.0,
+          duration: 0.5,
           keyframes: [
-            { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 20.0 }, handleOut: { dt: 1.0, dval: -33.333 } },
-            { t: 3.0, val: 0.0, handleIn: { dt: -1.0, dval: 33.333 }, handleOut: { dt: 0.6, dval: -20.0 } }
+            { t: 0.0, val: 100.0, handleIn: { dt: -0.1, dval: 20.0 }, handleOut: { dt: 0.167, dval: -33.333 } },
+            { t: 0.5, val: 0.0, handleIn: { dt: -0.167, dval: 33.333 }, handleOut: { dt: 0.1, dval: -20.0 } }
           ]
         }
       }
@@ -1719,8 +1728,8 @@
   function findTimeForVal(targetVal, kfs, duration) {
     if (!kfs || kfs.length === 0) return 0;
     if (targetVal <= 0.01) return 0;
-    let low = 0.0, high = duration || 3.0;
-    for (let i = 0; i < 20; i++) {
+    let low = 0.0, high = duration || 0.5;
+    for (let i = 0; i < 24; i++) {
       const mid = (low + high) * 0.5;
       const v = evaluateCurveAt(mid, kfs);
       if (v < targetVal) low = mid;
@@ -1767,9 +1776,10 @@
   const curveSimTime = $("curveSimTime");
   const curveSimAxle = $("curveSimAxle");
   const curveGaugeFill = $("curveGaugeFill");
+  const modalCurveSlideBtn = $("modal-curve-slide-btn");
 
   let modalViewTimeMin = 0.0;
-  let modalViewTimeMax = 3.0;
+  let modalViewTimeMax = 0.5;
   let modalViewAxleMin = 0.0;
   let modalViewAxleMax = 100.0;
   let modalSelectedKeyIndex = -1;
@@ -1894,7 +1904,7 @@
     const axleFocus = toModalAxleY(cy);
 
     let newTimeSpan = (modalViewTimeMax - modalViewTimeMin) / factor;
-    newTimeSpan = Math.max(0.2, Math.min(curveObj.duration, newTimeSpan));
+    newTimeSpan = Math.max(0.05, Math.min(curveObj.duration, newTimeSpan));
 
     let newAxleSpan = (modalViewAxleMax - modalViewAxleMin) / factor;
     newAxleSpan = Math.max(5.0, Math.min(100.0, newAxleSpan));
@@ -2242,8 +2252,16 @@
     if (tabReleaseBtn) tabReleaseBtn.classList.remove("active");
     if (curveModalBackdrop) curveModalBackdrop.classList.remove("hidden");
     if (curveModal) curveModal.classList.remove("hidden");
+    updateModalSlideBtn();
     initEditorForCurrentCurve();
     setTimeout(resizeModalCanvas, 40);
+  }
+
+  function updateModalSlideBtn() {
+    if (!modalCurveSlideBtn) return;
+    const isSlide = !!state.pedalCurveSlideMode[state.currentEditingPedal];
+    modalCurveSlideBtn.classList.toggle("active", isSlide);
+    modalCurveSlideBtn.innerHTML = `🖐 Slide: <b>${isSlide ? "ON" : "OFF"}</b>`;
   }
 
   function closeCurveModal() {
@@ -2282,7 +2300,7 @@
   }
 
   function setCurveDuration(newDur) {
-    newDur = Math.max(0.2, Math.min(10.0, Math.round(newDur * 10) / 10));
+    newDur = Math.max(0.1, Math.min(10.0, Math.round(newDur * 10) / 10));
     const curveObj = getCurrentCurveObj();
     const oldDur = curveObj.duration;
     if (Math.abs(newDur - oldDur) < 0.01) return;
@@ -2303,51 +2321,52 @@
 
   function applyCurvePreset(name) {
     const curveObj = getCurrentCurveObj();
-    const dur = curveObj.duration || 3.0;
+    const dur = curveObj.duration || 0.5;
+    const bdt = Math.max(0.05, Math.min(0.2, dur * 0.2));
     const isPress = state.currentEditingTab === "press";
 
     if (isPress) {
       if (name === "linear") {
         curveObj.keyframes = [
-          { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: -20.0 }, handleOut: { dt: dur / 3, dval: 33.333 } },
-          { t: dur, val: 100.0, handleIn: { dt: -dur / 3, dval: -33.333 }, handleOut: { dt: 0.6, dval: 20.0 } }
+          { t: 0.0, val: 0.0, handleIn: { dt: -bdt, dval: -20.0 }, handleOut: { dt: dur / 3, dval: 33.333 } },
+          { t: dur, val: 100.0, handleIn: { dt: -dur / 3, dval: -33.333 }, handleOut: { dt: bdt, dval: 20.0 } }
         ];
       } else if (name === "ease-in") {
         curveObj.keyframes = [
-          { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.44, dval: 0 } },
-          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.28, dval: -50.0 }, handleOut: { dt: 0.6, dval: 0 } }
+          { t: 0.0, val: 0.0, handleIn: { dt: -bdt, dval: 0 }, handleOut: { dt: dur * 0.44, dval: 0 } },
+          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.28, dval: -50.0 }, handleOut: { dt: bdt, dval: 0 } }
         ];
       } else if (name === "ease-out") {
         curveObj.keyframes = [
-          { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.28, dval: 50.0 } },
-          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.44, dval: 0 }, handleOut: { dt: 0.6, dval: 0 } }
+          { t: 0.0, val: 0.0, handleIn: { dt: -bdt, dval: 0 }, handleOut: { dt: dur * 0.28, dval: 50.0 } },
+          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.44, dval: 0 }, handleOut: { dt: bdt, dval: 0 } }
         ];
       } else if (name === "s-curve") {
         curveObj.keyframes = [
-          { t: 0.0, val: 0.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.36, dval: 0 } },
-          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.36, dval: 0 }, handleOut: { dt: 0.6, dval: 0 } }
+          { t: 0.0, val: 0.0, handleIn: { dt: -bdt, dval: 0 }, handleOut: { dt: dur * 0.36, dval: 0 } },
+          { t: dur, val: 100.0, handleIn: { dt: -dur * 0.36, dval: 0 }, handleOut: { dt: bdt, dval: 0 } }
         ];
       }
     } else {
       if (name === "linear") {
         curveObj.keyframes = [
-          { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 20.0 }, handleOut: { dt: dur / 3, dval: -33.333 } },
-          { t: dur, val: 0.0, handleIn: { dt: -dur / 3, dval: 33.333 }, handleOut: { dt: 0.6, dval: -20.0 } }
+          { t: 0.0, val: 100.0, handleIn: { dt: -bdt, dval: 20.0 }, handleOut: { dt: dur / 3, dval: -33.333 } },
+          { t: dur, val: 0.0, handleIn: { dt: -dur / 3, dval: 33.333 }, handleOut: { dt: bdt, dval: -20.0 } }
         ];
       } else if (name === "ease-in") {
         curveObj.keyframes = [
-          { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.44, dval: 0 } },
-          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.28, dval: 50.0 }, handleOut: { dt: 0.6, dval: 0 } }
+          { t: 0.0, val: 100.0, handleIn: { dt: -bdt, dval: 0 }, handleOut: { dt: dur * 0.44, dval: 0 } },
+          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.28, dval: 50.0 }, handleOut: { dt: bdt, dval: 0 } }
         ];
       } else if (name === "ease-out") {
         curveObj.keyframes = [
-          { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.28, dval: -50.0 } },
-          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.44, dval: 0 }, handleOut: { dt: 0.6, dval: 0 } }
+          { t: 0.0, val: 100.0, handleIn: { dt: -bdt, dval: 0 }, handleOut: { dt: dur * 0.28, dval: -50.0 } },
+          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.44, dval: 0 }, handleOut: { dt: bdt, dval: 0 } }
         ];
       } else if (name === "s-curve") {
         curveObj.keyframes = [
-          { t: 0.0, val: 100.0, handleIn: { dt: -0.6, dval: 0 }, handleOut: { dt: dur * 0.36, dval: 0 } },
-          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.36, dval: 0 }, handleOut: { dt: 0.6, dval: 0 } }
+          { t: 0.0, val: 100.0, handleIn: { dt: -bdt, dval: 0 }, handleOut: { dt: dur * 0.36, dval: 0 } },
+          { t: dur, val: 0.0, handleIn: { dt: -dur * 0.36, dval: 0 }, handleOut: { dt: bdt, dval: 0 } }
         ];
       }
     }
@@ -2476,7 +2495,7 @@
       if (isTouch && (now - modalLastTapTime < 350)) {
         const clickT = toModalTimeX(mx);
         const curveObj = getCurrentCurveObj();
-        if (clickT > 0.1 && clickT < curveObj.duration - 0.1) {
+        if (clickT > 0.05 && clickT < curveObj.duration - 0.05) {
           addModalKeyframeAt(clickT, evaluateCurveAt(clickT, curveObj.keyframes));
           modalLastTapTime = 0;
           renderModalCurve();
@@ -2599,7 +2618,7 @@
     if (!isModalPointNearCurve(mx, my, false)) return;
     const clickT = toModalTimeX(mx);
     const curveObj = getCurrentCurveObj();
-    if (clickT > 0.1 && clickT < curveObj.duration - 0.1) {
+    if (clickT > 0.05 && clickT < curveObj.duration - 0.05) {
       addModalKeyframeAt(clickT, evaluateCurveAt(clickT, curveObj.keyframes));
     }
   });
@@ -2638,23 +2657,35 @@
   if (curveDurMinus) {
     curveDurMinus.addEventListener("click", () => {
       const curveObj = getCurrentCurveObj();
-      setCurveDuration(curveObj.duration - 0.5);
+      setCurveDuration(curveObj.duration - 0.1);
     });
   }
   if (curveDurPlus) {
     curveDurPlus.addEventListener("click", () => {
       const curveObj = getCurrentCurveObj();
-      setCurveDuration(curveObj.duration + 0.5);
+      setCurveDuration(curveObj.duration + 0.1);
     });
   }
   if (curveDurationInput) {
     curveDurationInput.addEventListener("change", () => {
       const val = parseFloat(curveDurationInput.value);
-      if (!isNaN(val) && val >= 0.2 && val <= 10.0) {
+      if (!isNaN(val) && val >= 0.1 && val <= 10.0) {
         setCurveDuration(val);
       } else {
         curveDurationInput.value = getCurrentCurveObj().duration.toFixed(1);
       }
+    });
+  }
+
+  if (modalCurveSlideBtn) {
+    modalCurveSlideBtn.addEventListener("click", () => {
+      const p = state.currentEditingPedal;
+      state.pedalCurveSlideMode[p] = !state.pedalCurveSlideMode[p];
+      try {
+        localStorage.setItem("kyberlink_pedal_curve_slide_mode", JSON.stringify(state.pedalCurveSlideMode));
+      } catch(e) {}
+      updateModalSlideBtn();
+      vibrate(15);
     });
   }
 
@@ -2708,23 +2739,56 @@
     let curvePhase = 'idle'; // 'idle', 'press', 'release'
     let curveStartTime = 0;
     let curveReleaseStartVal = 0;
+    let curveSlideDir = 'up'; // 'up' or 'down'
+    let curveSlideStartVal = 0;
 
     function updateLoop(){
       const mode = state[modeKey];
       if(mode === 'curve'){
         const now = performance.now();
         const pedalCurve = state.pedalCurves[key];
+        const isSlideLevel = !!state.pedalCurveSlideMode[key];
+
         if(curvePhase === 'press'){
-          const dur = pedalCurve.press.duration || 3.0;
+          const dur = pedalCurve.press.duration || 0.5;
           const kfs = pedalCurve.press.keyframes;
-          const elapsed = (now - curveStartTime) / 1000;
-          const t = Math.min(dur, Math.max(0, elapsed));
-          currentVal = clamp(evaluateCurveAt(t, kfs) / 100.0, 0, 1);
+
+          if(!isSlideLevel){
+            const elapsed = (now - curveStartTime) / 1000;
+            const t = Math.min(dur, Math.max(0, elapsed));
+            currentVal = clamp(evaluateCurveAt(t, kfs) / 100.0, 0, 1);
+          } else {
+            if(curveSlideDir === 'up'){
+              const elapsed = (now - curveStartTime) / 1000;
+              const t = Math.min(dur, Math.max(0, elapsed));
+              const curveVal = clamp(evaluateCurveAt(t, kfs) / 100.0, 0, 1);
+              if(curveVal >= targetVal || elapsed >= dur){
+                currentVal = targetVal;
+              } else {
+                currentVal = curveVal;
+              }
+            } else {
+              const relDur = pedalCurve.release.duration || 0.5;
+              const relKfs = pedalCurve.release.keyframes;
+              const elapsed = (now - curveStartTime) / 1000;
+              const t = Math.min(relDur, Math.max(0, elapsed));
+              const topVal = evaluateCurveAt(0, relKfs) || 100.0;
+              const curCurveVal = evaluateCurveAt(t, relKfs);
+              const norm = topVal > 0.001 ? (curCurveVal / topVal) : 0;
+              const downVal = targetVal + (curveSlideStartVal - targetVal) * clamp(norm, 0, 1);
+              if(downVal <= targetVal || elapsed >= relDur){
+                currentVal = targetVal;
+              } else {
+                currentVal = downVal;
+              }
+            }
+          }
+
           state[key] = currentVal;
           fillEl.style.height = (currentVal * 100) + "%";
           sendState();
         } else if(curvePhase === 'release'){
-          const dur = pedalCurve.release.duration || 3.0;
+          const dur = pedalCurve.release.duration || 0.5;
           const kfs = pedalCurve.release.keyframes;
           const elapsed = (now - curveStartTime) / 1000;
           const t = Math.min(dur, Math.max(0, elapsed));
@@ -2787,11 +2851,27 @@
       const mode = state[modeKey];
       if(mode === 'curve'){
         curvePhase = 'press';
-        const dur = state.pedalCurves[key].press.duration || 3.0;
+        const isSlideLevel = !!state.pedalCurveSlideMode[key];
+        const dur = state.pedalCurves[key].press.duration || 0.5;
         const kfs = state.pedalCurves[key].press.keyframes;
-        const tOffset = findTimeForVal(currentVal * 100, kfs, dur);
-        curveStartTime = performance.now() - (tOffset * 1000);
-        targetVal = 1.0;
+
+        if(!isSlideLevel){
+          targetVal = 1.0;
+          curveSlideDir = 'up';
+          const tOffset = findTimeForVal(currentVal * 100, kfs, dur);
+          curveStartTime = performance.now() - (tOffset * 1000);
+        } else {
+          targetVal = clamp(getPosValue(e), 0, 1);
+          if(targetVal >= currentVal){
+            curveSlideDir = 'up';
+            const tOffset = findTimeForVal(currentVal * 100, kfs, dur);
+            curveStartTime = performance.now() - (tOffset * 1000);
+          } else {
+            curveSlideDir = 'down';
+            curveSlideStartVal = currentVal;
+            curveStartTime = performance.now();
+          }
+        }
         state[key] = currentVal;
       } else if(mode === 'click'){
         targetVal = 1.0;
@@ -2809,10 +2889,33 @@
     }
 
     function move(e){
-      if(pid !== null && e.pointerId === pid && state[modeKey] === 'slide'){
-        targetVal = getPosValue(e);
-        state[key] = targetVal;
-        sendState();
+      if(pid !== null && e.pointerId === pid){
+        const mode = state[modeKey];
+        if(mode === 'slide'){
+          targetVal = getPosValue(e);
+          state[key] = targetVal;
+          sendState();
+        } else if(mode === 'curve' && state.pedalCurveSlideMode[key]){
+          const newTarget = clamp(getPosValue(e), 0, 1);
+          if(Math.abs(newTarget - targetVal) > 0.005){
+            targetVal = newTarget;
+            curvePhase = 'press';
+            if(targetVal > currentVal){
+              curveSlideDir = 'up';
+              const dur = state.pedalCurves[key].press.duration || 0.5;
+              const kfs = state.pedalCurves[key].press.keyframes;
+              const tOffset = findTimeForVal(currentVal * 100, kfs, dur);
+              curveStartTime = performance.now() - (tOffset * 1000);
+            } else if(targetVal < currentVal){
+              curveSlideDir = 'down';
+              curveSlideStartVal = currentVal;
+              curveStartTime = performance.now();
+            } else {
+              currentVal = targetVal;
+            }
+            startUpdateLoop();
+          }
+        }
       }
     }
 
@@ -3684,6 +3787,33 @@
           });
         }
       }
+      ['throttle', 'brake', 'clutch'].forEach(p => {
+        ['press', 'release'].forEach(tab => {
+          const obj = state.pedalCurves[p] && state.pedalCurves[p][tab];
+          if(obj && obj.duration === 3.0 && obj.keyframes && obj.keyframes.length === 2 && obj.keyframes[1].t === 3.0){
+            obj.duration = 0.5;
+            const ratio = 0.5 / 3.0;
+            obj.keyframes.forEach(k => {
+              k.t = Math.round(k.t * ratio * 1000) / 1000;
+              k.handleIn.dt = Math.round(k.handleIn.dt * ratio * 1000) / 1000;
+              k.handleOut.dt = Math.round(k.handleOut.dt * ratio * 1000) / 1000;
+            });
+            obj.keyframes[0].t = 0.0;
+            obj.keyframes[1].t = 0.5;
+          }
+        });
+      });
+
+      const savedCurveSlide = localStorage.getItem("kyberlink_pedal_curve_slide_mode");
+      if(savedCurveSlide){
+        const parsed = JSON.parse(savedCurveSlide);
+        if(parsed && typeof parsed === "object"){
+          ['throttle', 'brake', 'clutch'].forEach(p => {
+            if(typeof parsed[p] === 'boolean') state.pedalCurveSlideMode[p] = parsed[p];
+          });
+        }
+      }
+      renderPedalModes();
 
       const savedInv = localStorage.getItem("kyberlink_ffb_invert");
       if(savedInv !== null) setFfbInvert(savedInv === "1");
