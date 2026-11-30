@@ -309,18 +309,87 @@
   #throttle.active{ box-shadow:inset 0 0 40px rgba(31,174,92,.25); }
   #clutch.active{ box-shadow:inset 0 0 40px rgba(255,235,59,.25); }
 
-  /* ---------- Settings drawer ---------- */
+  /* ---------- Full-screen Settings menu ---------- */
   #drawer-backdrop{
-    position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:30;
+    position:absolute; inset:0; background:rgba(0,0,0,.6); z-index:39; pointer-events:none;
   }
   #drawer{
-    position:absolute; top:0; left:0; right:0; z-index:31;
-    background:var(--bg-1); border-bottom:1px solid var(--line);
-    padding:14px 16px 18px; max-height:100%; overflow-y:auto;
+    position:absolute; inset:0; z-index:40;
+    width:100%; height:100%;
+    background:var(--bg-0);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+    animation:settings-in .15s ease-out;
   }
-  .drawer-row{ margin-bottom:16px; }
+  #drawer.hidden{ display:none !important; }
+  @keyframes settings-in{
+    from{ opacity:0; transform:scale(.98); }
+    to{ opacity:1; transform:scale(1); }
+  }
+
+  #drawer-header{
+    flex:0 0 auto;
+    height:46px;
+    background:var(--bg-1);
+    border-bottom:1px solid var(--line);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px;
+    z-index:2;
+  }
+  #drawer-header-left{
+    display:flex; align-items:center; gap:8px;
+  }
+  .drawer-header-icon{
+    font-size:15px; color:var(--amber); line-height:1;
+  }
+  .drawer-header-title{
+    font-family:var(--mono); font-size:13px; font-weight:700;
+    letter-spacing:.14em; color:var(--text-0);
+  }
+  .drawer-close-btn{
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.04em;
+    padding:6px 12px; border-radius:5px; cursor:pointer;
+    display:flex; align-items:center; gap:6px; line-height:1;
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .drawer-close-btn:active{
+    border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.1);
+  }
+  .drawer-close-btn svg{ display:block; }
+
+  #drawer-body{
+    flex:1 1 auto;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    padding:16px 16px 32px;
+  }
+  #drawer-body::-webkit-scrollbar{ width:6px; }
+  #drawer-body::-webkit-scrollbar-track{ background:var(--bg-0); }
+  #drawer-body::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+  #drawer-body::-webkit-scrollbar-thumb:hover{ background:var(--rim-light); }
+
+  #drawer-content{
+    max-width:680px;
+    margin:0 auto;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .drawer-row{
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:16px 16px 14px;
+    margin-bottom:0;
+    box-shadow:0 2px 8px rgba(0,0,0,0.25);
+  }
   .drawer-row:last-child{ margin-bottom:0; }
-  .drawer-label{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; color:var(--text-1); margin-bottom:8px; display:block; text-transform:uppercase; }
+  .drawer-label{
+    font-family:var(--mono); font-size:10.5px; font-weight:700;
+    letter-spacing:.12em; color:var(--amber); margin-bottom:10px;
+    display:block; text-transform:uppercase;
+  }
   .preset-row{ display:flex; gap:6px; margin-bottom:8px; }
   .preset-btn{
     flex:1; background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
@@ -391,7 +460,7 @@
   #ffb-options{ margin-top:12px; }
   .ffb-gap{ margin-top:16px; }
   .slider-head{ display:flex; align-items:baseline; justify-content:space-between; }
-  .slider-head .drawer-label{ margin-bottom:6px; }
+  .slider-head .drawer-label{ margin-bottom:6px; color:var(--text-0); font-size:10px; }
   #ffb-slider, #ffbf-slider{ width:100%; accent-color:var(--amber); }
   #ffb-readout, #ffbf-readout{ font-family:var(--mono); font-size:12px; color:var(--amber); }
   #ffb-live{ font-family:var(--mono); font-size:11px; color:var(--text-1); }
@@ -455,9 +524,14 @@
   }
 
   #close-drawer{
-    width:100%; margin-top:18px; background:none; border:1px solid var(--line); color:var(--text-1);
-    font-family:var(--sans); font-weight:600; font-size:12px; letter-spacing:.06em; padding:10px 0; border-radius:5px;
+    width:100%; margin-top:8px;
+    background:var(--amber); border:none; color:var(--bg-0);
+    font-family:var(--sans); font-weight:700; font-size:13px; letter-spacing:.08em;
+    padding:13px 0; border-radius:6px; cursor:pointer;
+    box-shadow:0 0 0 1px var(--amber-dim), 0 4px 16px -4px rgba(255,106,0,.4);
+    transition:filter .12s, transform .12s;
   }
+  #close-drawer:active{ filter:brightness(.9); transform:scale(.99); }
 </style>
 </head>
 <body>
@@ -582,108 +656,125 @@
     </div>
   </div>
 
-  <!-- Settings drawer -->
+  <!-- Settings screen (Full-screen) -->
   <div id="drawer-backdrop" class="hidden"></div>
   <div id="drawer" class="hidden">
-    <div class="drawer-row">
-      <span class="drawer-label">Steering mode</span>
-      <div class="mode-toggle-row">
-        <span class="mode-label">STEERING</span>
-        <div class="mode-toggle-group" id="ffb-mode-group">
-          <button class="mode-toggle-btn selected" data-ffb="0">NORMAL</button>
-          <button class="mode-toggle-btn" data-ffb="1">FFB</button>
-        </div>
+    <div id="drawer-header">
+      <div id="drawer-header-left">
+        <span class="drawer-header-icon">⚙</span>
+        <span class="drawer-header-title">SETTINGS</span>
       </div>
-      <div id="ffb-options" class="hidden">
-        <div class="slider-head">
-          <span class="drawer-label">Wheel force</span>
-          <span id="ffbf-readout">100%</span>
-        </div>
-        <input type="range" id="ffbf-slider" min="25" max="300" step="5" value="100">
-        <div class="hint-text">How hard the game's force pulls the wheel. Lower it if the wheel shakes or never settles, raise it if it feels weak.</div>
-
-        <div class="mode-toggle-row ffb-gap">
-          <span class="mode-label">DIRECTION</span>
-          <div class="mode-toggle-group" id="ffb-dir-group">
-            <button class="mode-toggle-btn selected" data-inv="0">NORMAL</button>
-            <button class="mode-toggle-btn" data-inv="1">INVERTED</button>
-          </div>
-        </div>
-        <div class="hint-text">If the game pushes the wheel away from centre instead of back to it, choose INVERTED.</div>
-
-        <div class="slider-head ffb-gap">
-          <span class="drawer-label">Vibration strength</span>
-          <span id="ffb-readout">100%</span>
-        </div>
-        <input type="range" id="ffb-slider" min="25" max="300" step="5" value="100">
-        <div class="hint-text">Let go of the slider to feel a test buzz.</div>
-
-        <div class="ffb-gap">
-          <div class="ffb-effects-header">
-            <span class="drawer-label" style="margin-bottom:0;">Vibration effects</span>
-            <div class="ffb-effects-actions">
-              <button type="button" class="ffb-action-btn" id="ffb-all-on">ALL ON</button>
-              <button type="button" class="ffb-action-btn" id="ffb-all-off">ALL OFF</button>
+      <button type="button" id="close-drawer-top" class="drawer-close-btn" aria-label="Close Settings">
+        <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+        <span>CLOSE</span>
+      </button>
+    </div>
+    <div id="drawer-body">
+      <div id="drawer-content">
+        <div class="drawer-row">
+          <span class="drawer-label">Steering mode</span>
+          <div class="mode-toggle-row">
+            <span class="mode-label">STEERING</span>
+            <div class="mode-toggle-group" id="ffb-mode-group">
+              <button class="mode-toggle-btn selected" data-ffb="0">NORMAL</button>
+              <button class="mode-toggle-btn" data-ffb="1">FFB</button>
             </div>
           </div>
-          <div class="hint-text" style="margin-top:2px; margin-bottom:8px;">Choose which force feedback effects trigger phone vibration:</div>
-          <div id="ffb-effects-container"></div>
+          <div id="ffb-options" class="hidden">
+            <div class="slider-head">
+              <span class="drawer-label">Wheel force</span>
+              <span id="ffbf-readout">100%</span>
+            </div>
+            <input type="range" id="ffbf-slider" min="25" max="300" step="5" value="100">
+            <div class="hint-text">How hard the game's force pulls the wheel. Lower it if the wheel shakes or never settles, raise it if it feels weak.</div>
+
+            <div class="mode-toggle-row ffb-gap">
+              <span class="mode-label">DIRECTION</span>
+              <div class="mode-toggle-group" id="ffb-dir-group">
+                <button class="mode-toggle-btn selected" data-inv="0">NORMAL</button>
+                <button class="mode-toggle-btn" data-inv="1">INVERTED</button>
+              </div>
+            </div>
+            <div class="hint-text">If the game pushes the wheel away from centre instead of back to it, choose INVERTED.</div>
+
+            <div class="slider-head ffb-gap">
+              <span class="drawer-label">Vibration strength</span>
+              <span id="ffb-readout">100%</span>
+            </div>
+            <input type="range" id="ffb-slider" min="25" max="300" step="5" value="100">
+            <div class="hint-text">Let go of the slider to feel a test buzz.</div>
+
+            <div class="ffb-gap">
+              <div class="ffb-effects-header">
+                <span class="drawer-label" style="margin-bottom:0;">Vibration effects</span>
+                <div class="ffb-effects-actions">
+                  <button type="button" class="ffb-action-btn" id="ffb-all-on">ALL ON</button>
+                  <button type="button" class="ffb-action-btn" id="ffb-all-off">ALL OFF</button>
+                </div>
+              </div>
+              <div class="hint-text" style="margin-top:2px; margin-bottom:8px;">Choose which force feedback effects trigger phone vibration:</div>
+              <div id="ffb-effects-container"></div>
+            </div>
+
+            <div id="ffb-status" class="hint-text ffb-gap"></div>
+            <div id="ffb-live" class="hint-text"></div>
+          </div>
+          <div class="hint-text">NORMAL: plain steering, the wheel springs back to centre when you let go. FFB: the game's force feedback turns the wheel (no auto-centring, as on a real wheel) and shakes the phone. Tip: add <span style="color:var(--amber)">&amp;ffb=1</span> to the bookmark to start in FFB mode.</div>
         </div>
 
-        <div id="ffb-status" class="hint-text ffb-gap"></div>
-        <div id="ffb-live" class="hint-text"></div>
-      </div>
-      <div class="hint-text">NORMAL: plain steering, the wheel springs back to centre when you let go. FFB: the game's force feedback turns the wheel (no auto-centring, as on a real wheel) and shakes the phone. Tip: add <span style="color:var(--amber)">&amp;ffb=1</span> to the bookmark to start in FFB mode.</div>
-    </div>
-
-    <div class="drawer-row">
-      <span class="drawer-label">Forza Mode</span>
-      <div class="mode-toggle-row">
-        <span class="mode-label">FORZA HORIZON</span>
-        <div class="mode-toggle-group" id="forza-mode-group">
-          <button class="mode-toggle-btn selected" data-forza="0">OFF</button>
-          <button class="mode-toggle-btn" data-forza="1">ON</button>
+        <div class="drawer-row">
+          <span class="drawer-label">Forza Mode</span>
+          <div class="mode-toggle-row">
+            <span class="mode-label">FORZA HORIZON</span>
+            <div class="mode-toggle-group" id="forza-mode-group">
+              <button class="mode-toggle-btn selected" data-forza="0">OFF</button>
+              <button class="mode-toggle-btn" data-forza="1">ON</button>
+            </div>
+          </div>
+          <div class="hint-text">Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and configures Forza wheel buttons (Cancel, Accept, Gear Up/Down). Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark to start in Forza mode.</div>
         </div>
+
+        <div class="drawer-row">
+          <span class="drawer-label">Pedal modes</span>
+          <div id="pedal-modes-container"></div>
+        </div>
+
+        <div class="drawer-row">
+          <span class="drawer-label">Max steering angle (lock-to-lock)</span>
+          <div class="preset-row" id="preset-row">
+            <button class="preset-btn" data-angle="360">360°</button>
+            <button class="preset-btn" data-angle="540">540°</button>
+            <button class="preset-btn selected" data-angle="900">900°</button>
+            <button class="preset-btn" data-angle="1080">1080°</button>
+          </div>
+          <input type="range" id="angle-slider" min="90" max="1800" step="10" value="900">
+          <div id="angle-readout">900°</div>
+        </div>
+
+        <div class="drawer-row">
+          <span class="drawer-label">PC server address</span>
+          <div class="conn-row">
+            <input type="text" id="host-input" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input type="text" id="port-input" placeholder="8765" autocomplete="off" style="flex:0 0 70px;">
+            <button id="connect-btn">CONNECT</button>
+          </div>
+          <div class="hint-text">Find this on the PC: run server.py and copy the IP:port it prints.<br>Tip: bookmark this page as <span style="color:var(--amber)">?host=IP&amp;port=8765</span> to skip retyping it next time — add <span style="color:var(--amber)">&amp;c1l=LABEL&amp;c1k=key</span> (through c6) to also save your custom button setup.</div>
+        </div>
+
+        <div class="drawer-row">
+          <span class="drawer-label">Custom buttons (label / PC key)</span>
+          <div id="custom-cfg-list"></div>
+          <div class="hint-text">Key field accepts a single character (e, q, 1, ...) or a name:
+            space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
+            backspace, delete, capslock.</div>
+        </div>
+
+        <button type="button" id="close-drawer">DONE</button>
       </div>
-      <div class="hint-text">Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and configures Forza wheel buttons (Cancel, Accept, Gear Up/Down). Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark to start in Forza mode.</div>
     </div>
-
-    <div class="drawer-row">
-      <span class="drawer-label">Pedal modes</span>
-      <div id="pedal-modes-container"></div>
-    </div>
-
-    <div class="drawer-row">
-      <span class="drawer-label">Max steering angle (lock-to-lock)</span>
-      <div class="preset-row" id="preset-row">
-        <button class="preset-btn" data-angle="360">360°</button>
-        <button class="preset-btn" data-angle="540">540°</button>
-        <button class="preset-btn selected" data-angle="900">900°</button>
-        <button class="preset-btn" data-angle="1080">1080°</button>
-      </div>
-      <input type="range" id="angle-slider" min="90" max="1800" step="10" value="900">
-      <div id="angle-readout">900°</div>
-    </div>
-
-    <div class="drawer-row">
-      <span class="drawer-label">PC server address</span>
-      <div class="conn-row">
-        <input type="text" id="host-input" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <input type="text" id="port-input" placeholder="8765" autocomplete="off" style="flex:0 0 70px;">
-        <button id="connect-btn">CONNECT</button>
-      </div>
-      <div class="hint-text">Find this on the PC: run server.py and copy the IP:port it prints.<br>Tip: bookmark this page as <span style="color:var(--amber)">?host=IP&amp;port=8765</span> to skip retyping it next time — add <span style="color:var(--amber)">&amp;c1l=LABEL&amp;c1k=key</span> (through c6) to also save your custom button setup.</div>
-    </div>
-
-    <div class="drawer-row">
-      <span class="drawer-label">Custom buttons (label / PC key)</span>
-      <div id="custom-cfg-list"></div>
-      <div class="hint-text">Key field accepts a single character (e, q, 1, ...) or a name:
-        space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
-        backspace, delete, capslock.</div>
-    </div>
-
-    <button id="close-drawer">DONE</button>
   </div>
 
 </div>
@@ -1220,6 +1311,12 @@
 
   window.addEventListener("keydown", (e)=>{
     if(!e.key || e.repeat) return;
+    if(e.key === "Escape" && drawer && !drawer.classList.contains("hidden")){
+      closeDrawer();
+      e.stopPropagation();
+      e.preventDefault();
+      return;
+    }
     const tag = document.activeElement ? document.activeElement.tagName : "";
     if(tag === "INPUT" || tag === "TEXTAREA") return;
     if(e.key.toLowerCase() === "h"){
@@ -2088,13 +2185,15 @@
   });
 
   /* ====================================================
-     SETTINGS DRAWER
+     SETTINGS MENU (FULL-SCREEN)
      ==================================================== */
   const drawer = $("drawer"), backdrop = $("drawer-backdrop");
   function openDrawer(){ drawer.classList.remove("hidden"); backdrop.classList.remove("hidden"); }
   function closeDrawer(){ drawer.classList.add("hidden"); backdrop.classList.add("hidden"); }
   $("gear-btn").addEventListener("click", openDrawer);
   $("close-drawer").addEventListener("click", closeDrawer);
+  const closeTopBtn = $("close-drawer-top");
+  if(closeTopBtn) closeTopBtn.addEventListener("click", closeDrawer);
   backdrop.addEventListener("click", closeDrawer);
 
   const presetRow = $("preset-row"), slider = $("angle-slider"), readout = $("angle-readout");
