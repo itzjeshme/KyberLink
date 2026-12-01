@@ -99,7 +99,7 @@ WS_PORT = 8765
 
 VJOY_DEVICE_ID = 1          # the vJoy device you enabled in "Configure vJoy"
 STEER_AXIS = "X"            # X, Y, Z, RX, RY, RZ
-THROTTLE_AXIS = "Y"
+THROTTLE_AXIS = "RY"
 BRAKE_AXIS = "Z"
 CLUTCH_AXIS = "RX"
 
@@ -1483,11 +1483,7 @@ async def main():
         pass
 
     # Start with a centered wheel and released pedals.
-    vjoy.set_axis(STEER_AXIS, 0.5)
-    vjoy.set_axis(THROTTLE_AXIS, 0.0)
-    vjoy.set_axis(BRAKE_AXIS, 0.0)
-    vjoy.set_axis(CLUTCH_AXIS, 0.0)
-    # Also initialise Forza axes to their "released" state (inverted: 1.0 = released for pedals)
+    # Initialise Forza axes first so normal mode defaults aren't overwritten when FORZA_MODE_DEFAULT is False.
     try:
         vjoy.set_axis(FORZA_THROTTLE_AXIS, 1.0)
         vjoy.set_axis(FORZA_BRAKE_AXIS, 1.0)
@@ -1495,6 +1491,13 @@ async def main():
         vjoy.set_axis(FORZA_HANDBRAKE_AXIS, 0.0)
     except Exception:
         pass
+    if not FORZA_MODE_DEFAULT:
+        vjoy.set_axis(STEER_AXIS, 0.5)
+        vjoy.set_axis(THROTTLE_AXIS, 0.0)
+        vjoy.set_axis(BRAKE_AXIS, 0.0)
+        vjoy.set_axis(CLUTCH_AXIS, 0.0)
+    else:
+        vjoy.set_axis(FORZA_STEER_AXIS, 0.5)
 
     # Force feedback is optional: if it can't start, steering and pedals still work.
     ffb_bridge = VJoyFfb(vjoy, ffb_engine)
