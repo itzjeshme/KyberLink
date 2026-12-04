@@ -35,6 +35,7 @@
   }
 
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  input, textarea{ user-select:text; -webkit-user-select:text; }
   img, image{ -webkit-touch-callout:none; -webkit-user-drag:none; user-drag:none; pointer-events:none; }
   html,body{ margin:0; padding:0; background:var(--bg-0); color:var(--text-0); font-family:var(--sans); overscroll-behavior:none; }
   body{ width:100%; height:100%; position:fixed; touch-action:none; }
@@ -61,19 +62,143 @@
   #start-overlay{
     position:absolute; inset:0; z-index:50;
     background:radial-gradient(ellipse at 50% 40%, #1a1d22 0%, var(--bg-0) 70%);
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:11px;
+    padding:12px 16px;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
   }
   #start-overlay .mark{
     font-family:var(--mono); letter-spacing:.35em; font-size:12px; color:var(--text-1);
   }
+  #start-conn-pill{
+    display:inline-flex; align-items:center; gap:7px;
+    padding:4px 10px; border-radius:999px;
+    background:var(--bg-1); border:1px solid var(--line);
+    font-family:var(--mono); font-size:10.5px; color:var(--text-1); letter-spacing:.04em;
+  }
+  #start-conn-dot{
+    width:7px; height:7px; border-radius:50%; background:var(--red);
+    box-shadow:0 0 6px var(--red-glow); flex:0 0 auto;
+  }
+  #start-conn-pill.connecting #start-conn-dot{
+    background:var(--amber); box-shadow:0 0 6px rgba(255,106,0,.7);
+  }
+  #start-conn-pill.connected #start-conn-dot{
+    background:var(--green); box-shadow:0 0 6px var(--green-glow);
+  }
+  #start-conn-pill.connected{
+    border-color:rgba(31,174,92,.45); color:var(--text-0);
+  }
+  #username-dialog{
+    width:min(390px, 94%);
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:12px 14px;
+    display:flex; flex-direction:column; gap:8px;
+    box-shadow:0 12px 32px rgba(0,0,0,.45);
+  }
+  @keyframes dialog-shake{
+    0%, 100%{ transform:translateX(0); }
+    20%, 60%{ transform:translateX(-6px); }
+    40%, 80%{ transform:translateX(6px); }
+  }
+  #username-dialog.shake{
+    animation:dialog-shake .28s ease;
+    border-color:var(--red);
+  }
+  .username-dialog-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .username-dialog-title{
+    font-family:var(--mono); font-size:10.5px; font-weight:700;
+    letter-spacing:.12em; color:var(--amber); text-transform:uppercase;
+  }
+  #username-badge{
+    font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:.06em;
+    padding:2px 6px; border-radius:3px; border:1px solid var(--line);
+    color:var(--text-1); background:var(--bg-2);
+  }
+  #username-badge.existing{
+    color:var(--green-glow); border-color:rgba(31,174,92,.5); background:rgba(31,174,92,.12);
+  }
+  #username-badge.new-user{
+    color:var(--amber); border-color:var(--amber-dim); background:rgba(255,106,0,.1);
+  }
+  #username-input{
+    width:100%; background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:14px; padding:9px 11px; border-radius:5px;
+    outline:none; transition:border-color .15s;
+  }
+  #username-input:focus{ border-color:var(--amber); }
+  #username-hint{
+    font-family:var(--mono); font-size:10px; color:var(--text-1); line-height:1.35;
+  }
+  #username-hint.error{ color:var(--red-glow); }
+  #username-hint.ok{ color:var(--green-glow); }
+  #user-chips{
+    display:flex; flex-wrap:wrap; gap:5px; max-height:62px; overflow-y:auto;
+  }
+  .user-chip{
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:10.5px; padding:4px 9px; border-radius:4px;
+    cursor:pointer; transition:border-color .15s, color .15s, background .15s;
+  }
+  .user-chip:active, .user-chip.selected{
+    border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.12);
+  }
+  #start-offline-box{
+    width:min(390px, 94%);
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:12px 14px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  #start-offline-msg{
+    font-family:var(--mono); font-size:10.5px; color:var(--text-1); line-height:1.4;
+  }
+  #start-connect-btn{
+    background:var(--amber); border:none; color:var(--bg-0); font-weight:700;
+    font-size:12px; letter-spacing:.04em; padding:0 14px; border-radius:5px; cursor:pointer;
+  }
+  #start-connect-btn:active{ filter:brightness(.9); }
+  #start-offline-btn{
+    align-self:center; background:none; border:1px solid var(--line); color:var(--text-1);
+    font-family:var(--mono); font-size:10.5px; padding:6px 12px; border-radius:5px; cursor:pointer;
+  }
+  #start-offline-btn:active{ border-color:var(--amber); color:var(--amber); }
   #start-btn{
     font-family:var(--sans); font-weight:700; font-size:15px; letter-spacing:.04em;
     color:var(--bg-0); background:var(--amber); border:none; border-radius:6px;
-    padding:14px 34px; box-shadow:0 0 0 1px var(--amber-dim), 0 8px 24px -8px rgba(255,106,0,.5);
+    padding:12px 32px; box-shadow:0 0 0 1px var(--amber-dim), 0 8px 24px -8px rgba(255,106,0,.5);
+    cursor:pointer;
   }
+  #start-btn:disabled{ opacity:.65; cursor:wait; }
   #start-btn:active{ filter:brightness(.9); }
-  #start-overlay .hint{ font-family:var(--mono); font-size:11px; color:var(--text-1); }
+  #start-overlay .hint{ font-family:var(--mono); font-size:10.5px; color:var(--text-1); text-align:center; }
   .hidden{ display:none !important; }
+
+  .profile-card{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:var(--bg-2); border-radius:5px; padding:9px 10px;
+  }
+  .profile-card-meta{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  #profile-active-name{
+    font-family:var(--mono); font-size:13px; font-weight:700; color:var(--text-0);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #profile-sync-status{
+    font-family:var(--mono); font-size:10px; color:var(--text-1);
+  }
+  #profile-sync-status.ok{ color:var(--green-glow); }
+  #profile-sync-status.warn{ color:var(--amber); }
+  #switch-user-btn{
+    background:var(--bg-1); border:1px solid var(--amber-dim); color:var(--amber);
+    font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.04em;
+    padding:7px 11px; border-radius:5px; cursor:pointer; flex:0 0 auto;
+  }
+  #switch-user-btn:active{ background:rgba(255,106,0,.15); border-color:var(--amber); }
 
   /* ---------- Status bar ---------- */
   #status-bar{
@@ -722,7 +847,32 @@
        from a real user gesture, and attempt a haptic test. -->
   <div id="start-overlay">
     <div class="mark">PHONE&nbsp;WHEEL</div>
-    <button id="start-btn">ENTER COCKPIT</button>
+    <div id="start-conn-pill" class="connecting">
+      <span id="start-conn-dot"></span>
+      <span id="start-conn-text">CONNECTING TO SERVER…</span>
+    </div>
+
+    <div id="username-dialog" class="hidden" role="dialog" aria-label="Driver Username">
+      <div class="username-dialog-head">
+        <span class="username-dialog-title">Driver Profile</span>
+        <span id="username-badge" class="hidden"></span>
+      </div>
+      <input type="text" id="username-input" maxlength="32" placeholder="Enter your username" autocomplete="username" autocapitalize="words" spellcheck="false">
+      <div id="username-hint">Enter a username or pick a saved profile below.</div>
+      <div id="user-chips" class="hidden"></div>
+    </div>
+
+    <div id="start-offline-box">
+      <div id="start-offline-msg">Waiting for PC server connection to load user profiles.</div>
+      <div class="conn-row">
+        <input type="text" id="start-host-input" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input type="text" id="start-port-input" placeholder="8765" autocomplete="off" style="flex:0 0 70px;">
+        <button type="button" id="start-connect-btn">CONNECT</button>
+      </div>
+      <button type="button" id="start-offline-btn">Continue offline (no profile)</button>
+    </div>
+
+    <button type="button" id="start-btn" class="hidden">ENTER COCKPIT</button>
     <div class="hint">Rotate your phone to landscape before tapping</div>
   </div>
 
@@ -855,6 +1005,17 @@
     </div>
     <div id="drawer-body">
       <div id="drawer-content">
+        <div class="drawer-row">
+          <span class="drawer-label">Driver profile</span>
+          <div class="profile-card">
+            <div class="profile-card-meta">
+              <span id="profile-active-name">Offline (no profile)</span>
+              <span id="profile-sync-status">Connect to PC server to load or save profiles</span>
+            </div>
+            <button type="button" id="switch-user-btn">SWITCH USER</button>
+          </div>
+        </div>
+
         <div class="drawer-row">
           <span class="drawer-label">Steering mode</span>
           <div class="mode-toggle-row">
@@ -1057,6 +1218,117 @@
 (function(){
   "use strict";
 
+  /* ---------------- default user settings & schema helpers ---------------- */
+  const LAST_USERNAME_STORAGE_KEY = "kyberlink_last_username";
+
+  function createDefaultPedalCurve(press){
+    if(press){
+      return {
+        duration: 0.5,
+        keyframes: [
+          { t: 0.0, val: 0.0, handleIn: { dt: -0.1, dval: -20.0 }, handleOut: { dt: 0.167, dval: 33.333 } },
+          { t: 0.5, val: 100.0, handleIn: { dt: -0.167, dval: -33.333 }, handleOut: { dt: 0.1, dval: 20.0 } }
+        ]
+      };
+    }
+    return {
+      duration: 0.5,
+      keyframes: [
+        { t: 0.0, val: 100.0, handleIn: { dt: -0.1, dval: 20.0 }, handleOut: { dt: 0.167, dval: -33.333 } },
+        { t: 0.5, val: 0.0, handleIn: { dt: -0.167, dval: 33.333 }, handleOut: { dt: 0.1, dval: -20.0 } }
+      ]
+    };
+  }
+
+  function createDefaultPedalCurves(){
+    return {
+      throttle: { press: createDefaultPedalCurve(true), release: createDefaultPedalCurve(false) },
+      brake: { press: createDefaultPedalCurve(true), release: createDefaultPedalCurve(false) },
+      clutch: { press: createDefaultPedalCurve(true), release: createDefaultPedalCurve(false) }
+    };
+  }
+
+  function createDefaultCustomButtons(){
+    return [
+      { label: "KERS",       key: "l" },
+      { label: "DRS",        key: "i" },
+      { label: "GEAR UP",    key: "e" },
+      { label: "LOOK BACK",  key: "k" },
+      { label: "HANDBRAKE",  key: "space" },
+      { label: "GEAR DOWN",  key: "q" }
+    ];
+  }
+
+  function createDefaultFfbEffects(){
+    return {
+      "1": true,       // Constant Force
+      "2": true,       // Ramp Force
+      "4": true,       // Sine Wave
+      "3": true,       // Square Wave
+      "5": true,       // Triangle Wave
+      "6": true,       // Sawtooth Up
+      "7": true,       // Sawtooth Down
+      "8": true,       // Spring
+      "9": true,       // Damper
+      "10": true,      // Inertia
+      "11": true,      // Friction
+      "texture": true  // Road Texture / Bumps
+    };
+  }
+
+  function createDefaultUserSettings(){
+    return {
+      maxAngle: 900,
+      ffbMode: false,
+      ffbForce: 1.0,
+      ffbInvert: false,
+      ffbStrength: 1.0,
+      ffbEffects: createDefaultFfbEffects(),
+      forzaMode: false,
+      throttleMode: "click",
+      brakeMode: "click",
+      clutchMode: "click",
+      pedalCurveSlideMode: {
+        throttle: false,
+        brake: false,
+        clutch: false
+      },
+      pedalCurves: createDefaultPedalCurves(),
+      customButtons: createDefaultCustomButtons()
+    };
+  }
+
+  function isPlainObject(v){
+    return !!v && typeof v === "object" && !Array.isArray(v);
+  }
+
+  function deepClone(v){
+    if(Array.isArray(v)) return v.map(deepClone);
+    if(isPlainObject(v)){
+      const out = {};
+      for(const k of Object.keys(v)) out[k] = deepClone(v[k]);
+      return out;
+    }
+    return v;
+  }
+
+  function deepMerge(base, override){
+    if(isPlainObject(base) && isPlainObject(override)){
+      const out = deepClone(base);
+      for(const k of Object.keys(override)){
+        if(isPlainObject(out[k]) && isPlainObject(override[k])){
+          out[k] = deepMerge(out[k], override[k]);
+        } else {
+          out[k] = deepClone(override[k]);
+        }
+      }
+      return out;
+    }
+    return deepClone(override);
+  }
+
+  const KNOWN_USER_SETTING_KEYS = new Set(Object.keys(createDefaultUserSettings()));
+
   /* ---------------- state ---------------- */
   const state = {
     maxAngle: 900,
@@ -1089,76 +1361,15 @@
       brake: false,
       clutch: false
     },
-    pedalCurves: {
-      throttle: {
-        press: {
-          duration: 0.5,
-          keyframes: [
-            { t: 0.0, val: 0.0, handleIn: { dt: -0.1, dval: -20.0 }, handleOut: { dt: 0.167, dval: 33.333 } },
-            { t: 0.5, val: 100.0, handleIn: { dt: -0.167, dval: -33.333 }, handleOut: { dt: 0.1, dval: 20.0 } }
-          ]
-        },
-        release: {
-          duration: 0.5,
-          keyframes: [
-            { t: 0.0, val: 100.0, handleIn: { dt: -0.1, dval: 20.0 }, handleOut: { dt: 0.167, dval: -33.333 } },
-            { t: 0.5, val: 0.0, handleIn: { dt: -0.167, dval: 33.333 }, handleOut: { dt: 0.1, dval: -20.0 } }
-          ]
-        }
-      },
-      brake: {
-        press: {
-          duration: 0.5,
-          keyframes: [
-            { t: 0.0, val: 0.0, handleIn: { dt: -0.1, dval: -20.0 }, handleOut: { dt: 0.167, dval: 33.333 } },
-            { t: 0.5, val: 100.0, handleIn: { dt: -0.167, dval: -33.333 }, handleOut: { dt: 0.1, dval: 20.0 } }
-          ]
-        },
-        release: {
-          duration: 0.5,
-          keyframes: [
-            { t: 0.0, val: 100.0, handleIn: { dt: -0.1, dval: 20.0 }, handleOut: { dt: 0.167, dval: -33.333 } },
-            { t: 0.5, val: 0.0, handleIn: { dt: -0.167, dval: 33.333 }, handleOut: { dt: 0.1, dval: -20.0 } }
-          ]
-        }
-      },
-      clutch: {
-        press: {
-          duration: 0.5,
-          keyframes: [
-            { t: 0.0, val: 0.0, handleIn: { dt: -0.1, dval: -20.0 }, handleOut: { dt: 0.167, dval: 33.333 } },
-            { t: 0.5, val: 100.0, handleIn: { dt: -0.167, dval: -33.333 }, handleOut: { dt: 0.1, dval: 20.0 } }
-          ]
-        },
-        release: {
-          duration: 0.5,
-          keyframes: [
-            { t: 0.0, val: 100.0, handleIn: { dt: -0.1, dval: 20.0 }, handleOut: { dt: 0.167, dval: -33.333 } },
-            { t: 0.5, val: 0.0, handleIn: { dt: -0.167, dval: 33.333 }, handleOut: { dt: 0.1, dval: -20.0 } }
-          ]
-        }
-      }
-    },
+    pedalCurves: createDefaultPedalCurves(),
     ws: null,
     wsConnected: false,
+    wsConnecting: false,
     ffbMode: false,        // false = normal steering, true = force feedback (phone vibrates)
     ffbStrength: 1.0,      // vibration strength multiplier from the settings slider
     ffbForce: 1.0,         // how hard the game's force pulls the wheel (settings slider)
     ffbInvert: false,      // flip the direction of the game's force
-    ffbEffects: {          // which FFB effects trigger vibration (true = on, false = off)
-      "1": true,       // Constant Force
-      "2": true,       // Ramp Force
-      "4": true,       // Sine Wave
-      "3": true,       // Square Wave
-      "5": true,       // Triangle Wave
-      "6": true,       // Sawtooth Up
-      "7": true,       // Sawtooth Down
-      "8": true,       // Spring
-      "9": true,       // Damper
-      "10": true,      // Inertia
-      "11": true,      // Friction
-      "texture": true, // Road Texture / Bumps
-    },
+    ffbEffects: createDefaultFfbEffects(),
     ffbAvailable: null,    // set by the PC: can it do force feedback at all?
     ffbSeen: false,        // has the game sent any force feedback yet?
     ffbReason: "", ffbHint: "",
@@ -1167,18 +1378,36 @@
     forzaMode: false,      // false = normal mode, true = Forza Horizon GameInput compatibility
     handbrake: 0,          // Forza analog handbrake (0..1)
     forzaButtons: {},      // button_id (1-based) -> bool for vJoy buttons
-    customButtons: [
-      { label: "KERS",       key: "l",     pressed: false },
-      { label: "DRS",        key: "i",     pressed: false },
-      { label: "GEAR UP",    key: "e",     pressed: false },
-      { label: "LOOK BACK",  key: "k",     pressed: false },
-      { label: "HANDBRAKE",  key: "space", pressed: false },
-      { label: "GEAR DOWN",  key: "q",     pressed: false },
-    ],
+    customButtons: createDefaultCustomButtons().map(b => ({ ...b, pressed: false })),
+    currentUsername: null,
+    knownUsers: [],
+    profileLoaded: false,
+    isApplyingProfile: false,
+    dirtyWhileOffline: false,
+    pendingLogin: null,
+    extraUserSettings: {},
   };
 
   /* ---------------- dom refs ---------------- */
   const $ = (id) => document.getElementById(id);
+  const startOverlay     = $("start-overlay");
+  const startBtn         = $("start-btn");
+  const startConnPill    = $("start-conn-pill");
+  const startConnText    = $("start-conn-text");
+  const usernameDialog   = $("username-dialog");
+  const usernameInput    = $("username-input");
+  const usernameHint     = $("username-hint");
+  const usernameBadge    = $("username-badge");
+  const userChipsEl      = $("user-chips");
+  const startOfflineBox  = $("start-offline-box");
+  const startOfflineMsg  = $("start-offline-msg");
+  const startHostInput   = $("start-host-input");
+  const startPortInput   = $("start-port-input");
+  const startConnectBtn  = $("start-connect-btn");
+  const startOfflineBtn  = $("start-offline-btn");
+  const profileActiveName = $("profile-active-name");
+  const profileSyncStatus = $("profile-sync-status");
+  const switchUserBtn    = $("switch-user-btn");
   const wheelRim   = $("wheel-rim");
   const hornBtn    = $("horn-btn");
   const leftIndBtn  = $("left-indicator-btn");
@@ -1797,9 +2026,7 @@
   }
 
   function savePedalCurves() {
-    try {
-      localStorage.setItem("kyberlink_pedal_curves", JSON.stringify(state.pedalCurves));
-    } catch(e) {}
+    scheduleSaveUserSettings(false);
   }
 
   function getModalMargins() {
@@ -2268,7 +2495,7 @@
     if (curveModalBackdrop) curveModalBackdrop.classList.add("hidden");
     if (curveModal) curveModal.classList.add("hidden");
     if (modalIsPlaying) toggleModalPlay();
-    savePedalCurves();
+    scheduleSaveUserSettings(true);
   }
 
   function switchCurveTab(tab) {
@@ -2681,9 +2908,7 @@
     modalCurveSlideBtn.addEventListener("click", () => {
       const p = state.currentEditingPedal;
       state.pedalCurveSlideMode[p] = !state.pedalCurveSlideMode[p];
-      try {
-        localStorage.setItem("kyberlink_pedal_curve_slide_mode", JSON.stringify(state.pedalCurveSlideMode));
-      } catch(e) {}
+      scheduleSaveUserSettings(true);
       updateModalSlideBtn();
       vibrate(15);
     });
@@ -3116,7 +3341,7 @@
           const mode = btn.dataset.mode;
           const key = btn.dataset.key;
           state[key + "Mode"] = mode;
-          try{ localStorage.setItem("kyberlink_" + key + "_mode", mode); }catch(err){}
+          scheduleSaveUserSettings(true);
           wrap.querySelectorAll(".mode-toggle-btn").forEach(b => b.classList.toggle("selected", b.dataset.mode === mode));
           const curveRow = wrap.querySelector("#" + key + "-curve-row");
           if(curveRow) curveRow.classList.toggle("hidden", mode !== 'curve');
@@ -3143,7 +3368,7 @@
   function buildCustomConfigUI(){
     const list = $("custom-cfg-list");
     list.innerHTML = "";
-    state.customButtons.forEach((cfg, i)=>{
+    state.customButtons.slice(0, 6).forEach((cfg, i)=>{
       const row = document.createElement("div");
       row.className = "custom-cfg-row";
       row.innerHTML = `
@@ -3156,11 +3381,15 @@
       labelInput.addEventListener("input", ()=>{
         cfg.label = labelInput.value.trim().toUpperCase().slice(0,14);
         renderCustomButton(i);
+        scheduleSaveUserSettings(false);
       });
+      labelInput.addEventListener("change", ()=> scheduleSaveUserSettings(true));
       keyInput.addEventListener("input", ()=>{
         cfg.key = keyInput.value.trim().toLowerCase().slice(0,10);
         renderCustomButton(i);
+        scheduleSaveUserSettings(false);
       });
+      keyInput.addEventListener("change", ()=> scheduleSaveUserSettings(true));
       list.appendChild(row);
     });
   }
@@ -3169,10 +3398,23 @@
   /* ====================================================
      WEBSOCKET — connect + 60Hz send loop + auto-reconnect
      ==================================================== */
-  function setConnUI(connected){
-    state.wsConnected = connected;
-    led.classList.toggle("on", connected);
-    statusText.textContent = connected ? "connected" : "offline";
+  function updateStatusText(){
+    if(state.wsConnected){
+      statusText.textContent = state.currentUsername ? `connected · ${state.currentUsername}` : "connected";
+    } else if(state.wsConnecting){
+      statusText.textContent = "connecting…";
+    } else {
+      statusText.textContent = state.currentUsername ? `offline · ${state.currentUsername}` : "offline";
+    }
+  }
+
+  function setConnUI(connected, connecting){
+    state.wsConnected = !!connected;
+    state.wsConnecting = !!connecting && !connected;
+    led.classList.toggle("on", state.wsConnected);
+    updateStatusText();
+    updateStartOverlayUI();
+    updateUserUI();
   }
 
   function connectWS(url){
@@ -3181,19 +3423,45 @@
     state.reconnectUrl = url;
     let ws;
     try{ ws = new WebSocket(url); }
-    catch(err){ setConnUI(false); statusText.textContent = "bad address"; return; }
+    catch(err){
+      setConnUI(false, false);
+      statusText.textContent = "bad address";
+      return;
+    }
     state.ws = ws;
-    statusText.textContent = "connecting…";
+    setConnUI(false, true);
     ws.onopen = ()=>{
-      setConnUI(true);
+      if(state.ws !== ws) return;
+      setConnUI(true, false);
       state.ffbAvailable = null; state.ffbSeen = false;
       sendConfig();                       // tell the PC which mode we're in
       renderFfbStatus();
+      if(state.currentUsername){
+        if(state.dirtyWhileOffline){
+          flushSaveUserSettings();
+        } else {
+          sendUserLogin(state.currentUsername);
+        }
+      } else if(startOverlay && startOverlay.classList.contains("hidden")){
+        closeDrawer();
+        updateStartOverlayUI();
+        startOverlay.classList.remove("hidden");
+      }
     };
-    ws.onclose = ()=>{ setConnUI(false); haptics.silence(); renderFfbStatus(); scheduleReconnect(); };
+    ws.onclose = ()=>{
+      if(state.ws !== ws) return;
+      if(state.pendingLogin){
+        clearPendingLogin("Connection lost while loading profile.");
+      }
+      setConnUI(false, false);
+      haptics.silence();
+      renderFfbStatus();
+      scheduleReconnect();
+    };
     ws.onmessage = (ev)=>{
+      if(state.ws !== ws) return;
       let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
-      if(m && typeof m === "object") onFfbMessage(m);
+      if(m && typeof m === "object") onServerMessage(m);
     };
     ws.onerror = ()=>{ /* onclose fires right after */ };
   }
@@ -3362,7 +3630,7 @@
   }
 
   function saveFfbEffects(){
-    try{ localStorage.setItem("kyberlink_ffb_effects", JSON.stringify(state.ffbEffects)); }catch(e){}
+    scheduleSaveUserSettings(true);
   }
 
   function setAllFfbEffects(val){
@@ -3587,7 +3855,6 @@
     ffbOptions.classList.toggle("hidden", !state.ffbMode);
     ffbBadge.classList.toggle("hidden", !state.ffbMode);
     haptics.enable(state.ffbMode);
-    try{ localStorage.setItem("kyberlink_ffb_mode", state.ffbMode ? "1" : "0"); }catch(e){}
     if(state.ffbMode){
       cancelReturn();
       phys.w = 0; phys.a = 0; phys.target = state.rotation; phys.grip = state.dragging;
@@ -3595,9 +3862,12 @@
       if(fromTap) vibrate(40);                             // confirmation buzz (browsers want a tap first, so not on page load)
     }else{
       stopPhysics();
-      if(!state.dragging) animateReturnToCenter();         // NORMAL springs back to centre; don't leave the wheel stranded off-centre
+      if(!state.dragging && Math.abs(state.rotation) > 0.01) animateReturnToCenter();         // NORMAL springs back to centre; don't leave the wheel stranded off-centre
     }
-    sendConfig();
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendConfig();
+    }
     renderFfbStatus();
   }
   ffbModeBtns.forEach(b => b.addEventListener("click", ()=> setFfbMode(b.dataset.ffb === "1", true)));
@@ -3605,7 +3875,9 @@
   function setFfbInvert(on){
     state.ffbInvert = !!on;
     ffbDirBtns.forEach(b => b.classList.toggle("selected", (b.dataset.inv === "1") === state.ffbInvert));
-    try{ localStorage.setItem("kyberlink_ffb_invert", state.ffbInvert ? "1" : "0"); }catch(e){}
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+    }
   }
   ffbDirBtns.forEach(b => b.addEventListener("click", ()=> setFfbInvert(b.dataset.inv === "1")));
 
@@ -3631,14 +3903,362 @@
     if(lightBtn) lightBtn.title = state.forzaMode ? "Lights (Tap: Button 14, Hold: Button 12)" : "Lights (Tap: 6, Hold: 7)";
     if(wiperBtn) wiperBtn.title = state.forzaMode ? "Wiper (Button 13)" : "Wiper (8)";
     renderAllCustomButtons();
-    try{ localStorage.setItem("kyberlink_forza_mode", state.forzaMode ? "1" : "0"); }catch(e){}
     if(fromTap) vibrate(30);
-    sendConfig();
-    sendState();
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendConfig();
+      sendState();
+    }
   }
   forzaModeBtns.forEach(b => b.addEventListener("click", ()=> setForzaMode(b.dataset.forza === "1", true)));
 
-  function onFfbMessage(m){
+  /* ====================================================
+     USER PROFILES & FLEXIBLE SETTINGS SYNC (settings.txt)
+     ==================================================== */
+  let saveDebounceTimer = null;
+
+  function extractUserSettings(){
+    const base = deepClone(state.extraUserSettings || {});
+    base.maxAngle = state.maxAngle;
+    base.ffbMode = !!state.ffbMode;
+    base.ffbForce = Math.round(state.ffbForce * 100) / 100;
+    base.ffbInvert = !!state.ffbInvert;
+    base.ffbStrength = Math.round(state.ffbStrength * 100) / 100;
+    base.ffbEffects = deepClone(state.ffbEffects);
+    base.forzaMode = !!state.forzaMode;
+    base.throttleMode = state.throttleMode;
+    base.brakeMode = state.brakeMode;
+    base.clutchMode = state.clutchMode;
+    base.pedalCurveSlideMode = deepClone(state.pedalCurveSlideMode);
+    base.pedalCurves = deepClone(state.pedalCurves);
+    base.customButtons = state.customButtons.map(btn => {
+      const out = deepClone(btn);
+      delete out.pressed;
+      return out;
+    });
+    return base;
+  }
+
+  function releaseAllTransientInputs(){
+    if(state.horn) releaseHorn();
+    stopIndicators();
+    if(state.lightFlash) releaseLightFlash();
+    if(lightPulseTimer){ clearTimeout(lightPulseTimer); lightPulseTimer = null; state.lightPulse = false; }
+    if(state.wiper) releaseWiper();
+    state.customButtons.forEach((b, i)=>{
+      b.pressed = false;
+      if(customBtnEls[i]) customBtnEls[i].classList.remove("active");
+    });
+    state.forzaButtons = {};
+  }
+
+  function sanitizePedalMode(val){
+    return (val === "click" || val === "slide" || val === "curve") ? val : "click";
+  }
+
+  function applyMaxAngleUI(angleVal){
+    const raw = parseInt(angleVal, 10);
+    const angle = (!isNaN(raw)) ? clamp(raw, 90, 1800) : 900;
+    slider.value = angle;
+    readout.textContent = angle + "°";
+    [...presetRow.children].forEach(b=>b.classList.toggle("selected", parseInt(b.dataset.angle,10)===angle));
+    setMaxAngle(angle);
+  }
+
+  function applyUserSettings(rawSettings){
+    const incoming = isPlainObject(rawSettings) ? rawSettings : {};
+    const defaults = createDefaultUserSettings();
+    const merged = deepMerge(defaults, incoming);
+
+    const extra = {};
+    for(const key of Object.keys(incoming)){
+      if(!KNOWN_USER_SETTING_KEYS.has(key)){
+        extra[key] = deepClone(incoming[key]);
+      }
+    }
+
+    state.isApplyingProfile = true;
+    try{
+      releaseAllTransientInputs();
+      state.extraUserSettings = extra;
+
+      applyMaxAngleUI(merged.maxAngle);
+
+      const forcePct = Math.round(clamp(Number(merged.ffbForce) || 1.0, 0.25, 3.0) * 100);
+      ffbfSlider.value = forcePct;
+      ffbfReadout.textContent = forcePct + "%";
+      state.ffbForce = forcePct / 100;
+
+      const strengthPct = Math.round(clamp(Number(merged.ffbStrength) || 1.0, 0.25, 3.0) * 100);
+      ffbSlider.value = strengthPct;
+      ffbReadout.textContent = strengthPct + "%";
+      state.ffbStrength = strengthPct / 100;
+
+      setFfbInvert(!!merged.ffbInvert);
+      state.ffbEffects = isPlainObject(merged.ffbEffects) ? deepClone(merged.ffbEffects) : createDefaultFfbEffects();
+      renderFfbEffectsUI();
+
+      state.throttleMode = sanitizePedalMode(merged.throttleMode);
+      state.brakeMode = sanitizePedalMode(merged.brakeMode);
+      state.clutchMode = sanitizePedalMode(merged.clutchMode);
+
+      const defaultSlide = { throttle: false, brake: false, clutch: false };
+      state.pedalCurveSlideMode = isPlainObject(merged.pedalCurveSlideMode)
+        ? deepMerge(defaultSlide, merged.pedalCurveSlideMode)
+        : defaultSlide;
+
+      const defaultCurves = createDefaultPedalCurves();
+      const mergedCurves = isPlainObject(merged.pedalCurves) ? deepMerge(defaultCurves, merged.pedalCurves) : defaultCurves;
+      ["throttle", "brake", "clutch"].forEach(p => {
+        ["press", "release"].forEach(tab => {
+          const obj = mergedCurves[p] && mergedCurves[p][tab];
+          if(!obj || typeof obj.duration !== "number" || !Array.isArray(obj.keyframes) || obj.keyframes.length < 2){
+            mergedCurves[p][tab] = createDefaultPedalCurve(tab === "press");
+          } else if(obj.duration === 3.0 && obj.keyframes.length === 2 && obj.keyframes[1].t === 3.0){
+            obj.duration = 0.5;
+            const ratio = 0.5 / 3.0;
+            obj.keyframes.forEach(k => {
+              k.t = Math.round(k.t * ratio * 1000) / 1000;
+              k.handleIn.dt = Math.round(k.handleIn.dt * ratio * 1000) / 1000;
+              k.handleOut.dt = Math.round(k.handleOut.dt * ratio * 1000) / 1000;
+            });
+            obj.keyframes[0].t = 0.0;
+            obj.keyframes[1].t = 0.5;
+          }
+        });
+      });
+      state.pedalCurves = mergedCurves;
+      renderPedalModes();
+
+      if(curveModal && !curveModal.classList.contains("hidden")){
+        updateModalSlideBtn();
+        initEditorForCurrentCurve();
+      }
+
+      const defBtns = createDefaultCustomButtons();
+      const rawBtns = Array.isArray(merged.customButtons) ? merged.customButtons : defBtns;
+      const count = Math.max(6, rawBtns.length);
+      const nextBtns = [];
+      for(let i = 0; i < count; i++){
+        const fallback = defBtns[i] || { label: `BUTTON ${i+1}`, key: "" };
+        const src = isPlainObject(rawBtns[i]) ? rawBtns[i] : {};
+        const btn = {
+          ...deepClone(src),
+          label: (typeof src.label === "string" ? src.label : fallback.label).trim().toUpperCase().slice(0, 14),
+          key: (typeof src.key === "string" ? src.key : fallback.key).trim().toLowerCase().slice(0, 10),
+          pressed: false
+        };
+        nextBtns.push(btn);
+      }
+      state.customButtons = nextBtns;
+      renderAllCustomButtons();
+      buildCustomConfigUI();
+
+      setFfbMode(!!merged.ffbMode, false);
+      setForzaMode(!!merged.forzaMode, false);
+    } finally {
+      state.isApplyingProfile = false;
+    }
+
+    sendConfig();
+    sendState();
+  }
+
+  function updateUserUI(){
+    updateStatusText();
+    if(!profileActiveName || !profileSyncStatus) return;
+    if(!state.currentUsername){
+      profileActiveName.textContent = "Offline (no profile)";
+      profileSyncStatus.textContent = state.wsConnected
+        ? "Connected — tap Switch User to sign in"
+        : "Connect to PC server to load or save profiles";
+      profileSyncStatus.className = "";
+      if(switchUserBtn) switchUserBtn.textContent = state.wsConnected ? "SIGN IN" : "SWITCH USER";
+      return;
+    }
+    profileActiveName.textContent = state.currentUsername;
+    if(switchUserBtn) switchUserBtn.textContent = "SWITCH USER";
+    if(!state.wsConnected){
+      profileSyncStatus.textContent = state.dirtyWhileOffline
+        ? "Offline — changes queued for settings.txt"
+        : "Offline — waiting to reconnect";
+      profileSyncStatus.className = "warn";
+    } else if(saveDebounceTimer){
+      profileSyncStatus.textContent = "Saving to settings.txt…";
+      profileSyncStatus.className = "";
+    } else {
+      profileSyncStatus.textContent = "Synced to settings.txt ✓";
+      profileSyncStatus.className = "ok";
+    }
+  }
+
+  function flushSaveUserSettings(){
+    if(saveDebounceTimer){
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = null;
+    }
+    if(state.isApplyingProfile || !state.currentUsername) return;
+    if(state.ws && state.ws.readyState === WebSocket.OPEN){
+      try{
+        state.ws.send(JSON.stringify({
+          type: "user_settings_save",
+          username: state.currentUsername,
+          settings: extractUserSettings()
+        }));
+        state.dirtyWhileOffline = false;
+        if(profileSyncStatus){
+          profileSyncStatus.textContent = "Saving to settings.txt…";
+          profileSyncStatus.className = "";
+        }
+      } catch(e){
+        state.dirtyWhileOffline = true;
+        updateUserUI();
+      }
+    } else {
+      state.dirtyWhileOffline = true;
+      updateUserUI();
+    }
+  }
+
+  function scheduleSaveUserSettings(immediate){
+    if(state.isApplyingProfile || !state.currentUsername) return;
+    if(saveDebounceTimer){
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = null;
+    }
+    if(immediate){
+      flushSaveUserSettings();
+    } else {
+      saveDebounceTimer = setTimeout(()=>{
+        saveDebounceTimer = null;
+        flushSaveUserSettings();
+      }, 250);
+      updateUserUI();
+    }
+  }
+
+  function sendUserLogin(username){
+    if(state.ws && state.ws.readyState === WebSocket.OPEN){
+      try{
+        state.ws.send(JSON.stringify({ type: "user_login", username: username }));
+        return true;
+      } catch(e){}
+    }
+    return false;
+  }
+
+  function clearPendingLogin(errorText){
+    if(state.pendingLogin && state.pendingLogin.timer){
+      clearTimeout(state.pendingLogin.timer);
+    }
+    state.pendingLogin = null;
+    if(startBtn){
+      startBtn.disabled = false;
+      startBtn.textContent = "ENTER COCKPIT";
+    }
+    if(errorText && usernameHint){
+      usernameHint.textContent = errorText;
+      usernameHint.className = "error";
+      if(usernameDialog){
+        usernameDialog.classList.remove("shake");
+        void usernameDialog.offsetWidth;
+        usernameDialog.classList.add("shake");
+      }
+    }
+  }
+
+  function findMatchingUser(raw){
+    const norm = (raw || "").trim().replace(/\s+/g, " ").toLowerCase();
+    if(!norm) return null;
+    return state.knownUsers.find(u => u.toLowerCase() === norm) || null;
+  }
+
+  function updateUsernameHint(){
+    if(!usernameInput || !usernameHint) return;
+    const raw = usernameInput.value.trim().replace(/\s+/g, " ");
+    const norm = raw.toLowerCase();
+    if(userChipsEl){
+      userChipsEl.querySelectorAll(".user-chip").forEach(chip => {
+        chip.classList.toggle("selected", chip.dataset.user.toLowerCase() === norm);
+      });
+    }
+    if(!raw){
+      usernameHint.textContent = state.knownUsers.length
+        ? "Enter your username or pick a saved profile below."
+        : "Enter a username to create your first profile.";
+      usernameHint.className = "";
+      if(usernameBadge) usernameBadge.classList.add("hidden");
+      return;
+    }
+    const match = findMatchingUser(raw);
+    if(match){
+      usernameHint.textContent = `Welcome back, ${match} — your saved settings will load.`;
+      usernameHint.className = "ok";
+      if(usernameBadge){
+        usernameBadge.textContent = "EXISTING";
+        usernameBadge.className = "existing";
+      }
+    } else {
+      usernameHint.textContent = `New driver "${raw}" — a fresh profile will be created.`;
+      usernameHint.className = "";
+      if(usernameBadge){
+        usernameBadge.textContent = "NEW PROFILE";
+        usernameBadge.className = "new-user";
+      }
+    }
+  }
+
+  function renderUserChips(){
+    if(!userChipsEl) return;
+    userChipsEl.innerHTML = "";
+    if(!state.knownUsers.length){
+      userChipsEl.classList.add("hidden");
+      return;
+    }
+    userChipsEl.classList.remove("hidden");
+    const curNorm = (usernameInput ? usernameInput.value : "").trim().replace(/\s+/g, " ").toLowerCase();
+    state.knownUsers.forEach(name => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "user-chip" + (name.toLowerCase() === curNorm ? " selected" : "");
+      btn.dataset.user = name;
+      btn.textContent = name;
+      btn.addEventListener("click", ()=>{
+        if(usernameInput) usernameInput.value = name;
+        updateUsernameHint();
+      });
+      userChipsEl.appendChild(btn);
+    });
+  }
+
+  function updateStartOverlayUI(){
+    if(!startConnPill || !startConnText) return;
+    const addrLabel = (state.reconnectUrl || "").replace(/^wss?:\/\//, "");
+    if(state.wsConnected){
+      startConnPill.className = "connected";
+      startConnText.textContent = addrLabel ? `CONNECTED · ${addrLabel}` : "CONNECTED TO SERVER";
+      if(usernameDialog) usernameDialog.classList.remove("hidden");
+      if(startOfflineBox) startOfflineBox.classList.add("hidden");
+      if(startBtn) startBtn.classList.remove("hidden");
+      renderUserChips();
+      updateUsernameHint();
+    } else {
+      if(state.wsConnecting){
+        startConnPill.className = "connecting";
+        startConnText.textContent = addrLabel ? `CONNECTING · ${addrLabel}` : "CONNECTING TO SERVER…";
+        if(startOfflineMsg) startOfflineMsg.textContent = "Connecting to PC server… Username login will appear once connected.";
+      } else {
+        startConnPill.className = "";
+        startConnText.textContent = state.reconnectUrl ? "OFFLINE · RETRYING…" : "OFFLINE";
+        if(startOfflineMsg) startOfflineMsg.textContent = "Not connected to PC server. Connect below or wait for the server.";
+      }
+      if(usernameDialog) usernameDialog.classList.add("hidden");
+      if(startOfflineBox) startOfflineBox.classList.remove("hidden");
+      if(startBtn) startBtn.classList.add("hidden");
+    }
+  }
+
+  function onServerMessage(m){
     if(m.type === "ffb"){
       if(!state.ffbMode) return;
       ffbIn.force = clamp(+m.f || 0, -1, 1);
@@ -3660,95 +4280,174 @@
         }
       }
       haptics.set(Math.pow(clamp(vibLevel * state.ffbStrength, 0, 1), FFB_CURVE));
-    }else if(m.type === "ffb_status"){
+    } else if(m.type === "ffb_status"){
       state.ffbAvailable = !!m.available;
       state.ffbReason = m.reason || "";
       state.ffbHint = m.hint || "";
       state.ffbSeen = !!m.seen;
       renderFfbStatus();
+    } else if(m.type === "users_list"){
+      state.knownUsers = Array.isArray(m.users) ? m.users.filter(u => typeof u === "string") : [];
+      renderUserChips();
+      updateUsernameHint();
+    } else if(m.type === "user_profile"){
+      const wasPending = !!state.pendingLogin;
+      const sameUserLoaded = state.profileLoaded && state.currentUsername &&
+        state.currentUsername.toLowerCase() === String(m.username || "").toLowerCase();
+      if(wasPending) clearPendingLogin(null);
+
+      state.currentUsername = m.username;
+      state.profileLoaded = true;
+      state.dirtyWhileOffline = false;
+      try{ localStorage.setItem(LAST_USERNAME_STORAGE_KEY, m.username); }catch(e){}
+      if(usernameInput) usernameInput.value = m.username;
+
+      if(wasPending || !sameUserLoaded || (!state.dragging && !state.throttle && !state.brake && !state.clutch)){
+        applyUserSettings(m.settings || {});
+      } else {
+        sendConfig();
+      }
+
+      updateUserUI();
+      updateUsernameHint();
+      if(wasPending && startOverlay){
+        startOverlay.classList.add("hidden");
+        setTimeout(sizeWheel, 80);
+      }
+    } else if(m.type === "user_settings_saved"){
+      if(m.ok && profileSyncStatus && state.wsConnected && !saveDebounceTimer){
+        profileSyncStatus.textContent = "Synced to settings.txt ✓";
+        profileSyncStatus.className = "ok";
+      }
+    } else if(m.type === "user_error"){
+      if(m.action === "login"){
+        clearPendingLogin(m.error || "Could not load user profile.");
+      } else if(m.action === "save" && profileSyncStatus){
+        profileSyncStatus.textContent = m.error || "Failed to save profile";
+        profileSyncStatus.className = "warn";
+      }
     }
   }
 
   ffbfSlider.addEventListener("input", ()=>{
     state.ffbForce = parseInt(ffbfSlider.value, 10) / 100;
     ffbfReadout.textContent = ffbfSlider.value + "%";
-    try{ localStorage.setItem("kyberlink_ffb_force", ffbfSlider.value); }catch(e){}
+    scheduleSaveUserSettings(false);
   });
+  ffbfSlider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+
   ffbSlider.addEventListener("input", ()=>{
     state.ffbStrength = parseInt(ffbSlider.value, 10) / 100;
     ffbReadout.textContent = ffbSlider.value + "%";
-    try{ localStorage.setItem("kyberlink_ffb_strength", ffbSlider.value); }catch(e){}
+    scheduleSaveUserSettings(false);
   });
-  ffbSlider.addEventListener("change", ()=> haptics.preview(Math.pow(clamp(0.5 * state.ffbStrength, 0, 1), FFB_CURVE), 600));   // what a 50% shake feels like at this strength
+  ffbSlider.addEventListener("change", ()=>{
+    scheduleSaveUserSettings(true);
+    haptics.preview(Math.pow(clamp(0.5 * state.ffbStrength, 0, 1), FFB_CURVE), 600);   // what a 50% shake feels like at this strength
+  });
 
   document.addEventListener("visibilitychange", ()=>{
     if(document.hidden){
+      flushSaveUserSettings();
       haptics.silence();
-      if(state.horn) releaseHorn();
-      stopIndicators();
-      if(state.lightFlash) releaseLightFlash();
-      if(lightPulseTimer){ clearTimeout(lightPulseTimer); lightPulseTimer = null; state.lightPulse = false; }
-      if(state.wiper) releaseWiper();
+      releaseAllTransientInputs();
     }
   });
   window.addEventListener("pagehide", ()=>{
+    flushSaveUserSettings();
     haptics.silence();
-    if(state.horn) releaseHorn();
-    stopIndicators();
-    if(state.lightFlash) releaseLightFlash();
-    if(lightPulseTimer){ clearTimeout(lightPulseTimer); lightPulseTimer = null; state.lightPulse = false; }
-    if(state.wiper) releaseWiper();
+    releaseAllTransientInputs();
   });
 
   /* ====================================================
      SETTINGS MENU (FULL-SCREEN)
      ==================================================== */
   const drawer = $("drawer"), backdrop = $("drawer-backdrop");
-  function openDrawer(){ drawer.classList.remove("hidden"); backdrop.classList.remove("hidden"); }
-  function closeDrawer(){ drawer.classList.add("hidden"); backdrop.classList.add("hidden"); }
+  function openDrawer(){ updateUserUI(); drawer.classList.remove("hidden"); backdrop.classList.remove("hidden"); }
+  function closeDrawer(){ flushSaveUserSettings(); drawer.classList.add("hidden"); backdrop.classList.add("hidden"); }
   $("gear-btn").addEventListener("click", openDrawer);
   $("close-drawer").addEventListener("click", closeDrawer);
   const closeTopBtn = $("close-drawer-top");
   if(closeTopBtn) closeTopBtn.addEventListener("click", closeDrawer);
   backdrop.addEventListener("click", closeDrawer);
 
+  if(switchUserBtn){
+    switchUserBtn.addEventListener("click", ()=>{
+      flushSaveUserSettings();
+      releaseAllTransientInputs();
+      closeDrawer();
+      clearPendingLogin(null);
+      if(usernameInput && state.currentUsername){
+        usernameInput.value = state.currentUsername;
+      }
+      updateStartOverlayUI();
+      if(startOverlay) startOverlay.classList.remove("hidden");
+    });
+  }
+
   const presetRow = $("preset-row"), slider = $("angle-slider"), readout = $("angle-readout");
   presetRow.addEventListener("click", (e)=>{
     const btn = e.target.closest(".preset-btn");
     if(!btn) return;
     const angle = parseInt(btn.dataset.angle, 10);
-    slider.value = angle;
-    readout.textContent = angle + "°";
-    [...presetRow.children].forEach(b=>b.classList.toggle("selected", b===btn));
-    setMaxAngle(angle);
+    applyMaxAngleUI(angle);
+    scheduleSaveUserSettings(true);
   });
   slider.addEventListener("input", ()=>{
     const angle = parseInt(slider.value, 10);
-    readout.textContent = angle + "°";
-    [...presetRow.children].forEach(b=>b.classList.toggle("selected", parseInt(b.dataset.angle,10)===angle));
-    setMaxAngle(angle);
+    applyMaxAngleUI(angle);
+    scheduleSaveUserSettings(false);
   });
+  slider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+
+  function connectFromInputs(hostVal, portVal){
+    const host = (hostVal || "").trim();
+    const port = (portVal || "").trim() || "8765";
+    if(!host) return;
+    $("host-input").value = host;
+    $("port-input").value = port;
+    if(startHostInput) startHostInput.value = host;
+    if(startPortInput) startPortInput.value = port;
+    connectWS(`ws://${host}:${port}`);
+  }
 
   $("connect-btn").addEventListener("click", ()=>{
-    const host = $("host-input").value.trim();
-    const port = $("port-input").value.trim() || "8765";
-    if(!host) return;
-    connectWS(`ws://${host}:${port}`);
+    connectFromInputs($("host-input").value, $("port-input").value);
+  });
+  if(startConnectBtn){
+    startConnectBtn.addEventListener("click", ()=>{
+      connectFromInputs(startHostInput.value, startPortInput.value);
+    });
+  }
+  [startHostInput, startPortInput].forEach(inp => {
+    if(!inp) return;
+    inp.addEventListener("keydown", (e)=>{
+      if(e.key === "Enter"){
+        e.preventDefault();
+        connectFromInputs(startHostInput.value, startPortInput.value);
+      }
+    });
   });
 
-  /* ---- prefill from URL query string so the page can be bookmarked ---- */
-  (function prefillFromQuery(){
+  /* ---- prefill from URL query string & auto-connect ---- */
+  (function initApp(){
     const params = new URLSearchParams(window.location.search);
-    const host = params.get("host");
-    const port = params.get("port") || "8765";
+    const queryHost = params.get("host");
+    const queryPort = params.get("port");
+    const defaultPort = queryPort || "8765";
+
+    $("port-input").value = defaultPort;
+    if(startPortInput) startPortInput.value = defaultPort;
+
+    try{
+      const lastUser = localStorage.getItem(LAST_USERNAME_STORAGE_KEY);
+      if(lastUser && usernameInput) usernameInput.value = lastUser;
+    } catch(e){}
+
+    // Apply URL query overrides as initial pre-login defaults (useful offline or via bookmark)
     const angle = parseInt(params.get("maxAngle"), 10);
-    $("port-input").value = port;
-    if(host){ $("host-input").value = host; }
-    if(!isNaN(angle) && angle >= 90 && angle <= 1800){
-      slider.value = angle; readout.textContent = angle + "°";
-      [...presetRow.children].forEach(b=>b.classList.toggle("selected", parseInt(b.dataset.angle,10)===angle));
-      setMaxAngle(angle);
-    }
+    if(!isNaN(angle) && angle >= 90 && angle <= 1800) applyMaxAngleUI(angle);
+
     let customChanged = false;
     state.customButtons.forEach((cfg, i)=>{
       const n = i+1;
@@ -3761,82 +4460,10 @@
     const tmode = params.get("tmode");
     const bmode = params.get("bmod");
     const clmode = params.get("cmode");
-    if(tmode) state.throttleMode = tmode;
-    if(bmode) state.brakeMode = bmode;
-    if(clmode) state.clutchMode = clmode;
+    if(tmode) state.throttleMode = sanitizePedalMode(tmode);
+    if(bmode) state.brakeMode = sanitizePedalMode(bmode);
+    if(clmode) state.clutchMode = sanitizePedalMode(clmode);
     renderPedalModes();
-
-    // Load saved preferences from localStorage first
-    try{
-      const savedThrottleMode = localStorage.getItem("kyberlink_throttle_mode");
-      const savedBrakeMode = localStorage.getItem("kyberlink_brake_mode");
-      const savedClutchMode = localStorage.getItem("kyberlink_clutch_mode");
-      if(savedThrottleMode) state.throttleMode = savedThrottleMode;
-      if(savedBrakeMode) state.brakeMode = savedBrakeMode;
-      if(savedClutchMode) state.clutchMode = savedClutchMode;
-
-      const savedCurves = localStorage.getItem("kyberlink_pedal_curves");
-      if(savedCurves){
-        const parsed = JSON.parse(savedCurves);
-        if(parsed && typeof parsed === "object"){
-          ['throttle', 'brake', 'clutch'].forEach(p => {
-            if(parsed[p]){
-              if(parsed[p].press) state.pedalCurves[p].press = parsed[p].press;
-              if(parsed[p].release) state.pedalCurves[p].release = parsed[p].release;
-            }
-          });
-        }
-      }
-      ['throttle', 'brake', 'clutch'].forEach(p => {
-        ['press', 'release'].forEach(tab => {
-          const obj = state.pedalCurves[p] && state.pedalCurves[p][tab];
-          if(obj && obj.duration === 3.0 && obj.keyframes && obj.keyframes.length === 2 && obj.keyframes[1].t === 3.0){
-            obj.duration = 0.5;
-            const ratio = 0.5 / 3.0;
-            obj.keyframes.forEach(k => {
-              k.t = Math.round(k.t * ratio * 1000) / 1000;
-              k.handleIn.dt = Math.round(k.handleIn.dt * ratio * 1000) / 1000;
-              k.handleOut.dt = Math.round(k.handleOut.dt * ratio * 1000) / 1000;
-            });
-            obj.keyframes[0].t = 0.0;
-            obj.keyframes[1].t = 0.5;
-          }
-        });
-      });
-
-      const savedCurveSlide = localStorage.getItem("kyberlink_pedal_curve_slide_mode");
-      if(savedCurveSlide){
-        const parsed = JSON.parse(savedCurveSlide);
-        if(parsed && typeof parsed === "object"){
-          ['throttle', 'brake', 'clutch'].forEach(p => {
-            if(typeof parsed[p] === 'boolean') state.pedalCurveSlideMode[p] = parsed[p];
-          });
-        }
-      }
-      renderPedalModes();
-
-      const savedInv = localStorage.getItem("kyberlink_ffb_invert");
-      if(savedInv !== null) setFfbInvert(savedInv === "1");
-      const savedMode = localStorage.getItem("kyberlink_ffb_mode");
-      if(savedMode !== null) setFfbMode(savedMode === "1", false);
-      const savedForza = localStorage.getItem("kyberlink_forza_mode");
-      if(savedForza !== null) setForzaMode(savedForza === "1", false);
-      const savedForce = parseInt(localStorage.getItem("kyberlink_ffb_force"), 10);
-      if(!isNaN(savedForce) && savedForce >= 25 && savedForce <= 300){
-        ffbfSlider.value = savedForce; ffbfReadout.textContent = savedForce + "%"; state.ffbForce = savedForce / 100;
-      }
-      const savedStrength = parseInt(localStorage.getItem("kyberlink_ffb_strength"), 10);
-      if(!isNaN(savedStrength) && savedStrength >= 25 && savedStrength <= 300){
-        ffbSlider.value = savedStrength; ffbReadout.textContent = savedStrength + "%"; state.ffbStrength = savedStrength / 100;
-      }
-      const savedEffects = localStorage.getItem("kyberlink_ffb_effects");
-      if(savedEffects){
-        const parsed = JSON.parse(savedEffects);
-        if(parsed && typeof parsed === "object"){
-          Object.assign(state.ffbEffects, parsed);
-        }
-      }
-    }catch(e){}
     renderFfbEffectsUI();
 
     const ffbs = parseInt(params.get("ffbs"), 10);
@@ -3851,22 +4478,108 @@
     if(params.get("ffb") !== null) setFfbMode(params.get("ffb") === "1", false);
     if(params.get("forza") !== null) setForzaMode(params.get("forza") === "1", false);
 
-    if(host){ connectWS(`ws://${host}:${port}`); }
+    updateUserUI();
+    updateStartOverlayUI();
+
+    if(queryHost){
+      connectFromInputs(queryHost, defaultPort);
+      return;
+    }
+
+    const isHttp = (window.location.protocol === "http:" || window.location.protocol === "https:");
+    const autoHost = (isHttp && window.location.hostname) ? window.location.hostname : "";
+    if(autoHost){
+      $("host-input").value = autoHost;
+      if(startHostInput) startHostInput.value = autoHost;
+      if(queryPort){
+        connectFromInputs(autoHost, queryPort);
+      } else {
+        setConnUI(false, true);
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(()=> ctrl.abort(), 500) : null;
+        fetch("/api/info", ctrl ? { cache: "no-store", signal: ctrl.signal } : { cache: "no-store" })
+          .then(res => res.ok ? res.json() : null)
+          .then(info => {
+            if(timer) clearTimeout(timer);
+            let port = "8765";
+            if(info && typeof info === "object"){
+              if(info.ws_port) port = String(info.ws_port);
+              if(Array.isArray(info.users) && !state.knownUsers.length){
+                state.knownUsers = info.users.filter(u => typeof u === "string");
+              }
+            }
+            connectFromInputs(autoHost, port);
+          })
+          .catch(()=>{
+            if(timer) clearTimeout(timer);
+            connectFromInputs(autoHost, "8765");
+          });
+      }
+    }
   })();
 
   /* ====================================================
-     START OVERLAY — user gesture unlocks fullscreen /
-     orientation-lock attempts (best-effort, silently
-     ignored on browsers that don't support them; the CSS
-     rotation hack above is the real fallback).
+     START OVERLAY — user login + fullscreen / orientation-lock
      ==================================================== */
-  $("start-btn").addEventListener("click", ()=>{
+  function triggerCockpitDisplayPrefs(){
     try{ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }catch(e){}
     try{ screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(()=>{}); }catch(e){}
-    $("start-overlay").classList.add("hidden");
     vibrate(15);
-    setTimeout(sizeWheel, 80);
-  });
+  }
+
+  function submitUsernameLogin(){
+    const raw = (usernameInput ? usernameInput.value : "").trim().replace(/\s+/g, " ");
+    if(!raw){
+      clearPendingLogin("Please enter a username.");
+      if(usernameInput) usernameInput.focus();
+      return;
+    }
+    if(raw.length > 32){
+      clearPendingLogin("Username must be 32 characters or fewer.");
+      if(usernameInput) usernameInput.focus();
+      return;
+    }
+    if(!state.wsConnected){
+      updateStartOverlayUI();
+      return;
+    }
+
+    triggerCockpitDisplayPrefs();
+    clearPendingLogin(null);
+    startBtn.disabled = true;
+    startBtn.textContent = "LOADING PROFILE…";
+    const timer = setTimeout(()=>{
+      if(state.pendingLogin){
+        clearPendingLogin("Server took too long to respond. Please try again.");
+      }
+    }, 4000);
+    state.pendingLogin = { username: raw, timer };
+
+    if(!sendUserLogin(raw)){
+      clearPendingLogin("Not connected to server.");
+    }
+  }
+
+  if(usernameInput){
+    usernameInput.addEventListener("input", updateUsernameHint);
+    usernameInput.addEventListener("keydown", (e)=>{
+      if(e.key === "Enter"){
+        e.preventDefault();
+        submitUsernameLogin();
+      }
+    });
+  }
+
+  startBtn.addEventListener("click", submitUsernameLogin);
+
+  if(startOfflineBtn){
+    startOfflineBtn.addEventListener("click", ()=>{
+      triggerCockpitDisplayPrefs();
+      if(startOverlay) startOverlay.classList.add("hidden");
+      updateUserUI();
+      setTimeout(sizeWheel, 80);
+    });
+  }
 
   $("fullscreen-btn").addEventListener("click", ()=>{
     if (!document.fullscreenElement) {

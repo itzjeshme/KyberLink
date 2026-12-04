@@ -40,12 +40,14 @@ mode also tick "Enable Effects" (and the effects you want) under Force Feedback 
 """
 
 import asyncio
+import copy
 import ctypes
 import functools
 import http.server
 import json
 import math
 import os
+import shutil
 import socket
 import struct
 import sys
@@ -53,6 +55,7 @@ import threading
 import time
 import traceback
 from ctypes import wintypes
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
@@ -99,9 +102,9 @@ WS_PORT = 8765
 
 VJOY_DEVICE_ID = 1          # the vJoy device you enabled in "Configure vJoy"
 STEER_AXIS = "X"            # X, Y, Z, RX, RY, RZ
-THROTTLE_AXIS = "RY"
+THROTTLE_AXIS = "RX"
 BRAKE_AXIS = "Z"
-CLUTCH_AXIS = "RX"
+CLUTCH_AXIS = "RY"
 
 # Forza Mode — matches the vjoy.reg GameInput RacingWheel descriptor
 # Throttle/Brake/Clutch are axis-inverted: 0=full, max=released
@@ -1016,6 +1019,278 @@ ffb_bridge: "VJoyFfb | None" = None
 
 
 # =====================================================================
+# User-based settings database (settings.txt)
+# =====================================================================
+
+SETTINGS_FILE = Path(__file__).resolve().parent / "settings.txt"
+SETTINGS_SCHEMA_VERSION = 1
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _default_pedal_curve(press: bool) -> dict:
+    if press:
+        return {
+            "duration": 0.5,
+            "keyframes": [
+                {"t": 0.0, "val": 0.0, "handleIn": {"dt": -0.1, "dval": -20.0}, "handleOut": {"dt": 0.167, "dval": 33.333}},
+                {"t": 0.5, "val": 100.0, "handleIn": {"dt": -0.167, "dval": -33.333}, "handleOut": {"dt": 0.1, "dval": 20.0}},
+            ],
+        }
+    return {
+        "duration": 0.5,
+        "keyframes": [
+            {"t": 0.0, "val": 100.0, "handleIn": {"dt": -0.1, "dval": 20.0}, "handleOut": {"dt": 0.167, "dval": -33.333}},
+            {"t": 0.5, "val": 0.0, "handleIn": {"dt": -0.167, "dval": 33.333}, "handleOut": {"dt": 0.1, "dval": -20.0}},
+        ],
+    }
+
+
+DEFAULT_USER_SETTINGS: dict = {
+    "maxAngle": 900,
+    "ffbMode": False,
+    "ffbForce": 1.0,
+    "ffbInvert": False,
+    "ffbStrength": 1.0,
+    "ffbEffects": {
+        "1": True, "2": True, "3": True, "4": True, "5": True,
+        "6": True, "7": True, "8": True, "9": True, "10": True,
+        "11": True, "texture": True,
+    },
+    "forzaMode": False,
+    "throttleMode": "click",
+    "brakeMode": "click",
+    "clutchMode": "click",
+    "pedalCurveSlideMode": {
+        "throttle": False,
+        "brake": False,
+        "clutch": False,
+    },
+    "pedalCurves": {
+        "throttle": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
+        "brake": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
+        "clutch": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
+    },
+    "customButtons": [
+        {"label": "KERS", "key": "l"},
+        {"label": "DRS", "key": "i"},
+        {"label": "GEAR UP", "key": "e"},
+        {"label": "LOOK BACK", "key": "k"},
+        {"label": "HANDBRAKE", "key": "space"},
+        {"label": "GEAR DOWN", "key": "q"},
+    ],
+}
+
+
+def deep_merge(base, override):
+    """Recursively merge dicts so new defaults fill missing keys without losing existing or unknown keys."""
+    if isinstance(base, dict) and isinstance(override, dict):
+        merged = copy.deepcopy(base)
+        for key, value in override.items():
+            if key in merged and isinstance(merged[key], dict) and isinstance(value, dict):
+                merged[key] = deep_merge(merged[key], value)
+            else:
+                merged[key] = copy.deepcopy(value)
+        return merged
+    return copy.deepcopy(override)
+
+
+def normalize_username(username: str) -> tuple[str, str]:
+    """Validate and normalize a username into (lookup_key, display_name)."""
+    if not isinstance(username, str):
+        raise ValueError("Username must be a string.")
+    clean = " ".join(username.strip().split())
+    if not clean:
+        raise ValueError("Please enter a username.")
+    if len(clean) > 32:
+        raise ValueError("Username must be 32 characters or fewer.")
+    if any(ord(ch) < 32 for ch in clean):
+        raise ValueError("Username contains invalid control characters.")
+    return clean.lower(), clean
+
+
+class UserSettingsDB:
+    """Thread-safe, forward-compatible JSON database backed by settings.txt."""
+
+    def __init__(self, path: Path = SETTINGS_FILE):
+        self.path = Path(path)
+        self._lock = threading.Lock()
+        self._data: dict = {"schema_version": SETTINGS_SCHEMA_VERSION, "users": {}}
+        self._mtime_ns: int | None = None
+
+    def ensure_file(self) -> None:
+        with self._lock:
+            self._load_locked(create_if_missing=True)
+
+    def _fresh_db(self) -> dict:
+        return {"schema_version": SETTINGS_SCHEMA_VERSION, "users": {}}
+
+    def _migrate_locked(self, data: dict) -> tuple[dict, bool]:
+        changed = False
+        if not isinstance(data, dict):
+            return self._fresh_db(), True
+        if data.get("schema_version") != SETTINGS_SCHEMA_VERSION:
+            data["schema_version"] = SETTINGS_SCHEMA_VERSION
+            changed = True
+        users = data.get("users")
+        if not isinstance(users, dict):
+            data["users"] = {}
+            changed = True
+        else:
+            normalized_users = {}
+            for raw_key, rec in users.items():
+                if not isinstance(rec, dict):
+                    changed = True
+                    continue
+                display = rec.get("username") or str(raw_key)
+                try:
+                    norm_key, norm_display = normalize_username(str(display))
+                except ValueError:
+                    changed = True
+                    continue
+                if norm_key != raw_key:
+                    changed = True
+                rec_copy = copy.deepcopy(rec)
+                rec_copy["username"] = norm_display
+                stored_settings = rec_copy.get("settings")
+                if not isinstance(stored_settings, dict):
+                    stored_settings = {}
+                    changed = True
+                merged_settings = deep_merge(DEFAULT_USER_SETTINGS, stored_settings)
+                if merged_settings != stored_settings:
+                    changed = True
+                rec_copy["settings"] = merged_settings
+                normalized_users[norm_key] = rec_copy
+            data["users"] = normalized_users
+        return data, changed
+
+    def _load_locked(self, create_if_missing: bool = True) -> None:
+        if not self.path.exists():
+            self._data = self._fresh_db()
+            self._mtime_ns = None
+            if create_if_missing:
+                self._save_locked()
+            return
+
+        stat = self.path.stat()
+        if self._mtime_ns == stat.st_mtime_ns:
+            return
+
+        try:
+            raw_text = self.path.read_text(encoding="utf-8")
+            empty_file = not raw_text.strip()
+            parsed = json.loads(raw_text) if not empty_file else self._fresh_db()
+        except Exception as exc:
+            backup = self.path.with_name(f"{self.path.name}.bak")
+            try:
+                shutil.copy2(self.path, backup)
+                print(f"\n[DB] WARNING: {self.path.name} was invalid JSON ({exc}); backed up to {backup.name}")
+            except Exception:
+                print(f"\n[DB] WARNING: {self.path.name} was invalid JSON ({exc}); resetting.")
+            self._data = self._fresh_db()
+            self._save_locked()
+            return
+
+        migrated, changed = self._migrate_locked(parsed)
+        self._data = migrated
+        self._mtime_ns = stat.st_mtime_ns
+        if changed or empty_file:
+            self._save_locked()
+
+    def _save_locked(self) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = self.path.with_name(f"{self.path.name}.tmp")
+        content = json.dumps(self._data, indent=2, ensure_ascii=False) + "\n"
+        with open(tmp_path, "w", encoding="utf-8") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        for attempt in range(3):
+            try:
+                os.replace(tmp_path, self.path)
+                break
+            except PermissionError:
+                if attempt == 2:
+                    raise
+                time.sleep(0.015)
+        self._mtime_ns = self.path.stat().st_mtime_ns
+
+    def list_usernames(self) -> list[str]:
+        with self._lock:
+            self._load_locked(create_if_missing=True)
+            users = self._data.get("users", {})
+            return sorted(
+                (rec.get("username", key) for key, rec in users.items()),
+                key=lambda name: name.lower(),
+            )
+
+    def login_user(self, username: str) -> dict:
+        key, display_name = normalize_username(username)
+        with self._lock:
+            self._load_locked(create_if_missing=True)
+            users = self._data.setdefault("users", {})
+            existing = users.get(key)
+            if existing is None:
+                now_iso = _utc_now_iso()
+                record = {
+                    "username": display_name,
+                    "created_at": now_iso,
+                    "updated_at": now_iso,
+                    "settings": copy.deepcopy(DEFAULT_USER_SETTINGS),
+                }
+                users[key] = record
+                self._save_locked()
+                return {
+                    "username": display_name,
+                    "is_new": True,
+                    "settings": copy.deepcopy(record["settings"]),
+                }
+
+            resolved = deep_merge(DEFAULT_USER_SETTINGS, existing.get("settings", {}))
+            if resolved != existing.get("settings"):
+                existing["settings"] = resolved
+                existing["updated_at"] = _utc_now_iso()
+                self._save_locked()
+            return {
+                "username": existing.get("username", display_name),
+                "is_new": False,
+                "settings": copy.deepcopy(resolved),
+            }
+
+    def save_user_settings(self, username: str, settings_patch: dict, replace: bool = False) -> dict:
+        if not isinstance(settings_patch, dict):
+            raise ValueError("Settings payload must be a JSON object.")
+        key, display_name = normalize_username(username)
+        with self._lock:
+            self._load_locked(create_if_missing=True)
+            users = self._data.setdefault("users", {})
+            now_iso = _utc_now_iso()
+            existing = users.get(key)
+            if existing is None:
+                merged = deep_merge(DEFAULT_USER_SETTINGS, settings_patch)
+                users[key] = {
+                    "username": display_name,
+                    "created_at": now_iso,
+                    "updated_at": now_iso,
+                    "settings": merged,
+                }
+                canonical_name = display_name
+            else:
+                base = DEFAULT_USER_SETTINGS if replace else existing.get("settings", {})
+                merged = deep_merge(DEFAULT_USER_SETTINGS, deep_merge(base, settings_patch))
+                existing["settings"] = merged
+                existing["updated_at"] = now_iso
+                canonical_name = existing.get("username", display_name)
+            self._save_locked()
+            return {"username": canonical_name, "settings": copy.deepcopy(merged)}
+
+
+settings_db = UserSettingsDB()
+
+
+# =====================================================================
 # Shared controller state
 # =====================================================================
 
@@ -1044,6 +1319,8 @@ class ControllerState:
         self.handbrake = 0.0
         self.forza_buttons = {}   # button_id (1-based) -> bool
         self.pedal_direct = False
+        # Active user profile
+        self.current_user = None
 
 
 controller = ControllerState()
@@ -1311,6 +1588,91 @@ async def watchdog():
 # WebSocket handler
 # =====================================================================
 
+async def _send_json(websocket, payload: dict) -> None:
+    await websocket.send(json.dumps(payload, separators=(",", ":")))
+
+
+async def handle_control_message(websocket, data: dict) -> None:
+    msg_type = data.get("type")
+    if msg_type == "config":
+        wanted_ffb = bool(data.get("ffb", False))
+        if wanted_ffb != controller.ffb_enabled:
+            controller.ffb_enabled = wanted_ffb
+            print(f"\n[FFB] phone switched to {'FORCE FEEDBACK' if wanted_ffb else 'NORMAL'} mode")
+        wanted_forza = bool(data.get("forza", controller.forza_mode))
+        if wanted_forza != controller.forza_mode:
+            controller.forza_mode = wanted_forza
+            print(f"\n[FORZA] Forza mode {'ENABLED' if wanted_forza else 'DISABLED'}")
+            if controller.forza_mode:
+                release_all_keys()
+            else:
+                release_all_forza_buttons()
+        if "ffb_effects" in data and isinstance(data["ffb_effects"], dict):
+            controller.ffb_effects = {str(k): bool(v) for k, v in data["ffb_effects"].items()}
+        return
+
+    if msg_type == "list_users":
+        await _send_json(websocket, {
+            "type": "users_list",
+            "users": settings_db.list_usernames(),
+        })
+        return
+
+    if msg_type == "user_login":
+        username = data.get("username", "")
+        try:
+            profile = settings_db.login_user(username)
+        except ValueError as exc:
+            await _send_json(websocket, {
+                "type": "user_error",
+                "action": "login",
+                "error": str(exc),
+            })
+            return
+        controller.current_user = profile["username"]
+        note = "created new profile" if profile["is_new"] else "loaded profile"
+        print(f"\n[USER] {profile['username']} ({note})")
+        await _send_json(websocket, {
+            "type": "user_profile",
+            "username": profile["username"],
+            "is_new": profile["is_new"],
+            "settings": profile["settings"],
+        })
+        await _send_json(websocket, {
+            "type": "users_list",
+            "users": settings_db.list_usernames(),
+        })
+        return
+
+    if msg_type == "user_settings_save":
+        target_user = data.get("username") or controller.current_user
+        settings_payload = data.get("settings")
+        replace = bool(data.get("replace", False))
+        if not target_user:
+            await _send_json(websocket, {
+                "type": "user_error",
+                "action": "save",
+                "error": "No active user profile selected.",
+            })
+            return
+        try:
+            saved = settings_db.save_user_settings(target_user, settings_payload, replace=replace)
+        except ValueError as exc:
+            await _send_json(websocket, {
+                "type": "user_error",
+                "action": "save",
+                "error": str(exc),
+            })
+            return
+        controller.current_user = saved["username"]
+        await _send_json(websocket, {
+            "type": "user_settings_saved",
+            "username": saved["username"],
+            "ok": True,
+        })
+        return
+
+
 async def handle_client(websocket):
     addr = websocket.remote_address
     print(f"\n[+] Phone connected: {addr}")
@@ -1318,7 +1680,16 @@ async def handle_client(websocket):
     controller.ws = websocket
     controller.ffb_enabled = False      # until this phone says otherwise (it sends its mode right after connecting)
     controller.ffb_effects = {}
+    controller.current_user = None
     try:
+        try:
+            await _send_json(websocket, {
+                "type": "users_list",
+                "users": settings_db.list_usernames(),
+            })
+        except Exception:
+            pass
+
         async for message in websocket:
             try:
                 data = json.loads(message)
@@ -1328,21 +1699,7 @@ async def handle_client(websocket):
                 continue
 
             if "type" in data:              # a control message from the phone, not a telemetry frame
-                if data["type"] == "config":
-                    wanted_ffb = bool(data.get("ffb", False))
-                    if wanted_ffb != controller.ffb_enabled:
-                        controller.ffb_enabled = wanted_ffb
-                        print(f"\n[FFB] phone switched to {'FORCE FEEDBACK' if wanted_ffb else 'NORMAL'} mode")
-                    wanted_forza = bool(data.get("forza", controller.forza_mode))
-                    if wanted_forza != controller.forza_mode:
-                        controller.forza_mode = wanted_forza
-                        print(f"\n[FORZA] Forza mode {'ENABLED' if wanted_forza else 'DISABLED'}")
-                        if controller.forza_mode:
-                            release_all_keys()
-                        else:
-                            release_all_forza_buttons()
-                    if "ffb_effects" in data and isinstance(data["ffb_effects"], dict):
-                        controller.ffb_effects = {str(k): bool(v) for k, v in data["ffb_effects"].items()}
+                await handle_control_message(websocket, data)
                 continue
 
             steer = float(data.get("Normalized_Steering", 0.0))
@@ -1439,6 +1796,7 @@ async def handle_client(websocket):
             controller.ws = None
             controller.ffb_enabled = False
             controller.ffb_effects = {}
+            controller.current_user = None
             # Reset Forza state
             controller.handbrake = 0.0
 
@@ -1447,8 +1805,32 @@ async def handle_client(websocket):
 # Static file server
 # =====================================================================
 
+def _make_http_handler(directory: Path):
+    class SteeringHTTPHandler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, directory=str(directory), **kwargs)
+
+        def do_GET(self):
+            req_path = self.path.split("?", 1)[0]
+            if req_path == "/api/info":
+                payload = json.dumps({
+                    "ws_port": WS_PORT,
+                    "users": settings_db.list_usernames(),
+                }).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+                return
+            super().do_GET()
+
+    return SteeringHTTPHandler
+
+
 def start_http_server(directory: Path) -> http.server.ThreadingHTTPServer:
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
+    handler = _make_http_handler(directory)
     httpd = http.server.ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
@@ -1463,6 +1845,7 @@ async def main():
     script_dir = Path(__file__).resolve().parent
     if not (script_dir / "index.html").exists():
         print(f"WARNING: index.html not found in {script_dir} — the phone won't have anything to load.")
+    settings_db.ensure_file()
 
     try:
         vjoy = VJoy(VJOY_DEVICE_ID)
@@ -1518,6 +1901,7 @@ async def main():
     print(f" 2. In the app's connection field, enter:   {local_ip}   port {WS_PORT}")
     print(f"    (or open  http://{local_ip}:{HTTP_PORT}/?host={local_ip}&port={WS_PORT}  to skip typing it)")
     print(f" vJoy device {VJOY_DEVICE_ID}: steer={STEER_AXIS} throttle={THROTTLE_AXIS} brake={BRAKE_AXIS} clutch={CLUTCH_AXIS}")
+    print(f" User profiles DB: {SETTINGS_FILE}")
     if ffb_ready:
         print(" Force feedback: ready - choose FFB in the phone's settings (gear icon)")
     else:
