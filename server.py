@@ -4,7 +4,7 @@ KyberLink — PC Host Server (vJoy edition)
 
 What this does
 ---------------
-1. Serves the mobile web app (index.html) over plain HTTP.
+1. Serves the mobile web app (index.html) over HTTP (or HTTPS when cert.pem + key.pem exist).
 2. Runs a WebSocket server receiving the phone's 60Hz JSON stream:
        { "Normalized_Steering": -1.0..1.0, "Throttle_State": bool,
          "Brake_State": bool, "Custom_Keys": {"<key name>": bool, ...},
@@ -49,6 +49,7 @@ import math
 import os
 import shutil
 import socket
+import ssl
 import struct
 import sys
 import threading
@@ -119,7 +120,7 @@ OUTPUT_HZ = 120             # how often vJoy is updated (phone sends at 60Hz)
 
 # Steering shaping. The phone already applies your Max Steering Angle, so
 # keep these gentle. Set STEER_SMOOTHING = 0 to disable smoothing.
-STEER_SMOOTHING = 0.025     # seconds (time constant). Higher = smoother but laggier
+STEER_SMOOTHING = 0.01      # seconds (time constant). Higher = smoother but laggier
 STEER_DEADZONE = 0.0        # 0.0-0.1; fraction of travel around center that reads as 0
 STEER_EXPO = 1.0            # 1.0 = linear, >1 = finer control near center
 
@@ -1085,6 +1086,9 @@ DEFAULT_USER_SETTINGS: dict = {
     },
     "forzaMode": False,
     "flipUI": False,
+    "gyroMode": False,
+    "gyroRange": 75,
+    "gyroExpo": 1.3,
     "throttleMode": "click",
     "brakeMode": "click",
     "clutchMode": "click",
@@ -1840,10 +1844,35 @@ async def handle_client(websocket):
 
 
 # =====================================================================
-# Static file server
+# Static file server & TLS
 # =====================================================================
 
-def _make_http_handler(directory: Path):
+def load_tls() -> "ssl.SSLContext | None":
+    here = Path(__file__).resolve().parent
+    cert, key = here / "cert.pem", here / "key.pem"
+    if not cert.exists() and not key.exists():
+        return None                       # no cert -> plain http/ws, as before
+    if not (cert.exists() and key.exists()):
+        missing = "key.pem" if cert.exists() else "cert.pem"
+        print(f"[TLS] WARNING: missing {missing} next to server.py — falling back to plain HTTP/WS.")
+        return None
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(cert, key)
+    return ctx
+
+
+class _SteeringHTTPServer(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, client_address) -> None:
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionResetError, BrokenPipeError)):
+            return
+        if isinstance(exc, ssl.SSLError):
+            print(f"\n[TLS] HTTP handshake note from {client_address[0]}: {exc.reason or exc}")
+            return
+        super().handle_error(request, client_address)
+
+
+def _make_http_handler(directory: Path, tls_enabled: bool = False):
     class SteeringHTTPHandler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(directory), **kwargs)
@@ -1853,6 +1882,7 @@ def _make_http_handler(directory: Path):
             if req_path == "/api/info":
                 payload = json.dumps({
                     "ws_port": WS_PORT,
+                    "tls": tls_enabled,
                     "users": settings_db.list_usernames(),
                 }).encode("utf-8")
                 self.send_response(200)
@@ -1867,9 +1897,11 @@ def _make_http_handler(directory: Path):
     return SteeringHTTPHandler
 
 
-def start_http_server(directory: Path) -> http.server.ThreadingHTTPServer:
-    handler = _make_http_handler(directory)
-    httpd = http.server.ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), handler)
+def start_http_server(directory: Path, tls: "ssl.SSLContext | None" = None) -> http.server.ThreadingHTTPServer:
+    handler = _make_http_handler(directory, tls_enabled=bool(tls))
+    httpd = _SteeringHTTPServer(("0.0.0.0", HTTP_PORT), handler)
+    if tls:
+        httpd.socket = tls.wrap_socket(httpd.socket, server_side=True, do_handshake_on_connect=False)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 
@@ -1928,16 +1960,22 @@ async def main():
         ffb_bridge.ok, ffb_bridge.reason = False, f"could not start force feedback ({e})"
         ffb_ready = False
 
-    start_http_server(script_dir)
+    tls = load_tls()
+    start_http_server(script_dir, tls)
     start_hotkey_listener()
     local_ip = get_local_ip()
+    http_scheme = "https" if tls else "http"
 
     print("=" * 64)
     print(" KyberLink — vJoy server running")
     print("=" * 64)
-    print(f" 1. On your phone, open:      http://{local_ip}:{HTTP_PORT}/")
+    print(f" 1. On your phone, open:      {http_scheme}://{local_ip}:{HTTP_PORT}/")
     print(f" 2. In the app's connection field, enter:   {local_ip}   port {WS_PORT}")
-    print(f"    (or open  http://{local_ip}:{HTTP_PORT}/?host={local_ip}&port={WS_PORT}  to skip typing it)")
+    print(f"    (or open  {http_scheme}://{local_ip}:{HTTP_PORT}/?host={local_ip}&port={WS_PORT}  to skip typing it)")
+    if tls:
+        print(" TLS: enabled (cert.pem + key.pem) — HTTPS/WSS active for gyro sensors")
+    else:
+        print(" TLS: disabled (plain HTTP/WS) — add cert.pem & key.pem (mkcert) for mobile gyro")
     print(f" vJoy device {VJOY_DEVICE_ID}: steer={STEER_AXIS} throttle={THROTTLE_AXIS} brake={BRAKE_AXIS} clutch={CLUTCH_AXIS}")
     print(f" User profiles DB: {SETTINGS_FILE}")
     if ffb_ready:
@@ -1950,7 +1988,7 @@ async def main():
     asyncio.create_task(output_loop())
     asyncio.create_task(watchdog())
     asyncio.create_task(ffb_loop())
-    async with websockets.serve(handle_client, "0.0.0.0", WS_PORT, max_size=None):
+    async with websockets.serve(handle_client, "0.0.0.0", WS_PORT, ssl=tls, max_size=None):
         await asyncio.Future()
 
 

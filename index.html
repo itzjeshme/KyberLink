@@ -456,6 +456,167 @@
     right:auto; left:8px;
   }
 
+  /* ---------- Gyro Steering Mode cockpit layout ---------- */
+  .horn-icon{ display:none; }
+  .gyro-col{ min-width:0; min-height:0; }
+  #app.gyro-mode.flipped #status-bar,
+  #app.gyro-mode.flipped #status-left,
+  #app.gyro-mode.flipped #status-right,
+  #app.gyro-mode.flipped #forza-nav-group,
+  #app.gyro-mode.flipped #main{
+    flex-direction:row;
+  }
+  #app.gyro-mode.flipped #custom-buttons-row{
+    direction:ltr;
+  }
+  #app.gyro-mode #gyro-left-col,
+  #app.gyro-mode #gyro-right-col{
+    flex:0 0 30%; display:flex; flex-direction:column; min-width:0; min-height:0;
+  }
+  #app.gyro-mode #gyro-center-col{
+    flex:1 1 40%; display:flex; flex-direction:column; min-width:0; min-height:0;
+    background:var(--bg-0);
+    border-left:1px solid var(--line); border-right:1px solid var(--line);
+  }
+  #gyro-left-gear,
+  #gyro-right-gear{
+    flex:0 0 30%; display:flex; min-height:0;
+    background:var(--line); border-bottom:1px solid var(--line);
+  }
+  #gyro-left-gear .custom-btn,
+  #gyro-right-gear .custom-btn{
+    width:100%; height:100%; flex:1 1 auto;
+  }
+  #app.gyro-mode #gyro-left-pedals,
+  #app.gyro-mode #gyro-right-pedals{
+    flex:1 1 auto; display:flex; min-height:0;
+    gap:1px; background:var(--line);
+  }
+  #app.gyro-mode #gyro-left-pedals .pedal,
+  #app.gyro-mode #gyro-right-pedals .pedal{
+    flex:1 1 0; border-left:none; height:100%; min-width:0;
+  }
+  #app.gyro-mode #custom-buttons-row{
+    flex:1 1 auto; min-height:0;
+    grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(2,1fr);
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  }
+  #gyro-hud{
+    flex:0 0 auto; padding:5px 8px; background:var(--bg-1);
+    display:flex; align-items:center; gap:7px; min-height:38px;
+  }
+  #gyro-steer-gauge{
+    flex:1 1 auto; display:flex; align-items:center; gap:7px; min-width:0;
+  }
+  .gyro-gauge-track{
+    flex:1 1 auto; height:10px; background:var(--bg-0);
+    border:1px solid var(--line); border-radius:999px;
+    position:relative; overflow:hidden; min-width:40px;
+  }
+  .gyro-gauge-zero{
+    position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px;
+    background:var(--text-1); opacity:.7; z-index:2;
+  }
+  #gyro-gauge-fill{
+    position:absolute; top:0; bottom:0; left:50%; width:0%;
+    background:var(--amber); transition:background .1s;
+  }
+  #gyro-gauge-fill.near-lock{
+    background:var(--green-glow);
+  }
+  #gyro-hud-deg{
+    font-family:var(--mono); font-size:11px; font-weight:700; color:var(--amber);
+    min-width:38px; text-align:right; flex:0 0 auto;
+  }
+  #gyro-center-btn{
+    background:var(--bg-2); border:1px solid var(--amber-dim); color:var(--amber);
+    font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.06em;
+    padding:5px 9px; border-radius:5px; cursor:pointer; flex:0 0 auto;
+  }
+  #gyro-center-btn:active{
+    background:var(--amber); color:var(--bg-0); border-color:var(--amber);
+  }
+  #gyro-enable-btn, #gyro-https-btn{
+    width:100%; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.06em;
+    padding:6px 8px; border-radius:5px; cursor:pointer; text-align:center;
+  }
+  #gyro-enable-btn{
+    background:rgba(255,106,0,.16); border:1px solid var(--amber); color:var(--amber);
+  }
+  #gyro-enable-btn:active{ background:var(--amber); color:var(--bg-0); }
+  #gyro-https-btn{
+    background:rgba(226,58,58,.14); border:1px solid var(--red); color:var(--red-glow);
+  }
+  #gyro-aux-strip{
+    flex:0 0 44px; display:flex; align-items:stretch; gap:5px;
+    padding:5px 6px; background:var(--bg-1);
+  }
+  #app.gyro-mode #gyro-aux-strip .indicator-btn,
+  #app.gyro-mode #gyro-aux-strip #horn-btn{
+    position:static; top:auto; left:auto; right:auto; bottom:auto;
+    transform:none; width:auto; height:auto; flex:1 1 0; min-width:0;
+    border-radius:5px; background:var(--bg-2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+    padding:0 4px; margin:0;
+  }
+  #app.gyro-mode #gyro-aux-strip .indicator-btn:active{
+    transform:scale(.96);
+  }
+  #app.gyro-mode #gyro-aux-strip #horn-btn .horn-icon{
+    display:block;
+  }
+  #app.gyro-mode #gyro-aux-strip #horn-btn:active,
+  #app.gyro-mode #gyro-aux-strip #horn-btn.active{
+    transform:scale(.96);
+    border-color:var(--amber);
+    background:rgba(255,106,0,.2);
+    box-shadow:inset 0 0 0 1px var(--amber);
+  }
+  #app.gyro-mode #gyro-aux-strip #horn-btn:active .horn-icon path,
+  #app.gyro-mode #gyro-aux-strip #horn-btn.active .horn-icon path{
+    stroke:var(--amber);
+    filter:drop-shadow(0 0 4px rgba(255,106,0,.6));
+  }
+  #app.gyro-mode #gyro-aux-strip #light-btn.active{
+    border-color:#1d4ed8;
+    background:rgba(30, 58, 138, 0.45);
+    box-shadow:0 0 12px rgba(29, 78, 216, 0.7), inset 0 0 6px rgba(30, 58, 138, 0.55);
+  }
+  #app.gyro-mode #gyro-aux-strip #light-btn.flashing,
+  #app.gyro-mode #gyro-aux-strip #light-btn.active.flashing{
+    border-color:#38bdf8;
+    background:rgba(56, 189, 248, 0.35);
+    box-shadow:0 0 12px rgba(56, 189, 248, 0.85), inset 0 0 6px rgba(56, 189, 248, 0.5);
+    transform:scale(.96);
+  }
+  #app.gyro-mode #gyro-aux-strip #wiper-btn:active,
+  #app.gyro-mode #gyro-aux-strip #wiper-btn.active{
+    border-color:var(--amber);
+    background:rgba(255, 106, 0, 0.2);
+    box-shadow:inset 0 0 0 1px var(--amber);
+  }
+  @media (max-height:400px){
+    #gyro-hud{ min-height:34px; padding:4px 6px; }
+    #gyro-aux-strip{ flex:0 0 38px; padding:4px 5px; gap:4px; }
+  }
+
+  /* ---------- Gyro settings drawer controls ---------- */
+  #gyro-options{ margin-top:12px; }
+  #gyro-range-slider, #gyro-expo-slider{ width:100%; accent-color:var(--amber); }
+  #gyro-range-readout, #gyro-expo-readout{ font-family:var(--mono); font-size:12px; color:var(--amber); }
+  #gyro-live{ font-family:var(--mono); font-size:11px; color:var(--text-1); }
+  #gyro-status.gyro-ok{ color:var(--green-glow); }
+  #gyro-status.gyro-warn{ color:var(--amber); }
+  #gyro-status.gyro-bad{ color:var(--red-glow); }
+  .gyro-action-row{ margin-bottom:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .gyro-cal-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  #gyro-settings-enable-btn{
+    background:rgba(255,106,0,.16); border:1px solid var(--amber); color:var(--amber);
+    font-family:var(--mono); font-size:10.5px; font-weight:700; padding:7px 12px; border-radius:5px; cursor:pointer;
+  }
+  #gyro-settings-enable-btn:active{ background:var(--amber); color:var(--bg-0); }
+
   /* ---------- Full-screen Settings menu ---------- */
   #drawer-backdrop{
     position:absolute; inset:0; background:rgba(0,0,0,.6); z-index:39; pointer-events:none;
@@ -587,6 +748,11 @@
     height:26px; padding:0 8px; display:flex; align-items:center; flex:0 0 auto; box-sizing:border-box;
     font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.08em;
     color:var(--amber); border:1px solid var(--amber-dim); border-radius:5px; background:transparent;
+  }
+  #gyro-badge{
+    height:26px; padding:0 8px; display:flex; align-items:center; flex:0 0 auto; box-sizing:border-box;
+    font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.08em;
+    color:#38bdf8; border:1px solid rgba(56,189,248,.45); border-radius:5px; background:rgba(56,189,248,.12);
   }
   #forza-badge{
     height:26px; padding:0 8px; display:flex; align-items:center; flex:0 0 auto; box-sizing:border-box;
@@ -936,6 +1102,7 @@
       </div>
       <span id="forza-badge" class="hidden">FORZA</span>
       <span id="ffb-badge" class="hidden">FFB</span>
+      <span id="gyro-badge" class="hidden">GYRO</span>
       <button id="fullscreen-btn">⛶</button>
       <button id="gear-btn">⚙</button>
     </div>
@@ -976,7 +1143,13 @@
 
           <g id="ticks"></g>
         </svg>
-        <div id="horn-btn" class="horn-btn" role="button" aria-label="Horn" title="Horn (H)"></div>
+        <div id="horn-btn" class="horn-btn" role="button" aria-label="Horn" title="Horn (H)">
+          <svg class="wheel-btn-icon horn-icon" viewBox="0 0 24 24">
+            <path d="M 4 10 L 8 10 L 14 5.5 L 14 18.5 L 8 14 L 4 14 Z" />
+            <path d="M 17.2 9 C 18.4 10.6 18.4 13.4 17.2 15" />
+            <path d="M 19.8 6.8 C 21.8 9.8 21.8 14.2 19.8 17.2" />
+          </svg>
+        </div>
         <button type="button" id="left-indicator-btn" class="indicator-btn" aria-label="Left Indicator" title="Left Indicator (9)">
           <svg class="indicator-arrow" viewBox="0 0 24 24">
             <path d="M 13 5 L 4 12 L 13 19 L 13 15.5 L 20 15.5 L 20 8.5 L 13 8.5 Z" />
@@ -1030,6 +1203,31 @@
         </div>
       </div>
     </div>
+
+    <!-- Gyro Steering Mode columns (populated dynamically when gyroMode is active) -->
+    <div id="gyro-left-col" class="gyro-col hidden">
+      <div id="gyro-left-gear"></div>
+      <div id="gyro-left-pedals"></div>
+    </div>
+    <div id="gyro-center-col" class="gyro-col hidden">
+      <div id="gyro-hud">
+        <div id="gyro-steer-gauge">
+          <div class="gyro-gauge-track">
+            <div class="gyro-gauge-zero"></div>
+            <div id="gyro-gauge-fill"></div>
+          </div>
+          <span id="gyro-hud-deg">0°</span>
+          <button type="button" id="gyro-center-btn" title="Center steering to current phone pose">CENTER</button>
+        </div>
+        <button type="button" id="gyro-enable-btn" class="hidden">TAP TO ENABLE MOTION</button>
+        <button type="button" id="gyro-https-btn" class="hidden">HTTPS REQUIRED FOR GYRO</button>
+      </div>
+      <div id="gyro-aux-strip"></div>
+    </div>
+    <div id="gyro-right-col" class="gyro-col hidden">
+      <div id="gyro-right-gear"></div>
+      <div id="gyro-right-pedals"></div>
+    </div>
   </div>
 
   <!-- Settings screen (Full-screen) -->
@@ -1059,6 +1257,43 @@
             </div>
             <button type="button" id="switch-user-btn">SWITCH USER</button>
           </div>
+        </div>
+
+        <div class="drawer-row">
+          <span class="drawer-label">Steering input</span>
+          <div class="mode-toggle-row">
+            <span class="mode-label">INPUT</span>
+            <div class="mode-toggle-group" id="gyro-mode-group">
+              <button type="button" class="mode-toggle-btn selected" data-gyro="0">TOUCH</button>
+              <button type="button" class="mode-toggle-btn" data-gyro="1">GYRO</button>
+            </div>
+          </div>
+          <div id="gyro-options" class="hidden">
+            <div id="gyro-action-row" class="gyro-action-row hidden">
+              <button type="button" id="gyro-settings-enable-btn">TAP TO ENABLE MOTION</button>
+            </div>
+            <div class="slider-head">
+              <span class="drawer-label">Phone tilt for full lock</span>
+              <span id="gyro-range-readout">75°</span>
+            </div>
+            <input type="range" id="gyro-range-slider" min="30" max="180" step="5" value="75">
+            <div class="hint-text">Phone roll degrees from center to full steering lock (both sides).</div>
+
+            <div class="slider-head ffb-gap">
+              <span class="drawer-label">Steering expo</span>
+              <span id="gyro-expo-readout">1.30</span>
+            </div>
+            <input type="range" id="gyro-expo-slider" min="1.0" max="2.5" step="0.05" value="1.3">
+            <div class="hint-text">1.00 = linear; higher values give finer precision near straight-ahead.</div>
+
+            <div class="gyro-cal-row ffb-gap">
+              <button type="button" id="gyro-settings-center-btn" class="curve-edit-btn">⌖ CENTER NOW</button>
+              <span class="hint-text" style="margin-top:0;">Snaps to nearest 90° automatically when you close Settings.</span>
+            </div>
+          </div>
+          <div id="gyro-status" class="hint-text"></div>
+          <div id="gyro-live" class="hint-text"></div>
+          <div class="hint-text">TOUCH: drag the on-screen wheel. GYRO: tilt the phone to steer (removes the wheel, centers the remaining buttons, places Gear Down above Clutch/Brake and Gear Up above Throttle, and splits the pedals to opposite sides). Tip: add <span style="color:var(--amber)">&amp;gyro=1</span> to the bookmark to start in Gyro mode.</div>
         </div>
 
         <div class="drawer-row">
@@ -1133,7 +1368,7 @@
               <button type="button" class="mode-toggle-btn" data-flip="1">ON</button>
             </div>
           </div>
-          <div class="hint-text">Flips the cockpit UI left-to-right (wheel on the right, pedals and buttons on the left), while keeping the pedal arrangement as Clutch, Brake, Throttle. Tip: add <span style="color:var(--amber)">&amp;flip=1</span> to the bookmark to start with a flipped UI.</div>
+          <div class="hint-text">Flips the cockpit UI left-to-right (wheel on the right, pedals and buttons on the left in Touch mode; flips only the pedals in Gyro mode while keeping all buttons in place). Tip: add <span style="color:var(--amber)">&amp;flip=1</span> to the bookmark to start with a flipped UI.</div>
         </div>
 
         <div class="drawer-row">
@@ -1277,6 +1512,7 @@
 
   /* ---------------- default user settings & schema helpers ---------------- */
   const LAST_USERNAME_STORAGE_KEY = "kyberlink_last_username";
+  const GYRO_USED_STORAGE_KEY = "kyberlink_gyro_used";
 
   function createDefaultPedalCurve(press){
     if(press){
@@ -1361,6 +1597,9 @@
       ffbEffectIntensities: createDefaultFfbEffectIntensities(),
       forzaMode: false,
       flipUI: false,
+      gyroMode: false,
+      gyroRange: 75,
+      gyroExpo: 1.3,
       throttleMode: "click",
       brakeMode: "click",
       clutchMode: "click",
@@ -1454,6 +1693,12 @@
     reconnectTimer: null,
     forzaMode: false,      // false = normal mode, true = Forza Horizon GameInput compatibility
     flipUI: false,         // false = wheel left / pedals right, true = pedals left / wheel right (clutch>brake>throttle preserved)
+    gyroMode: false,       // false = touch wheel, true = phone tilt steering with split pedals
+    gyroRange: 75,         // phone tilt degrees for full steering lock
+    gyroExpo: 1.3,         // expo curve around center
+    gyroNeedsTap: false,   // iOS requires tap to grant DeviceOrientationEvent permission
+    gyroSecureError: false,
+    gyroPermissionDenied: false,
     handbrake: 0,          // Forza analog handbrake (0..1)
     forzaButtons: {},      // button_id (1-based) -> bool for vJoy buttons
     customButtons: createDefaultCustomButtons().map(b => ({ ...b, pressed: false })),
@@ -1511,6 +1756,35 @@
   const forzaModeBtns  = [...document.querySelectorAll("#forza-mode-group .mode-toggle-btn")];
   const appEl          = $("app");
   const flipUiBtns     = [...document.querySelectorAll("#flip-ui-group .mode-toggle-btn")];
+  const pedalZone      = $("pedal-zone");
+  const pedalsRow      = $("pedals-row");
+  const customButtonsRow = $("custom-buttons-row");
+  const gyroLeftCol    = $("gyro-left-col");
+  const gyroLeftGear   = $("gyro-left-gear");
+  const gyroLeftPedals = $("gyro-left-pedals");
+  const gyroCenterCol  = $("gyro-center-col");
+  const gyroRightCol   = $("gyro-right-col");
+  const gyroRightGear  = $("gyro-right-gear");
+  const gyroRightPedals= $("gyro-right-pedals");
+  const gyroSteerGauge = $("gyro-steer-gauge");
+  const gyroGaugeFill  = $("gyro-gauge-fill");
+  const gyroHudDeg     = $("gyro-hud-deg");
+  const gyroCenterBtn  = $("gyro-center-btn");
+  const gyroEnableBtn  = $("gyro-enable-btn");
+  const gyroHttpsBtn   = $("gyro-https-btn");
+  const gyroAuxStrip   = $("gyro-aux-strip");
+  const gyroBadge      = $("gyro-badge");
+  const gyroModeBtns   = [...document.querySelectorAll("#gyro-mode-group .mode-toggle-btn")];
+  const gyroOptions    = $("gyro-options");
+  const gyroActionRow  = $("gyro-action-row");
+  const gyroSettingsEnableBtn = $("gyro-settings-enable-btn");
+  const gyroRangeSlider  = $("gyro-range-slider");
+  const gyroRangeReadout = $("gyro-range-readout");
+  const gyroExpoSlider   = $("gyro-expo-slider");
+  const gyroExpoReadout  = $("gyro-expo-readout");
+  const gyroSettingsCenterBtn = $("gyro-settings-center-btn");
+  const gyroStatus     = $("gyro-status");
+  const gyroLive       = $("gyro-live");
 
   /* ---------------- helpers ---------------- */
   function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
@@ -1565,9 +1839,23 @@
   function updateWheelVisual(){
     wheelRim.style.transform = `rotate(${state.rotation}deg)`;
     const normalized = state.rotation / state.halfRange;
+    const clampedNorm = clamp(normalized, -1, 1);
     const curDeg = Math.round(state.rotation) || 0;
     telemetry.textContent = `${normalized.toFixed(2)} (${curDeg} / ${state.halfRange}) degrees`;
-    state.normalized = clamp(normalized, -1, 1);
+    state.normalized = clampedNorm;
+    if(gyroGaugeFill){
+      if(clampedNorm >= 0){
+        gyroGaugeFill.style.left = "50%";
+        gyroGaugeFill.style.width = (clampedNorm * 50) + "%";
+      } else {
+        gyroGaugeFill.style.left = (50 + clampedNorm * 50) + "%";
+        gyroGaugeFill.style.width = (-clampedNorm * 50) + "%";
+      }
+      gyroGaugeFill.classList.toggle("near-lock", Math.abs(clampedNorm) >= 0.95);
+    }
+    if(gyroHudDeg){
+      gyroHudDeg.textContent = (curDeg > 0 ? "+" : "") + curDeg + "°";
+    }
   }
 
   function animateReturnToCenter(){
@@ -1596,6 +1884,7 @@
       pressHorn(e);
       return;
     }
+    if(state.gyroMode) return;
     state.dragging = true;
     state.pointerId = e.pointerId;
     try{ wheelRim.setPointerCapture(e.pointerId); }catch(err){}
@@ -1631,7 +1920,7 @@
     state.dragging = false;
     state.pointerId = null;
     if(state.ffbMode) phys.grip = false;    // let go: the game's force decides where the wheel goes, no auto-centre
-    else animateReturnToCenter();
+    else if(!state.gyroMode) animateReturnToCenter();
   }
   wheelRim.addEventListener("pointerup", endDrag);
   wheelRim.addEventListener("pointercancel", endDrag);
@@ -1642,7 +1931,8 @@
     }
     if(state.dragging){
       state.dragging = false; state.pointerId = null;
-      if(state.ffbMode) phys.grip = false; else animateReturnToCenter();
+      if(state.ffbMode) phys.grip = false;
+      else if(!state.gyroMode) animateReturnToCenter();
     }
   });
 
@@ -3877,6 +4167,7 @@
 
   function ffbFrame(now){
     phys.raf = requestAnimationFrame(ffbFrame);
+    if(state.gyroMode){ paintFfbLive(now); return; }
     let dt = (now - phys.last) / 1000;
     phys.last = now;
     if(!(dt > 0)) return;
@@ -3989,7 +4280,7 @@
       if(fromTap) vibrate(40);                             // confirmation buzz (browsers want a tap first, so not on page load)
     }else{
       stopPhysics();
-      if(!state.dragging && Math.abs(state.rotation) > 0.01) animateReturnToCenter();         // NORMAL springs back to centre; don't leave the wheel stranded off-centre
+      if(!state.gyroMode && !state.dragging && Math.abs(state.rotation) > 0.01) animateReturnToCenter();         // NORMAL springs back to centre; don't leave the wheel stranded off-centre
     }
     if(!state.isApplyingProfile){
       scheduleSaveUserSettings(true);
@@ -4043,6 +4334,7 @@
     state.flipUI = !!on;
     if(appEl) appEl.classList.toggle("flipped", state.flipUI);
     flipUiBtns.forEach(b => b.classList.toggle("selected", (b.dataset.flip === "1") === state.flipUI));
+    placeGyroPedals();
     sizeWheel();
     if(fromTap) vibrate(20);
     if(!state.isApplyingProfile){
@@ -4050,6 +4342,504 @@
     }
   }
   flipUiBtns.forEach(b => b.addEventListener("click", ()=> setFlipUI(b.dataset.flip === "1", true)));
+
+  /* ====================================================
+     GYRO STEERING MODE — gravity-based roll + split UI
+     ==================================================== */
+  let wakeLockSentinel = null;
+  async function requestWakeLock(){
+    if(!("wakeLock" in navigator) || !window.isSecureContext) return;
+    if(document.hidden) return;
+    if(wakeLockSentinel && !wakeLockSentinel.released) return;
+    try{
+      wakeLockSentinel = await navigator.wakeLock.request("screen");
+      wakeLockSentinel.addEventListener("release", ()=>{ wakeLockSentinel = null; });
+    }catch(e){}
+  }
+
+  const gyro = {
+    zero: 0,
+    haveZero: false,
+    pendingSnap: true,
+    haveSample: false,
+    haveAnyEvent: false,
+    isFlat: false,
+    roll: 0,
+    stamp: 0,
+    enabledAt: 0,
+    listening: false,
+    lastSend: 0,
+    hz: 0,
+    hzCount: 0,
+    hzWindowStart: 0,
+    liveAt: 0,
+    permissionState: "unknown",
+  };
+  const D2R = Math.PI / 180;
+  const wrap180 = (a) => ((((a % 360) + 540) % 360) - 180);
+  let currentGyroLayout = false;
+
+  function needsIosMotionPermission(){
+    return typeof DeviceOrientationEvent !== "undefined" &&
+           typeof DeviceOrientationEvent.requestPermission === "function";
+  }
+
+  async function requestIosMotionPermission(){
+    if(!needsIosMotionPermission()) return true;
+    try{
+      const res = await DeviceOrientationEvent.requestPermission();
+      if(res === "granted"){
+        gyro.permissionState = "granted";
+        state.gyroPermissionDenied = false;
+        state.gyroNeedsTap = false;
+        return true;
+      }
+      gyro.permissionState = "denied";
+      state.gyroPermissionDenied = true;
+      return false;
+    }catch(err){
+      return false;
+    }
+  }
+
+  function placeGyroPedals(){
+    if(!currentGyroLayout) return;
+    if(state.flipUI){
+      if(gyroLeftPedals && throttleEl) gyroLeftPedals.appendChild(throttleEl);
+      if(gyroRightPedals){
+        if(brakeEl) gyroRightPedals.appendChild(brakeEl);
+        if(clutchEl) gyroRightPedals.appendChild(clutchEl);
+      }
+    } else {
+      if(gyroLeftPedals){
+        if(clutchEl) gyroLeftPedals.appendChild(clutchEl);
+        if(brakeEl) gyroLeftPedals.appendChild(brakeEl);
+      }
+      if(gyroRightPedals && throttleEl) gyroRightPedals.appendChild(throttleEl);
+    }
+  }
+
+  function applyGyroLayout(on){
+    const want = !!on;
+    if(appEl) appEl.classList.toggle("gyro-mode", want);
+    if(want === currentGyroLayout) return;
+    currentGyroLayout = want;
+    if(want){
+      if(wheelZone) wheelZone.classList.add("hidden");
+      if(pedalZone) pedalZone.classList.add("hidden");
+      if(gyroLeftCol) gyroLeftCol.classList.remove("hidden");
+      if(gyroCenterCol) gyroCenterCol.classList.remove("hidden");
+      if(gyroRightCol) gyroRightCol.classList.remove("hidden");
+      if(gyroLeftGear && customBtnEls[5]){
+        gyroLeftGear.appendChild(customBtnEls[5]);   // GEAR DOWN above (clutch, brake)
+      }
+      if(gyroRightGear && customBtnEls[2]){
+        gyroRightGear.appendChild(customBtnEls[2]);  // GEAR UP above throttle
+      }
+      placeGyroPedals();
+      if(gyroCenterCol && customButtonsRow){
+        gyroCenterCol.insertBefore(customButtonsRow, gyroAuxStrip);
+      }
+      if(gyroAuxStrip){
+        if(leftIndBtn) gyroAuxStrip.appendChild(leftIndBtn);
+        if(lightBtn) gyroAuxStrip.appendChild(lightBtn);
+        if(hornBtn) gyroAuxStrip.appendChild(hornBtn);
+        if(wiperBtn) gyroAuxStrip.appendChild(wiperBtn);
+        if(rightIndBtn) gyroAuxStrip.appendChild(rightIndBtn);
+      }
+    } else {
+      if(gyroLeftCol) gyroLeftCol.classList.add("hidden");
+      if(gyroCenterCol) gyroCenterCol.classList.add("hidden");
+      if(gyroRightCol) gyroRightCol.classList.add("hidden");
+      if(wheelZone) wheelZone.classList.remove("hidden");
+      if(pedalZone) pedalZone.classList.remove("hidden");
+      if(wheelOuter){
+        if(hornBtn) wheelOuter.appendChild(hornBtn);
+        if(leftIndBtn) wheelOuter.appendChild(leftIndBtn);
+        if(rightIndBtn) wheelOuter.appendChild(rightIndBtn);
+        if(lightBtn) wheelOuter.appendChild(lightBtn);
+        if(wiperBtn) wheelOuter.appendChild(wiperBtn);
+      }
+      if(customButtonsRow){
+        customBtnEls.forEach(btn => customButtonsRow.appendChild(btn));
+      }
+      if(pedalZone){
+        if(customButtonsRow) pedalZone.appendChild(customButtonsRow);
+        if(pedalsRow) pedalZone.appendChild(pedalsRow);
+      }
+      if(pedalsRow){
+        if(clutchEl) pedalsRow.appendChild(clutchEl);
+        if(brakeEl) pedalsRow.appendChild(brakeEl);
+        if(throttleEl) pedalsRow.appendChild(throttleEl);
+      }
+      setTimeout(sizeWheel, 0);
+    }
+  }
+
+  function applyGyroRotation(){
+    if(!state.gyroMode || !gyro.haveSample || !gyro.haveZero) return;
+    const a = wrap180(gyro.roll - gyro.zero);
+    let n = clamp(a / state.gyroRange, -1, 1);
+    n = Math.sign(n) * Math.pow(Math.abs(n), state.gyroExpo);
+    state.rotation = n * state.halfRange;
+    updateWheelVisual();
+  }
+
+  function gyroCenter(snap){
+    if(!gyro.haveSample){
+      gyro.haveZero = false;
+      gyro.pendingSnap = !!snap;
+      return;
+    }
+    gyro.zero = snap ? Math.round(gyro.roll / 90) * 90 : gyro.roll;
+    gyro.haveZero = true;
+    applyGyroRotation();
+    sendState();
+    renderGyroLive(performance.now(), true);
+  }
+
+  function onOrientation(e){
+    if(!state.gyroMode) return;
+    if(e.beta == null || e.gamma == null) return;
+    const now = performance.now();
+    gyro.haveAnyEvent = true;
+    gyro.hzCount++;
+    if(!gyro.hzWindowStart) gyro.hzWindowStart = now;
+    const hzElapsed = now - gyro.hzWindowStart;
+    if(hzElapsed >= 500){
+      gyro.hz = (gyro.hzCount * 1000) / hzElapsed;
+      gyro.hzCount = 0;
+      gyro.hzWindowStart = now;
+    }
+
+    const b = e.beta * D2R, g = e.gamma * D2R;
+    if(Math.abs(Math.cos(b) * Math.cos(g)) > 0.94){
+      gyro.isFlat = true;
+      renderGyroLive(now, false);
+      renderGyroStatus();
+      return;
+    }
+    gyro.isFlat = false;
+    gyro.roll = Math.atan2(Math.cos(b) * Math.sin(g), Math.sin(b)) / D2R;
+    gyro.haveSample = true;
+    gyro.stamp = now;
+    if(!gyro.haveZero) gyroCenter(gyro.pendingSnap !== false);
+    else applyGyroRotation();
+
+    if(now - gyro.lastSend >= 7){
+      gyro.lastSend = now;
+      sendState();
+    }
+    renderGyroLive(now, false);
+    renderGyroStatus();
+  }
+
+  function startGyroListener(){
+    if(gyro.listening) return;
+    gyro.haveZero = false;
+    gyro.pendingSnap = true;
+    gyro.haveSample = false;
+    gyro.haveAnyEvent = false;
+    gyro.isFlat = false;
+    gyro.stamp = performance.now();
+    gyro.enabledAt = gyro.stamp;
+    gyro.hz = 0;
+    gyro.hzCount = 0;
+    gyro.hzWindowStart = gyro.stamp;
+    gyro.listening = true;
+    window.addEventListener("deviceorientation", onOrientation);
+  }
+
+  function stopGyroListener(){
+    if(gyro.listening){
+      window.removeEventListener("deviceorientation", onOrientation);
+      gyro.listening = false;
+    }
+    gyro.haveZero = false;
+    gyro.haveSample = false;
+    gyro.haveAnyEvent = false;
+    gyro.isFlat = false;
+    gyro.hz = 0;
+    gyro.hzCount = 0;
+  }
+
+  function updateGyroControlsUI(){
+    gyroModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.gyro === "1") === state.gyroMode));
+    if(gyroOptions) gyroOptions.classList.toggle("hidden", !state.gyroMode);
+    if(gyroBadge) gyroBadge.classList.toggle("hidden", !state.gyroMode);
+    if(gyroActionRow) gyroActionRow.classList.toggle("hidden", !(state.gyroMode && state.gyroNeedsTap && window.isSecureContext));
+  }
+
+  function updateGyroHud(){
+    if(!gyroSteerGauge || !gyroEnableBtn || !gyroHttpsBtn) return;
+    const showHttps = state.gyroMode && (state.gyroSecureError || !window.isSecureContext);
+    const showTap = !showHttps && state.gyroMode && state.gyroNeedsTap;
+    gyroHttpsBtn.classList.toggle("hidden", !showHttps);
+    gyroEnableBtn.classList.toggle("hidden", !showTap);
+    gyroSteerGauge.classList.toggle("hidden", showHttps || showTap);
+  }
+
+  function renderGyroStatus(){
+    if(!gyroStatus) return;
+    if(!state.gyroMode){
+      if(state.gyroSecureError){
+        gyroStatus.textContent = "Gyro blocked: mobile browsers require HTTPS (cert.pem + key.pem via mkcert), or add this http:// origin to chrome://flags/#unsafely-treat-insecure-origin-as-secure on Android.";
+        gyroStatus.className = "hint-text ffb-gap gyro-bad";
+      } else if(state.gyroPermissionDenied){
+        gyroStatus.textContent = "Motion sensor permission denied. Allow Motion & Orientation access in Safari/browser settings and tap GYRO again.";
+        gyroStatus.className = "hint-text ffb-gap gyro-bad";
+      } else {
+        gyroStatus.textContent = "";
+        gyroStatus.className = "hint-text";
+      }
+      return;
+    }
+
+    let text = "", cls = "warn";
+    if(state.gyroSecureError || !window.isSecureContext){
+      text = "Gyro blocked: requires HTTPS (cert.pem + key.pem via mkcert) or chrome://flags/#unsafely-treat-insecure-origin-as-secure on Android.";
+      cls = "bad";
+    } else if(state.gyroNeedsTap){
+      text = "Tap 'TAP TO ENABLE MOTION' above to grant iOS motion sensor access.";
+      cls = "warn";
+    } else if(gyro.haveAnyEvent && gyro.isFlat){
+      text = "Sensors active, phone is lying flat — hold it upright like a steering wheel.";
+      cls = "warn";
+    } else if(gyro.haveAnyEvent){
+      text = "Receiving motion orientation sensors ✓";
+      cls = "ok";
+    } else if(gyro.listening && (performance.now() - gyro.enabledAt) > 1500){
+      text = "No orientation events arriving. Check HTTPS / sensor permissions (or ensure this device has motion sensors).";
+      cls = "bad";
+    } else {
+      text = "Waiting for motion sensor events…";
+      cls = "warn";
+    }
+    gyroStatus.textContent = text;
+    gyroStatus.className = "hint-text ffb-gap gyro-" + cls;
+  }
+
+  function renderGyroLive(now, force){
+    if(!gyroLive) return;
+    if(!state.gyroMode){
+      gyroLive.textContent = "";
+      return;
+    }
+    if(!force && (now - gyro.liveAt < 150 || (drawer && drawer.classList.contains("hidden")))) return;
+    gyro.liveAt = now;
+    if(!gyro.listening){
+      gyroLive.textContent = "sensor inactive";
+      return;
+    }
+    const zeroTxt = gyro.haveZero ? `${gyro.zero.toFixed(1)}°` : "auto";
+    const flatTxt = gyro.isFlat ? " (flat)" : "";
+    gyroLive.textContent = `roll ${gyro.roll.toFixed(1)}°${flatTxt} · zero ${zeroTxt} · ${gyro.hz.toFixed(0)} Hz`;
+  }
+
+  function applyGyroRangeUI(val){
+    const raw = parseInt(val, 10);
+    const range = !isNaN(raw) ? clamp(raw, 30, 180) : 75;
+    state.gyroRange = range;
+    if(gyroRangeSlider) gyroRangeSlider.value = range;
+    if(gyroRangeReadout) gyroRangeReadout.textContent = range + "°";
+    applyGyroRotation();
+  }
+
+  function applyGyroExpoUI(val){
+    const raw = parseFloat(val);
+    const expo = (!isNaN(raw) && isFinite(raw)) ? Math.round(clamp(raw, 1.0, 2.5) * 100) / 100 : 1.3;
+    state.gyroExpo = expo;
+    if(gyroExpoSlider) gyroExpoSlider.value = expo.toFixed(2);
+    if(gyroExpoReadout) gyroExpoReadout.textContent = expo.toFixed(2);
+    applyGyroRotation();
+  }
+
+  async function setGyroMode(on, fromTap){
+    const wantOn = !!on;
+    if(wantOn){
+      state.gyroSecureError = !window.isSecureContext;
+      if(state.gyroSecureError){
+        if(fromTap){
+          state.gyroMode = false;
+          state.gyroNeedsTap = false;
+          stopGyroListener();
+          applyGyroLayout(false);
+          updateGyroControlsUI();
+          updateGyroHud();
+          renderGyroStatus();
+          renderGyroLive(performance.now(), true);
+          return false;
+        }
+        state.gyroMode = true;
+        state.gyroNeedsTap = false;
+        stopGyroListener();
+        cancelReturn();
+        state.dragging = false; state.pointerId = null; phys.grip = false;
+        applyGyroLayout(true);
+        updateGyroControlsUI();
+        updateGyroHud();
+        renderGyroStatus();
+        renderGyroLive(performance.now(), true);
+        return false;
+      }
+
+      if(needsIosMotionPermission() && gyro.permissionState !== "granted"){
+        if(fromTap){
+          const ok = await requestIosMotionPermission();
+          if(!ok){
+            state.gyroMode = false;
+            state.gyroNeedsTap = false;
+            stopGyroListener();
+            applyGyroLayout(false);
+            updateGyroControlsUI();
+            updateGyroHud();
+            renderGyroStatus();
+            renderGyroLive(performance.now(), true);
+            return false;
+          }
+        } else {
+          state.gyroMode = true;
+          state.gyroNeedsTap = true;
+          stopGyroListener();
+          cancelReturn();
+          state.dragging = false; state.pointerId = null; phys.grip = false;
+          applyGyroLayout(true);
+          updateGyroControlsUI();
+          updateGyroHud();
+          renderGyroStatus();
+          renderGyroLive(performance.now(), true);
+          return false;
+        }
+      }
+
+      state.gyroMode = true;
+      state.gyroNeedsTap = false;
+      state.gyroPermissionDenied = false;
+      cancelReturn();
+      state.dragging = false; state.pointerId = null; phys.grip = false;
+      applyGyroLayout(true);
+      startGyroListener();
+      if(fromTap){
+        vibrate(35);
+        requestWakeLock();
+      }
+    } else {
+      state.gyroMode = false;
+      state.gyroNeedsTap = false;
+      state.gyroSecureError = false;
+      state.gyroPermissionDenied = false;
+      stopGyroListener();
+      applyGyroLayout(false);
+      if(!state.ffbMode && !state.dragging && Math.abs(state.rotation) > 0.01){
+        animateReturnToCenter();
+      }
+    }
+
+    try{ localStorage.setItem(GYRO_USED_STORAGE_KEY, state.gyroMode ? "1" : "0"); }catch(e){}
+    updateGyroControlsUI();
+    updateGyroHud();
+    renderGyroStatus();
+    renderGyroLive(performance.now(), true);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+    }
+    return true;
+  }
+
+  async function requestGyroPermissionFromTap(){
+    if(!window.isSecureContext){
+      state.gyroSecureError = true;
+      updateGyroControlsUI();
+      updateGyroHud();
+      renderGyroStatus();
+      return false;
+    }
+    const ok = await requestIosMotionPermission();
+    if(ok){
+      state.gyroNeedsTap = false;
+      state.gyroPermissionDenied = false;
+      startGyroListener();
+      vibrate(30);
+      requestWakeLock();
+    }
+    updateGyroControlsUI();
+    updateGyroHud();
+    renderGyroStatus();
+    renderGyroLive(performance.now(), true);
+    return ok;
+  }
+
+  function primeGyroPermissionFromTap(){
+    if(!window.isSecureContext || !needsIosMotionPermission()) return;
+    if(gyro.permissionState === "granted") return;
+    let usedBefore = false;
+    try{ usedBefore = localStorage.getItem(GYRO_USED_STORAGE_KEY) === "1"; }catch(e){}
+    const urlGyro = new URLSearchParams(window.location.search).get("gyro");
+    if(state.gyroMode || usedBefore || urlGyro === "1" || urlGyro === "true"){
+      requestIosMotionPermission().then(ok => {
+        if(ok && state.gyroMode){
+          state.gyroNeedsTap = false;
+          startGyroListener();
+        }
+        updateGyroControlsUI();
+        updateGyroHud();
+        renderGyroStatus();
+      });
+    }
+  }
+
+  gyroModeBtns.forEach(b => b.addEventListener("click", ()=> setGyroMode(b.dataset.gyro === "1", true)));
+  if(gyroRangeSlider){
+    gyroRangeSlider.addEventListener("input", ()=>{
+      applyGyroRangeUI(gyroRangeSlider.value);
+      scheduleSaveUserSettings(false);
+    });
+    gyroRangeSlider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+  }
+  if(gyroExpoSlider){
+    gyroExpoSlider.addEventListener("input", ()=>{
+      applyGyroExpoUI(gyroExpoSlider.value);
+      scheduleSaveUserSettings(false);
+    });
+    gyroExpoSlider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+  }
+  if(gyroCenterBtn){
+    gyroCenterBtn.addEventListener("click", ()=>{
+      gyroCenter(false);
+      vibrate(20);
+    });
+  }
+  if(gyroSettingsCenterBtn){
+    gyroSettingsCenterBtn.addEventListener("click", ()=>{
+      gyroCenter(false);
+      vibrate(20);
+    });
+  }
+  if(gyroEnableBtn){
+    gyroEnableBtn.addEventListener("click", requestGyroPermissionFromTap);
+  }
+  if(gyroSettingsEnableBtn){
+    gyroSettingsEnableBtn.addEventListener("click", requestGyroPermissionFromTap);
+  }
+  if(gyroHttpsBtn){
+    gyroHttpsBtn.addEventListener("click", openDrawer);
+  }
+
+  setInterval(()=>{
+    if(!state.gyroMode) return;
+    const now = performance.now();
+    if(gyro.listening && gyro.stamp > 0 && (now - gyro.stamp) > 1000){
+      if(Math.abs(state.rotation) > 0.001){
+        state.rotation = 0;
+        updateWheelVisual();
+        sendState();
+      }
+    }
+    if(gyro.listening && ((drawer && !drawer.classList.contains("hidden")) || !gyro.haveAnyEvent)){
+      renderGyroStatus();
+      renderGyroLive(now, false);
+    }
+  }, 200);
 
   /* ====================================================
      USER PROFILES & FLEXIBLE SETTINGS SYNC (settings.txt)
@@ -4067,6 +4857,9 @@
     base.ffbEffectIntensities = deepClone(state.ffbEffectIntensities);
     base.forzaMode = !!state.forzaMode;
     base.flipUI = !!state.flipUI;
+    base.gyroMode = !!state.gyroMode;
+    base.gyroRange = state.gyroRange;
+    base.gyroExpo = Math.round(state.gyroExpo * 100) / 100;
     base.throttleMode = state.throttleMode;
     base.brakeMode = state.brakeMode;
     base.clutchMode = state.clutchMode;
@@ -4124,6 +4917,8 @@
       state.extraUserSettings = extra;
 
       applyMaxAngleUI(merged.maxAngle);
+      applyGyroRangeUI(merged.gyroRange);
+      applyGyroExpoUI(merged.gyroExpo);
 
       const forcePct = Math.round(clamp(Number(merged.ffbForce) || 1.0, 0.25, 3.0) * 100);
       ffbfSlider.value = forcePct;
@@ -4207,6 +5002,7 @@
       setFfbMode(!!merged.ffbMode, false);
       setForzaMode(!!merged.forzaMode, false);
       setFlipUI(!!merged.flipUI, false);
+      setGyroMode(!!merged.gyroMode, false);
     } finally {
       state.isApplyingProfile = false;
     }
@@ -4510,6 +5306,13 @@
       flushSaveUserSettings();
       haptics.silence();
       releaseAllTransientInputs();
+      if(state.gyroMode){
+        state.rotation = 0;
+        updateWheelVisual();
+        sendState();
+      }
+    } else if(startOverlay && startOverlay.classList.contains("hidden")){
+      requestWakeLock();
     }
   });
   window.addEventListener("pagehide", ()=>{
@@ -4522,8 +5325,19 @@
      SETTINGS MENU (FULL-SCREEN)
      ==================================================== */
   const drawer = $("drawer"), backdrop = $("drawer-backdrop");
-  function openDrawer(){ updateUserUI(); drawer.classList.remove("hidden"); backdrop.classList.remove("hidden"); }
-  function closeDrawer(){ flushSaveUserSettings(); drawer.classList.add("hidden"); backdrop.classList.add("hidden"); }
+  function openDrawer(){
+    updateUserUI();
+    renderGyroStatus();
+    renderGyroLive(performance.now(), true);
+    drawer.classList.remove("hidden");
+    backdrop.classList.remove("hidden");
+  }
+  function closeDrawer(){
+    if(state.gyroMode) gyroCenter(true);
+    flushSaveUserSettings();
+    drawer.classList.add("hidden");
+    backdrop.classList.add("hidden");
+  }
   $("gear-btn").addEventListener("click", openDrawer);
   $("close-drawer").addEventListener("click", closeDrawer);
   const closeTopBtn = $("close-drawer-top");
@@ -4567,7 +5381,8 @@
     $("port-input").value = port;
     if(startHostInput) startHostInput.value = host;
     if(startPortInput) startPortInput.value = port;
-    connectWS(`ws://${host}:${port}`);
+    const scheme = location.protocol === "https:" ? "wss" : "ws";
+    connectWS(`${scheme}://${host}:${port}`);
   }
 
   $("connect-btn").addEventListener("click", ()=>{
@@ -4638,6 +5453,11 @@
     if(params.get("forza") !== null) setForzaMode(params.get("forza") === "1", false);
     const flipParam = params.get("flip") !== null ? params.get("flip") : params.get("flipui");
     if(flipParam !== null) setFlipUI(flipParam === "1" || flipParam === "true", false);
+    const gRangeParam = params.get("gyroRange") || params.get("grange");
+    if(gRangeParam !== null) applyGyroRangeUI(gRangeParam);
+    const gExpoParam = params.get("gyroExpo") || params.get("gexpo");
+    if(gExpoParam !== null) applyGyroExpoUI(gExpoParam);
+    if(params.get("gyro") !== null) setGyroMode(params.get("gyro") === "1" || params.get("gyro") === "true", false);
 
     updateUserUI();
     updateStartOverlayUI();
@@ -4685,6 +5505,7 @@
   function triggerCockpitDisplayPrefs(){
     try{ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }catch(e){}
     try{ screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(()=>{}); }catch(e){}
+    requestWakeLock();
     vibrate(15);
   }
 
@@ -4706,6 +5527,7 @@
     }
 
     triggerCockpitDisplayPrefs();
+    primeGyroPermissionFromTap();
     clearPendingLogin(null);
     startBtn.disabled = true;
     startBtn.textContent = "LOADING PROFILE…";
@@ -4736,6 +5558,7 @@
   if(startOfflineBtn){
     startOfflineBtn.addEventListener("click", ()=>{
       triggerCockpitDisplayPrefs();
+      primeGyroPermissionFromTap();
       if(startOverlay) startOverlay.classList.add("hidden");
       updateUserUI();
       setTimeout(sizeWheel, 80);
