@@ -1089,6 +1089,7 @@ DEFAULT_USER_SETTINGS: dict = {
     "gyroMode": False,
     "gyroRange": 75,
     "gyroExpo": 1.3,
+    "gridLock": False,
     "throttleMode": "click",
     "brakeMode": "click",
     "clutchMode": "click",
