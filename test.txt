@@ -1,0 +1,91 @@
+TAP LAB (PHASE 1) — STEP-BY-STEP TEST INSTRUCTIONS
+===================================================
+
+Step 1: Start the app on your PC
+--------------------------------
+1. Make sure your working repo is on the `feature/tap-shift` branch (commit `70f9fa5`).
+2. Start your server as usual on your PC:
+     python server.py
+   (Note the http://<YOUR_PC_IP>:8000/ address it prints. For Phase 1, Tap Lab works even offline, so you do not have to connect to vJoy if you do not want to.)
+
+
+Step 2: Open the app & navigate to Tap Lab on your phone
+--------------------------------------------------------
+1. Open Chrome (Android) or Safari (iPhone) on your phone and go to:
+     http://<YOUR_PC_IP>:8000/
+2. Rotate your phone to landscape (auto-rotate, the same orientation you hold it while driving).
+3. On the start screen:
+   - Either sign in and tap "ENTER COCKPIT", OR tap "Continue offline (no profile)".
+4. In the top-right status bar, tap the gear icon (⚙) to open SETTINGS.
+5. Scroll down to the "Tap-to-shift (diagnostics)" section near the bottom and tap "TAP LAB".
+
+
+Step 3: Verify motion sensors are working (and fix HTTP block if needed)
+------------------------------------------------------------------------
+Look at the top bar inside TAP LAB:
+- If the status pill turns green ("ACTIVE") and shows ~60.0 Hz (or similar non-zero Hz) and the graph lines move when you tilt/shake the phone -> skip to Step 4.
+- If you are on iPhone Safari: tap "ENABLE MOTION SENSORS" and allow access.
+  (Note: iOS Safari blocks DeviceMotion on plain http://; if it fails, it requires HTTPS.)
+- If Android Chrome shows "NO DATA" / "INSECURE":
+  1. Open a new tab in Android Chrome and go to:
+       chrome://flags
+  2. Search for:
+       unsafely-treat-insecure-origin-as-secure
+     ("Insecure origins treated as secure")
+  3. In the text box under that flag, type your exact URL origin (the same one shown in Tap Lab's alert box, e.g. http://192.168.1.50:8000 — NO trailing slash).
+  4. Change the dropdown from "Disabled" to "Enabled".
+  5. Tap "Relaunch" at the bottom of Chrome.
+  6. Go back to http://<YOUR_PC_IP>:8000/, open ⚙ -> TAP LAB, and verify the pill now says "ACTIVE" with a live Hz reading.
+  (Alternative without Chrome flags: plug your phone into your PC via USB with USB debugging on, run `adb reverse tcp:8000 tcp:8000`, and open http://localhost:8000/ on the phone.)
+
+
+Step 4: Quick sanity check on the live graph (10 seconds)
+---------------------------------------------------------
+Hold the phone in both hands in landscape, the exact way you hold it while steering:
+1. Do 2-3 firm practice taps on the back of the phone and watch the top graph (Ax / Ay / Az) and the |A| readout.
+   - Make sure your normal tap peaks clearly cross the orange dashed Threshold line (default 2.5 m/s^2).
+   - If your taps are lighter or your phone reports smaller values, slide Threshold down (e.g. 1.5 or 2.0). If small hand movements accidentally trigger spikes, slide it up (e.g. 3.0 or 3.5).
+2. Tap anywhere on the screen and verify a dashed white TOUCH marker appears on the graph.
+
+
+Step 5: Run 1 — Capture taps WITH VIBRATION OFF
+-----------------------------------------------
+Confirm the toggle button says "Vibration during capture: OFF" and "N taps: 5".
+
+1. Back-LEFT taps (5x):
+   - Tap "Back-LEFT tap".
+   - Wait ~0.5 s until the yellow banner says "Armed: tap the Back-LEFT of your phone 5 times".
+   - Tap the back-left of your phone (behind the steering wheel side) 5 times, pausing ~0.5 s between taps.
+   - Watch the counter go 1/5 -> 5/5 until the banner turns green ("Completed 5 Back-LEFT taps (no vibration)").
+
+2. Back-RIGHT taps (5x):
+   - Tap "Back-RIGHT tap".
+   - Wait for "Armed...", then tap the back-right of your phone (behind the pedal/button side) 5 times until 5/5.
+
+3. Screen taps (5x):
+   - Tap "Screen tap".
+   - A dashed "SCREEN TAP ZONE — tap here firmly N times" box appears below the controls.
+   - Wait for "Armed...", then tap inside "SCREEN TAP ZONE" 5 times with your thumb/finger (about as firmly as you press pedals/buttons while driving) until 5/5.
+   - (If a gentle screen tap does not trigger a spike, the banner will tell you the peak m/s^2 it saw — tap slightly more firmly or lower the Threshold slider.)
+
+
+Step 6: Run 2 — Capture taps WITH VIBRATION ON
+----------------------------------------------
+(Skip to Step 7 if you are on iPhone Safari, where navigator.vibrate does not exist — Tap Lab will note this automatically.)
+
+1. Tap "Vibration during capture: OFF" to switch it to "ON".
+   - As soon as you toggle it ON, the phone will vibrate randomly for 1.5 seconds to measure your motor's vibration-only noise baseline. Hold the phone steady without tapping during those 1.5 s until the green message reports "Vibration baseline: peak |A|=...".
+2. Repeat the 3 captures while vibration buzzes randomly:
+   - Tap "Back-LEFT tap" -> do 5 back-left taps (5 / 5 (vib)).
+   - Tap "Back-RIGHT tap" -> do 5 back-right taps (5 / 5 (vib)).
+   - Tap "Screen tap" -> do 5 taps in "SCREEN TAP ZONE" (5 / 5 (vib)).
+   - Important: If the vibration motor by itself triggers a spike before you tap, tap "Undo last" (or "Stop capture"), raise the Threshold slider until vibration alone does not auto-trigger, and note what threshold stopped false triggers.
+     (If you want to re-measure the motor noise baseline anytime, tap "Measure vib noise (2s)".)
+
+
+Step 7: Copy the results and send them back
+-------------------------------------------
+1. Scroll down to "Computed verdict" and "Summary per label" if you want to preview the results.
+2. Scroll to "Export raw data" and tap "COPY RESULTS AS JSON".
+   - If the clipboard API is blocked over plain HTTP, Tap Lab will automatically open the text box below and highlight the JSON so you can copy manually (or tap "SHOW JSON", long-press inside the box -> Select all -> Copy).
+3. Paste the JSON in your reply (along with any note if you changed Threshold or saw vibration false triggers).

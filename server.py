@@ -545,7 +545,7 @@ class FfbEngine:
 
     # ---- sampling (asyncio thread) ----------------------------------------
 
-    def sample(self, now: float, enabled_effects: dict = None) -> FfbSample:
+    def sample(self, now: float, enabled_effects: dict = None, effect_intensities: dict = None) -> FfbSample:
         with self._lock:
             dt = _clamp(now - self._t_last, 0.001, 0.1)
             self._t_last = now
@@ -560,6 +560,25 @@ class FfbEngine:
                 if key in enabled_effects:
                     return bool(enabled_effects[key])
                 return True
+
+            def effect_scale(key) -> float:
+                if not is_vib_on(key):
+                    return 0.0
+                if not effect_intensities:
+                    return 1.0
+                k_str = str(key)
+                raw = None
+                if k_str in effect_intensities:
+                    raw = effect_intensities[k_str]
+                elif key in effect_intensities:
+                    raw = effect_intensities[key]
+                if raw is None:
+                    return 1.0
+                try:
+                    val = float(raw)
+                except (TypeError, ValueError):
+                    return 1.0
+                return _clamp(val, 0.0, 2.0) if math.isfinite(val) else 1.0
 
             # If an effect is receiving updates from the game, it is actively playing
             for fx in self._fx.values():
@@ -595,8 +614,7 @@ class FfbEngine:
                 if v > 1e-4:
                     pet = et if et in PERIODIC_EFFECTS else ET_SINE
                     types.add(pet)
-                    if is_vib_on(pet):
-                        vib += v
+                    vib += v * effect_scale(pet)
 
                 if cond is not None:
                     kind, centre, kp, kn, sp, sn, dead = cond
@@ -604,10 +622,11 @@ class FfbEngine:
                                   (sp if sp > 0 else 1.0) * gc, (sn if sn > 0 else 1.0) * gc, dead])
                     cet = et if et in CONDITION_EFFECTS else ET_DMPR
                     types.add(cet)
-                    if is_vib_on(cet):
+                    c_scale = effect_scale(cet)
+                    if c_scale > 0.0:
                         c_strength = max(abs(kp), abs(kn))
                         if c_strength > 0.05:
-                            vib += min(0.3, c_strength * 0.25)
+                            vib += min(0.3, c_strength * 0.25) * c_scale
 
             if not types:                                 # everything that was playing has just ended
                 self._idle, self._tex = True, 0.0
@@ -624,16 +643,16 @@ class FfbEngine:
             self._tex += (tex - self._tex) * (1.0 - math.exp(-dt / (0.02 if tex > self._tex else 0.08)))
 
             extra_vib = 0.0
-            if is_vib_on("texture") and is_vib_on("0"):
-                extra_vib += self._tex
+            if is_vib_on("0"):
+                extra_vib += self._tex * effect_scale("texture")
 
             load_vib = FFB_LOAD_VIBRATION * abs(self._lp)
             force_active = [t for t in types if t in (ET_CONST, ET_RAMP)]
             if force_active:
-                if any(is_vib_on(t) for t in force_active):
-                    extra_vib += load_vib
-            elif is_vib_on(ET_CONST):
-                extra_vib += load_vib
+                load_scale = max(effect_scale(t) for t in force_active)
+                extra_vib += load_vib * load_scale
+            else:
+                extra_vib += load_vib * effect_scale(ET_CONST)
 
             vib = min(1.0, vib + extra_vib)
             return FfbSample(force, vib, conds, sorted(types))
@@ -1059,7 +1078,13 @@ DEFAULT_USER_SETTINGS: dict = {
         "6": True, "7": True, "8": True, "9": True, "10": True,
         "11": True, "texture": True,
     },
+    "ffbEffectIntensities": {
+        "1": 1.0, "2": 1.0, "3": 1.0, "4": 1.0, "5": 1.0,
+        "6": 1.0, "7": 1.0, "8": 1.0, "9": 1.0, "10": 1.0,
+        "11": 1.0, "texture": 1.0,
+    },
     "forzaMode": False,
+    "flipUI": False,
     "throttleMode": "click",
     "brakeMode": "click",
     "clutchMode": "click",
@@ -1313,6 +1338,7 @@ class ControllerState:
         self.ws = None                  # the connected phone's websocket
         self.ffb_enabled = False        # the phone is in FFB mode
         self.ffb_effects = {}           # effect_id -> bool (which effects vibrate)
+        self.ffb_effect_intensities = {}  # effect_id -> float (0..2 intensity scale per effect)
         self.ffb_text = ""              # latest FFB numbers, for the console readout
         # Forza mode
         self.forza_mode = FORZA_MODE_DEFAULT
@@ -1447,7 +1473,7 @@ async def ffb_loop():
     while True:
         await asyncio.sleep(period)
         try:
-            s = ffb_engine.sample(time.perf_counter(), controller.ffb_effects)
+            s = ffb_engine.sample(time.perf_counter(), controller.ffb_effects, controller.ffb_effect_intensities)
             ws = controller.ws
             if ws is None or not controller.ffb_enabled:
                 controller.ffb_text = ""
@@ -1609,6 +1635,16 @@ async def handle_control_message(websocket, data: dict) -> None:
                 release_all_forza_buttons()
         if "ffb_effects" in data and isinstance(data["ffb_effects"], dict):
             controller.ffb_effects = {str(k): bool(v) for k, v in data["ffb_effects"].items()}
+        if "ffb_effect_intensities" in data and isinstance(data["ffb_effect_intensities"], dict):
+            intensities = {}
+            for k, v in data["ffb_effect_intensities"].items():
+                try:
+                    val = float(v)
+                except (TypeError, ValueError):
+                    continue
+                if math.isfinite(val):
+                    intensities[str(k)] = _clamp(val, 0.0, 2.0)
+            controller.ffb_effect_intensities = intensities
         return
 
     if msg_type == "list_users":
@@ -1680,6 +1716,7 @@ async def handle_client(websocket):
     controller.ws = websocket
     controller.ffb_enabled = False      # until this phone says otherwise (it sends its mode right after connecting)
     controller.ffb_effects = {}
+    controller.ffb_effect_intensities = {}
     controller.current_user = None
     try:
         try:
@@ -1796,6 +1833,7 @@ async def handle_client(websocket):
             controller.ws = None
             controller.ffb_enabled = False
             controller.ffb_effects = {}
+            controller.ffb_effect_intensities = {}
             controller.current_user = None
             # Reset Forza state
             controller.handbrake = 0.0
