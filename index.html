@@ -222,6 +222,7 @@
     width:26px; height:26px; border-radius:5px; font-size:13px; line-height:1; flex:0 0 auto;
   }
   #fullscreen-btn:active{ border-color:var(--amber); color:var(--amber); }
+  #fullscreen-btn.active{ border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.1); }
   #gear-btn{
     background:none; border:1px solid var(--line); color:var(--text-1);
     width:26px; height:26px; border-radius:5px; font-size:13px; line-height:1; flex:0 0 auto;
@@ -457,6 +458,7 @@
   }
 
   /* ---------- Gyro Steering Mode cockpit layout ---------- */
+  #wheel-outer #horn-btn .horn-icon,
   .horn-icon{ display:none; }
   .gyro-col{ min-width:0; min-height:0; }
   #app.gyro-mode.flipped #status-bar,
@@ -746,35 +748,150 @@
     font-family:var(--mono); font-size:13px; font-weight:700;
     letter-spacing:.14em; color:var(--text-0);
   }
+  #drawer-header-actions{
+    display:flex; align-items:center; gap:8px;
+  }
+  .drawer-header-btn,
   .drawer-close-btn{
     background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
     font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.04em;
     padding:6px 12px; border-radius:5px; cursor:pointer;
     display:flex; align-items:center; gap:6px; line-height:1;
+    white-space:nowrap;
     transition:border-color .15s, color .15s, background .15s;
   }
+  .drawer-header-btn:active,
   .drawer-close-btn:active{
     border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.1);
   }
-  .drawer-close-btn svg{ display:block; }
+  .drawer-header-btn.active{
+    border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.12);
+  }
+  .drawer-header-btn svg,
+  .drawer-close-btn svg{ display:block; flex:0 0 auto; }
 
   #drawer-body{
     flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    flex-direction:row;
+    overflow:hidden;
+  }
+  #settings-sidebar{
+    flex:0 0 clamp(148px, 24%, 215px);
+    background:var(--bg-1);
+    border-right:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    padding:10px 8px;
+    gap:10px;
+    min-height:0;
+  }
+  #settings-nav{
+    flex:1 1 auto;
+    min-height:0;
     overflow-y:auto;
     -webkit-overflow-scrolling:touch;
-    padding:16px 16px 32px;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
   }
-  #drawer-body::-webkit-scrollbar{ width:6px; }
-  #drawer-body::-webkit-scrollbar-track{ background:var(--bg-0); }
-  #drawer-body::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
-  #drawer-body::-webkit-scrollbar-thumb:hover{ background:var(--rim-light); }
+  .settings-nav-btn{
+    width:100%;
+    appearance:none;
+    background:transparent;
+    border:1px solid transparent;
+    border-left:3px solid transparent;
+    border-radius:5px;
+    color:var(--text-1);
+    font-family:var(--mono);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.03em;
+    padding:9px 9px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    text-align:left;
+    white-space:nowrap;
+    transition:background .12s, color .12s, border-color .12s;
+  }
+  .settings-nav-btn svg{
+    width:14px; height:14px; flex:0 0 auto;
+    stroke:currentColor; fill:none; stroke-width:2;
+    stroke-linecap:round; stroke-linejoin:round;
+    opacity:.8;
+  }
+  .settings-nav-btn:hover{
+    color:var(--text-0);
+    background:rgba(255,255,255,.03);
+  }
+  .settings-nav-btn:active{
+    background:rgba(255,106,0,.08);
+  }
+  .settings-nav-btn.active{
+    color:var(--amber);
+    background:rgba(255,106,0,.12);
+    border-color:var(--amber-dim);
+    border-left-color:var(--amber);
+  }
+  .settings-nav-btn.active svg{ opacity:1; }
+  #settings-sidebar-footer{
+    flex:0 0 auto;
+    padding-top:8px;
+    border-top:1px solid var(--line);
+  }
+
+  #settings-content-scroll{
+    flex:1 1 auto;
+    min-width:0;
+    min-height:0;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    padding:14px 16px 28px;
+  }
+  #settings-content-scroll::-webkit-scrollbar,
+  #settings-nav::-webkit-scrollbar{ width:6px; }
+  #settings-content-scroll::-webkit-scrollbar-track,
+  #settings-nav::-webkit-scrollbar-track{ background:var(--bg-0); }
+  #settings-content-scroll::-webkit-scrollbar-thumb,
+  #settings-nav::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+  #settings-content-scroll::-webkit-scrollbar-thumb:hover,
+  #settings-nav::-webkit-scrollbar-thumb:hover{ background:var(--rim-light); }
 
   #drawer-content{
     max-width:680px;
     margin:0 auto;
+  }
+  .settings-panel{
     display:flex;
     flex-direction:column;
     gap:14px;
+  }
+  .settings-panel.hidden{ display:none !important; }
+  .settings-panel-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:4px 12px;
+    padding-bottom:8px;
+    border-bottom:1px solid var(--line);
+  }
+  .settings-panel-title{
+    font-family:var(--mono);
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--text-0);
+    margin:0;
+  }
+  .settings-panel-sub{
+    font-family:var(--mono);
+    font-size:10px;
+    color:var(--text-1);
   }
   .drawer-row{
     background:var(--bg-1);
@@ -952,10 +1069,10 @@
   }
 
   #close-drawer{
-    width:100%; margin-top:8px;
+    width:100%; margin-top:0;
     background:var(--amber); border:none; color:var(--bg-0);
-    font-family:var(--sans); font-weight:700; font-size:13px; letter-spacing:.08em;
-    padding:13px 0; border-radius:6px; cursor:pointer;
+    font-family:var(--sans); font-weight:700; font-size:12.5px; letter-spacing:.08em;
+    padding:10px 0; border-radius:5px; cursor:pointer;
     box-shadow:0 0 0 1px var(--amber-dim), 0 4px 16px -4px rgba(255,106,0,.4);
     transition:filter .12s, transform .12s;
   }
@@ -1336,184 +1453,265 @@
         <span class="drawer-header-icon">⚙</span>
         <span class="drawer-header-title">SETTINGS</span>
       </div>
-      <button type="button" id="close-drawer-top" class="drawer-close-btn" aria-label="Close Settings">
-        <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-        <span>CLOSE</span>
-      </button>
+      <div id="drawer-header-actions">
+        <button type="button" id="settings-fullscreen-btn" class="drawer-header-btn" aria-label="Toggle Fullscreen" aria-pressed="false" title="Toggle Fullscreen">
+          <svg id="settings-fullscreen-icon" viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+          </svg>
+          <span id="settings-fullscreen-label">FULLSCREEN</span>
+        </button>
+        <button type="button" id="close-drawer-top" class="drawer-close-btn" aria-label="Close Settings">
+          <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span>CLOSE</span>
+        </button>
+      </div>
     </div>
     <div id="drawer-body">
-      <div id="drawer-content">
-        <div class="drawer-row">
-          <span class="drawer-label">Driver profile</span>
-          <div class="profile-card">
-            <div class="profile-card-meta">
-              <span id="profile-active-name">Offline (no profile)</span>
-              <span id="profile-sync-status">Connect to PC server to load or save profiles</span>
-            </div>
-            <button type="button" id="switch-user-btn">SWITCH USER</button>
-          </div>
+      <aside id="settings-sidebar" aria-label="Settings Categories">
+        <div id="settings-nav" role="tablist" aria-orientation="vertical">
+          <button type="button" id="settings-tab-general" class="settings-nav-btn active" role="tab" aria-selected="true" aria-controls="settings-panel-general" data-settings-tab="general">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <circle cx="9" cy="7" r="2.5"></circle>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+              <circle cx="15" cy="17" r="2.5"></circle>
+            </svg>
+            <span>General</span>
+          </button>
+          <button type="button" id="settings-tab-steering" class="settings-nav-btn" role="tab" aria-selected="false" aria-controls="settings-panel-steering" data-settings-tab="steering">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+              <line x1="3.5" y1="11" x2="10" y2="11.5"></line>
+              <line x1="20.5" y1="11" x2="14" y2="11.5"></line>
+              <line x1="12" y1="14" x2="12" y2="21"></line>
+            </svg>
+            <span>Steering</span>
+          </button>
+          <button type="button" id="settings-tab-pedals" class="settings-nav-btn" role="tab" aria-selected="false" aria-controls="settings-panel-pedals" data-settings-tab="pedals">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="6" width="4" height="13" rx="1"></rect>
+              <rect x="10" y="4" width="4" height="15" rx="1"></rect>
+              <rect x="16" y="7" width="4" height="12" rx="1"></rect>
+            </svg>
+            <span>Pedals</span>
+          </button>
+          <button type="button" id="settings-tab-buttons" class="settings-nav-btn" role="tab" aria-selected="false" aria-controls="settings-panel-buttons" data-settings-tab="buttons">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="4.5" height="5.5" rx="1"></rect>
+              <rect x="9.75" y="5" width="4.5" height="5.5" rx="1"></rect>
+              <rect x="16.5" y="5" width="4.5" height="5.5" rx="1"></rect>
+              <rect x="3" y="13.5" width="4.5" height="5.5" rx="1"></rect>
+              <rect x="9.75" y="13.5" width="4.5" height="5.5" rx="1"></rect>
+              <rect x="16.5" y="13.5" width="4.5" height="5.5" rx="1"></rect>
+            </svg>
+            <span>Buttons Grid</span>
+          </button>
         </div>
+        <div id="settings-sidebar-footer">
+          <button type="button" id="close-drawer">DONE</button>
+        </div>
+      </aside>
+      <div id="settings-content-scroll">
+        <div id="drawer-content">
+          <section id="settings-panel-general" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-panel="general">
+            <div class="settings-panel-head">
+              <h2 class="settings-panel-title">General</h2>
+              <span class="settings-panel-sub">Profile, server connection, Forza compatibility, and UI layout</span>
+            </div>
 
-        <div class="drawer-row">
-          <span class="drawer-label">Steering input</span>
-          <div class="mode-toggle-row">
-            <span class="mode-label">INPUT</span>
-            <div class="mode-toggle-group" id="gyro-mode-group">
-              <button type="button" class="mode-toggle-btn selected" data-gyro="0">TOUCH</button>
-              <button type="button" class="mode-toggle-btn" data-gyro="1">GYRO</button>
-            </div>
-          </div>
-          <div id="gyro-options" class="hidden">
-            <div id="gyro-action-row" class="gyro-action-row hidden">
-              <button type="button" id="gyro-settings-enable-btn">TAP TO ENABLE MOTION</button>
-            </div>
-            <div class="slider-head">
-              <span class="drawer-label">Phone tilt for full lock</span>
-              <span id="gyro-range-readout">75°</span>
-            </div>
-            <input type="range" id="gyro-range-slider" min="30" max="180" step="5" value="75">
-            <div class="hint-text">Phone roll degrees from center to full steering lock (both sides).</div>
-
-            <div class="slider-head ffb-gap">
-              <span class="drawer-label">Steering expo</span>
-              <span id="gyro-expo-readout">1.30</span>
-            </div>
-            <input type="range" id="gyro-expo-slider" min="1.0" max="2.5" step="0.05" value="1.3">
-            <div class="hint-text">1.00 = linear; higher values give finer precision near straight-ahead.</div>
-
-            <div class="mode-toggle-row ffb-gap">
-              <span class="mode-label">GRID LOCK</span>
-              <div class="mode-toggle-group" id="gyro-grid-lock-group">
-                <button type="button" class="mode-toggle-btn selected" data-gridlock="0">OFF</button>
-                <button type="button" class="mode-toggle-btn" data-gridlock="1">ON</button>
+            <div class="drawer-row">
+              <span class="drawer-label">Driver profile</span>
+              <div class="profile-card">
+                <div class="profile-card-meta">
+                  <span id="profile-active-name">Offline (no profile)</span>
+                  <span id="profile-sync-status">Connect to PC server to load or save profiles</span>
+                </div>
+                <button type="button" id="switch-user-btn">SWITCH USER</button>
               </div>
             </div>
-            <div class="hint-text">Fits the center 4 buttons plus indicators, lights, horn, and wipers inside a circle that stays horizontally level while steering. Tip: add <span style="color:var(--amber)">&amp;gridlock=1</span> to the bookmark.</div>
 
-            <div class="gyro-cal-row ffb-gap">
-              <button type="button" id="gyro-settings-center-btn" class="curve-edit-btn">⌖ CENTER NOW</button>
-              <span class="hint-text" style="margin-top:0;">Snaps to nearest 90° automatically when you close Settings.</span>
-            </div>
-          </div>
-          <div id="gyro-status" class="hint-text"></div>
-          <div id="gyro-live" class="hint-text"></div>
-          <div class="hint-text">TOUCH: drag the on-screen wheel. GYRO: tilt the phone to steer (removes the wheel, centers the remaining buttons, places Gear Down above Clutch/Brake and Gear Up above Throttle, and splits the pedals to opposite sides). Tip: add <span style="color:var(--amber)">&amp;gyro=1</span> to the bookmark to start in Gyro mode.</div>
-        </div>
-
-        <div class="drawer-row">
-          <span class="drawer-label">Steering mode</span>
-          <div class="mode-toggle-row">
-            <span class="mode-label">STEERING</span>
-            <div class="mode-toggle-group" id="ffb-mode-group">
-              <button class="mode-toggle-btn selected" data-ffb="0">NORMAL</button>
-              <button class="mode-toggle-btn" data-ffb="1">FFB</button>
-            </div>
-          </div>
-          <div id="ffb-options" class="hidden">
-            <div class="slider-head">
-              <span class="drawer-label">Wheel force</span>
-              <span id="ffbf-readout">100%</span>
-            </div>
-            <input type="range" id="ffbf-slider" min="25" max="300" step="5" value="100">
-            <div class="hint-text">How hard the game's force pulls the wheel. Lower it if the wheel shakes or never settles, raise it if it feels weak.</div>
-
-            <div class="mode-toggle-row ffb-gap">
-              <span class="mode-label">DIRECTION</span>
-              <div class="mode-toggle-group" id="ffb-dir-group">
-                <button class="mode-toggle-btn selected" data-inv="0">NORMAL</button>
-                <button class="mode-toggle-btn" data-inv="1">INVERTED</button>
+            <div class="drawer-row">
+              <span class="drawer-label">PC server address</span>
+              <div class="conn-row">
+                <input type="text" id="host-input" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false">
+                <input type="text" id="port-input" placeholder="8765" autocomplete="off" style="flex:0 0 70px;">
+                <button id="connect-btn">CONNECT</button>
               </div>
+              <div class="hint-text">Find this on the PC: run server.py and copy the IP:port it prints.<br>Tip: bookmark this page as <span style="color:var(--amber)">?host=IP&amp;port=8765</span> to skip retyping it next time — add <span style="color:var(--amber)">&amp;c1l=LABEL&amp;c1k=key</span> (through c6) to also save your custom button setup.</div>
             </div>
-            <div class="hint-text">If the game pushes the wheel away from centre instead of back to it, choose INVERTED.</div>
 
-            <div class="slider-head ffb-gap">
-              <span class="drawer-label">Vibration strength</span>
-              <span id="ffb-readout">100%</span>
-            </div>
-            <input type="range" id="ffb-slider" min="25" max="300" step="5" value="100">
-            <div class="hint-text">Let go of the slider to feel a test buzz.</div>
-
-            <div class="ffb-gap">
-              <div class="ffb-effects-header">
-                <span class="drawer-label" style="margin-bottom:0;">Vibration effects</span>
-                <div class="ffb-effects-actions">
-                  <button type="button" class="ffb-action-btn" id="ffb-all-on">ALL ON</button>
-                  <button type="button" class="ffb-action-btn" id="ffb-all-off">ALL OFF</button>
+            <div class="drawer-row">
+              <span class="drawer-label">Forza Mode</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">FORZA HORIZON</span>
+                <div class="mode-toggle-group" id="forza-mode-group">
+                  <button class="mode-toggle-btn selected" data-forza="0">OFF</button>
+                  <button class="mode-toggle-btn" data-forza="1">ON</button>
                 </div>
               </div>
-              <div class="hint-text" style="margin-top:2px; margin-bottom:8px;">Choose which force feedback effects trigger phone vibration and adjust each effect's intensity:</div>
-              <div id="ffb-effects-container"></div>
+              <div class="hint-text">Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and configures Forza wheel buttons (Cancel, Accept, Gear Up/Down). Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark to start in Forza mode.</div>
             </div>
 
-            <div id="ffb-status" class="hint-text ffb-gap"></div>
-            <div id="ffb-live" class="hint-text"></div>
-          </div>
-          <div class="hint-text">NORMAL: plain steering, the wheel springs back to centre when you let go. FFB: the game's force feedback turns the wheel (no auto-centring, as on a real wheel) and shakes the phone. Tip: add <span style="color:var(--amber)">&amp;ffb=1</span> to the bookmark to start in FFB mode.</div>
-        </div>
-
-        <div class="drawer-row">
-          <span class="drawer-label">Forza Mode</span>
-          <div class="mode-toggle-row">
-            <span class="mode-label">FORZA HORIZON</span>
-            <div class="mode-toggle-group" id="forza-mode-group">
-              <button class="mode-toggle-btn selected" data-forza="0">OFF</button>
-              <button class="mode-toggle-btn" data-forza="1">ON</button>
+            <div class="drawer-row">
+              <span class="drawer-label">UI Layout</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">FLIP UI</span>
+                <div class="mode-toggle-group" id="flip-ui-group">
+                  <button type="button" class="mode-toggle-btn selected" data-flip="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-flip="1">ON</button>
+                </div>
+              </div>
+              <div class="hint-text">Flips the cockpit UI left-to-right (wheel on the right, pedals and buttons on the left in Touch mode; flips only the pedals in Gyro mode while keeping all buttons in place). Tip: add <span style="color:var(--amber)">&amp;flip=1</span> to the bookmark to start with a flipped UI.</div>
             </div>
-          </div>
-          <div class="hint-text">Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and configures Forza wheel buttons (Cancel, Accept, Gear Up/Down). Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark to start in Forza mode.</div>
-        </div>
+          </section>
 
-        <div class="drawer-row">
-          <span class="drawer-label">UI Layout</span>
-          <div class="mode-toggle-row">
-            <span class="mode-label">FLIP UI</span>
-            <div class="mode-toggle-group" id="flip-ui-group">
-              <button type="button" class="mode-toggle-btn selected" data-flip="0">OFF</button>
-              <button type="button" class="mode-toggle-btn" data-flip="1">ON</button>
+          <section id="settings-panel-steering" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-steering" data-settings-panel="steering">
+            <div class="settings-panel-head">
+              <h2 class="settings-panel-title">Steering</h2>
+              <span class="settings-panel-sub">Input source, force feedback, and steering lock angle</span>
             </div>
-          </div>
-          <div class="hint-text">Flips the cockpit UI left-to-right (wheel on the right, pedals and buttons on the left in Touch mode; flips only the pedals in Gyro mode while keeping all buttons in place). Tip: add <span style="color:var(--amber)">&amp;flip=1</span> to the bookmark to start with a flipped UI.</div>
-        </div>
 
-        <div class="drawer-row">
-          <span class="drawer-label">Pedal modes</span>
-          <div id="pedal-modes-container"></div>
-        </div>
+            <div class="drawer-row">
+              <span class="drawer-label">Steering input</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">INPUT</span>
+                <div class="mode-toggle-group" id="gyro-mode-group">
+                  <button type="button" class="mode-toggle-btn selected" data-gyro="0">TOUCH</button>
+                  <button type="button" class="mode-toggle-btn" data-gyro="1">GYRO</button>
+                </div>
+              </div>
+              <div id="gyro-options" class="hidden">
+                <div id="gyro-action-row" class="gyro-action-row hidden">
+                  <button type="button" id="gyro-settings-enable-btn">TAP TO ENABLE MOTION</button>
+                </div>
+                <div class="slider-head">
+                  <span class="drawer-label">Phone tilt for full lock</span>
+                  <span id="gyro-range-readout">75°</span>
+                </div>
+                <input type="range" id="gyro-range-slider" min="30" max="180" step="5" value="75">
+                <div class="hint-text">Phone roll degrees from center to full steering lock (both sides).</div>
 
-        <div class="drawer-row">
-          <span class="drawer-label">Max steering angle (lock-to-lock)</span>
-          <div class="preset-row" id="preset-row">
-            <button class="preset-btn" data-angle="360">360°</button>
-            <button class="preset-btn" data-angle="540">540°</button>
-            <button class="preset-btn selected" data-angle="900">900°</button>
-            <button class="preset-btn" data-angle="1080">1080°</button>
-          </div>
-          <input type="range" id="angle-slider" min="90" max="1800" step="10" value="900">
-          <div id="angle-readout">900°</div>
-        </div>
+                <div class="slider-head ffb-gap">
+                  <span class="drawer-label">Steering expo</span>
+                  <span id="gyro-expo-readout">1.30</span>
+                </div>
+                <input type="range" id="gyro-expo-slider" min="1.0" max="2.5" step="0.05" value="1.3">
+                <div class="hint-text">1.00 = linear; higher values give finer precision near straight-ahead.</div>
 
-        <div class="drawer-row">
-          <span class="drawer-label">PC server address</span>
-          <div class="conn-row">
-            <input type="text" id="host-input" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false">
-            <input type="text" id="port-input" placeholder="8765" autocomplete="off" style="flex:0 0 70px;">
-            <button id="connect-btn">CONNECT</button>
-          </div>
-          <div class="hint-text">Find this on the PC: run server.py and copy the IP:port it prints.<br>Tip: bookmark this page as <span style="color:var(--amber)">?host=IP&amp;port=8765</span> to skip retyping it next time — add <span style="color:var(--amber)">&amp;c1l=LABEL&amp;c1k=key</span> (through c6) to also save your custom button setup.</div>
-        </div>
+                <div class="mode-toggle-row ffb-gap">
+                  <span class="mode-label">GRID LOCK</span>
+                  <div class="mode-toggle-group" id="gyro-grid-lock-group">
+                    <button type="button" class="mode-toggle-btn selected" data-gridlock="0">OFF</button>
+                    <button type="button" class="mode-toggle-btn" data-gridlock="1">ON</button>
+                  </div>
+                </div>
+                <div class="hint-text">Fits the center 4 buttons plus indicators, lights, horn, and wipers inside a circle that stays horizontally level while steering. Tip: add <span style="color:var(--amber)">&amp;gridlock=1</span> to the bookmark.</div>
 
-        <div class="drawer-row">
-          <span class="drawer-label">Custom buttons (label / PC key)</span>
-          <div id="custom-cfg-list"></div>
-          <div class="hint-text">Key field accepts a single character (e, q, 1, ...) or a name:
-            space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
-            backspace, delete, capslock.</div>
-        </div>
+                <div class="gyro-cal-row ffb-gap">
+                  <button type="button" id="gyro-settings-center-btn" class="curve-edit-btn">⌖ CENTER NOW</button>
+                  <span class="hint-text" style="margin-top:0;">Snaps to nearest 90° automatically when you close Settings.</span>
+                </div>
+              </div>
+              <div id="gyro-status" class="hint-text"></div>
+              <div id="gyro-live" class="hint-text"></div>
+              <div class="hint-text">TOUCH: drag the on-screen wheel. GYRO: tilt the phone to steer (removes the wheel, centers the remaining buttons, places Gear Down above Clutch/Brake and Gear Up above Throttle, and splits the pedals to opposite sides). Tip: add <span style="color:var(--amber)">&amp;gyro=1</span> to the bookmark to start in Gyro mode.</div>
+            </div>
 
-        <button type="button" id="close-drawer">DONE</button>
+            <div class="drawer-row">
+              <span class="drawer-label">Steering mode</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">STEERING</span>
+                <div class="mode-toggle-group" id="ffb-mode-group">
+                  <button class="mode-toggle-btn selected" data-ffb="0">NORMAL</button>
+                  <button class="mode-toggle-btn" data-ffb="1">FFB</button>
+                </div>
+              </div>
+              <div id="ffb-options" class="hidden">
+                <div class="slider-head">
+                  <span class="drawer-label">Wheel force</span>
+                  <span id="ffbf-readout">100%</span>
+                </div>
+                <input type="range" id="ffbf-slider" min="25" max="300" step="5" value="100">
+                <div class="hint-text">How hard the game's force pulls the wheel. Lower it if the wheel shakes or never settles, raise it if it feels weak.</div>
+
+                <div class="mode-toggle-row ffb-gap">
+                  <span class="mode-label">DIRECTION</span>
+                  <div class="mode-toggle-group" id="ffb-dir-group">
+                    <button class="mode-toggle-btn selected" data-inv="0">NORMAL</button>
+                    <button class="mode-toggle-btn" data-inv="1">INVERTED</button>
+                  </div>
+                </div>
+                <div class="hint-text">If the game pushes the wheel away from centre instead of back to it, choose INVERTED.</div>
+
+                <div class="slider-head ffb-gap">
+                  <span class="drawer-label">Vibration strength</span>
+                  <span id="ffb-readout">100%</span>
+                </div>
+                <input type="range" id="ffb-slider" min="25" max="300" step="5" value="100">
+                <div class="hint-text">Let go of the slider to feel a test buzz.</div>
+
+                <div class="ffb-gap">
+                  <div class="ffb-effects-header">
+                    <span class="drawer-label" style="margin-bottom:0;">Vibration effects</span>
+                    <div class="ffb-effects-actions">
+                      <button type="button" class="ffb-action-btn" id="ffb-all-on">ALL ON</button>
+                      <button type="button" class="ffb-action-btn" id="ffb-all-off">ALL OFF</button>
+                    </div>
+                  </div>
+                  <div class="hint-text" style="margin-top:2px; margin-bottom:8px;">Choose which force feedback effects trigger phone vibration and adjust each effect's intensity:</div>
+                  <div id="ffb-effects-container"></div>
+                </div>
+
+                <div id="ffb-status" class="hint-text ffb-gap"></div>
+                <div id="ffb-live" class="hint-text"></div>
+              </div>
+              <div class="hint-text">NORMAL: plain steering, the wheel springs back to centre when you let go. FFB: the game's force feedback turns the wheel (no auto-centring, as on a real wheel) and shakes the phone. Tip: add <span style="color:var(--amber)">&amp;ffb=1</span> to the bookmark to start in FFB mode.</div>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Max steering angle (lock-to-lock)</span>
+              <div class="preset-row" id="preset-row">
+                <button class="preset-btn" data-angle="360">360°</button>
+                <button class="preset-btn" data-angle="540">540°</button>
+                <button class="preset-btn selected" data-angle="900">900°</button>
+                <button class="preset-btn" data-angle="1080">1080°</button>
+              </div>
+              <input type="range" id="angle-slider" min="90" max="1800" step="10" value="900">
+              <div id="angle-readout">900°</div>
+            </div>
+          </section>
+
+          <section id="settings-panel-pedals" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-pedals" data-settings-panel="pedals">
+            <div class="settings-panel-head">
+              <h2 class="settings-panel-title">Pedals</h2>
+              <span class="settings-panel-sub">Click, slide, and custom response curves</span>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Pedal modes</span>
+              <div id="pedal-modes-container"></div>
+            </div>
+          </section>
+
+          <section id="settings-panel-buttons" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-buttons" data-settings-panel="buttons">
+            <div class="settings-panel-head">
+              <h2 class="settings-panel-title">Buttons Grid</h2>
+              <span class="settings-panel-sub">Custom button labels and PC key bindings</span>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Custom buttons (label / PC key)</span>
+              <div id="custom-cfg-list"></div>
+              <div class="hint-text">Key field accepts a single character (e, q, 1, ...) or a name:
+                space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
+                backspace, delete, capslock.</div>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   </div>
@@ -5009,7 +5207,7 @@
     gyroSettingsEnableBtn.addEventListener("click", requestGyroPermissionFromTap);
   }
   if(gyroHttpsBtn){
-    gyroHttpsBtn.addEventListener("click", openDrawer);
+    gyroHttpsBtn.addEventListener("click", ()=> openDrawer("steering"));
   }
 
   setInterval(()=>{
@@ -5514,10 +5712,58 @@
      SETTINGS MENU (FULL-SCREEN)
      ==================================================== */
   const drawer = $("drawer"), backdrop = $("drawer-backdrop");
-  function openDrawer(){
+  const settingsNav = $("settings-nav");
+  const settingsNavBtns = [...document.querySelectorAll(".settings-nav-btn")];
+  const settingsPanels = [...document.querySelectorAll(".settings-panel")];
+  const settingsContentScroll = $("settings-content-scroll");
+  let activeSettingsTab = "general";
+
+  function switchSettingsTab(tabName){
+    const target = settingsPanels.some(p => p.dataset.settingsPanel === tabName) ? tabName : "general";
+    activeSettingsTab = target;
+    settingsNavBtns.forEach(btn => {
+      const isActive = btn.dataset.settingsTab === target;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-selected", isActive ? "true" : "false");
+    });
+    settingsPanels.forEach(panel => {
+      panel.classList.toggle("hidden", panel.dataset.settingsPanel !== target);
+    });
+    if(settingsContentScroll) settingsContentScroll.scrollTop = 0;
+  }
+
+  settingsNavBtns.forEach(btn => {
+    btn.addEventListener("click", ()=> switchSettingsTab(btn.dataset.settingsTab));
+  });
+  if(settingsNav){
+    settingsNav.addEventListener("keydown", (e)=>{
+      if(!settingsNavBtns.length) return;
+      const idx = settingsNavBtns.indexOf(document.activeElement);
+      if(idx === -1) return;
+      let nextIdx = -1;
+      if(e.key === "ArrowDown") nextIdx = (idx + 1) % settingsNavBtns.length;
+      else if(e.key === "ArrowUp") nextIdx = (idx - 1 + settingsNavBtns.length) % settingsNavBtns.length;
+      else if(e.key === "Home") nextIdx = 0;
+      else if(e.key === "End") nextIdx = settingsNavBtns.length - 1;
+      if(nextIdx !== -1){
+        e.preventDefault();
+        const nextBtn = settingsNavBtns[nextIdx];
+        nextBtn.focus();
+        switchSettingsTab(nextBtn.dataset.settingsTab);
+      }
+    });
+  }
+
+  function openDrawer(initialTab){
+    if(typeof initialTab === "string" && initialTab){
+      switchSettingsTab(initialTab);
+    } else {
+      switchSettingsTab(activeSettingsTab);
+    }
     updateUserUI();
     renderGyroStatus();
     renderGyroLive(performance.now(), true);
+    updateFullscreenButtonsUI();
     drawer.classList.remove("hidden");
     backdrop.classList.remove("hidden");
   }
@@ -5527,7 +5773,7 @@
     drawer.classList.add("hidden");
     backdrop.classList.add("hidden");
   }
-  $("gear-btn").addEventListener("click", openDrawer);
+  $("gear-btn").addEventListener("click", ()=> openDrawer());
   $("close-drawer").addEventListener("click", closeDrawer);
   const closeTopBtn = $("close-drawer-top");
   if(closeTopBtn) closeTopBtn.addEventListener("click", closeDrawer);
@@ -5756,13 +6002,57 @@
     });
   }
 
-  $("fullscreen-btn").addEventListener("click", ()=>{
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(e => console.error(e));
-    } else {
-      document.exitFullscreen();
+  const topFullscreenBtn = $("fullscreen-btn");
+  const settingsFullscreenBtn = $("settings-fullscreen-btn");
+  const settingsFullscreenIcon = $("settings-fullscreen-icon");
+  const settingsFullscreenLabel = $("settings-fullscreen-label");
+  const FULLSCREEN_ENTER_PATH = "M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3";
+  const FULLSCREEN_EXIT_PATH = "M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3";
+
+  function getFullscreenElement(){
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function updateFullscreenButtonsUI(){
+    const isFs = !!getFullscreenElement();
+    if(topFullscreenBtn){
+      topFullscreenBtn.classList.toggle("active", isFs);
+      topFullscreenBtn.title = isFs ? "Exit Fullscreen" : "Fullscreen";
+      topFullscreenBtn.setAttribute("aria-pressed", isFs ? "true" : "false");
     }
-  });
+    if(settingsFullscreenBtn){
+      settingsFullscreenBtn.classList.toggle("active", isFs);
+      settingsFullscreenBtn.setAttribute("aria-pressed", isFs ? "true" : "false");
+      settingsFullscreenBtn.title = isFs ? "Exit Fullscreen" : "Enter Fullscreen";
+    }
+    if(settingsFullscreenLabel){
+      settingsFullscreenLabel.textContent = isFs ? "EXIT FULLSCREEN" : "FULLSCREEN";
+    }
+    if(settingsFullscreenIcon){
+      settingsFullscreenIcon.innerHTML = `<path d="${isFs ? FULLSCREEN_EXIT_PATH : FULLSCREEN_ENTER_PATH}"></path>`;
+    }
+  }
+
+  function toggleFullscreen(){
+    const entering = !getFullscreenElement();
+    const target = entering ? document.documentElement : document;
+    const fn = entering
+      ? (target.requestFullscreen || target.webkitRequestFullscreen)
+      : (target.exitFullscreen || target.webkitExitFullscreen);
+    if(!fn) return;
+    try{
+      const res = fn.call(target);
+      if(res && typeof res.catch === "function") res.catch(e => console.error(e));
+    }catch(e){
+      console.error(e);
+    }
+  }
+
+  if(topFullscreenBtn) topFullscreenBtn.addEventListener("click", toggleFullscreen);
+  if(settingsFullscreenBtn) settingsFullscreenBtn.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", updateFullscreenButtonsUI);
+  document.addEventListener("webkitfullscreenchange", updateFullscreenButtonsUI);
+  updateFullscreenButtonsUI();
 
   /* initial paint */
   updateWheelVisual();
