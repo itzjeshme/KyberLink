@@ -1911,6 +1911,47 @@ def start_http_server(directory: Path, tls: "ssl.SSLContext | None" = None) -> h
 # Entry point
 # =====================================================================
 
+def format_startup_banner(local_ip: str, tls: bool, ffb_ready: bool, ffb_reason: str = "") -> str:
+    """Format the startup connection and status banner shown when the server boots."""
+    http_scheme = "https" if tls else "http"
+    base_url = f"{http_scheme}://{local_ip}:{HTTP_PORT}/"
+    direct_url = f"{base_url}?host={local_ip}&port={WS_PORT}"
+    tls_status = (
+        "Enabled (HTTPS/WSS — mobile gyro ready)"
+        if tls else
+        "Disabled (HTTP/WS — add cert.pem & key.pem for gyro)"
+    )
+    ffb_status = (
+        "Ready (enable in app settings)"
+        if ffb_ready else
+        f"Unavailable ({ffb_reason})"
+    )
+    divider = "=" * 64
+    rule = "-" * 64
+    lines = [
+        divider,
+        "  KyberLink — vJoy Server",
+        divider,
+        "",
+        "  Direct Link (auto-connect):",
+        f"    {direct_url}",
+        "",
+        "  Alternative (short URL / manual):",
+        f"    URL:  {base_url}",
+        f"    Host: {local_ip}  |  Port: {WS_PORT}",
+        "",
+        rule,
+        f"  vJoy:     Device {VJOY_DEVICE_ID} (Steer={STEER_AXIS}, Throttle={THROTTLE_AXIS}, Brake={BRAKE_AXIS}, Clutch={CLUTCH_AXIS})",
+        f"  FFB:      {ffb_status}",
+        f"  TLS:      {tls_status}",
+        f"  Profiles: {SETTINGS_FILE}",
+        rule,
+        f"  {PAUSE_HOTKEY_NAME}: Engage / Pause  |  Ctrl+C: Stop",
+        divider,
+    ]
+    return "\n".join(lines)
+
+
 async def main():
     global vjoy, ffb_bridge
     script_dir = Path(__file__).resolve().parent
@@ -1965,26 +2006,8 @@ async def main():
     start_http_server(script_dir, tls)
     start_hotkey_listener()
     local_ip = get_local_ip()
-    http_scheme = "https" if tls else "http"
 
-    print("=" * 64)
-    print(" KyberLink — vJoy server running")
-    print("=" * 64)
-    print(f" 1. On your phone, open:      {http_scheme}://{local_ip}:{HTTP_PORT}/")
-    print(f" 2. In the app's connection field, enter:   {local_ip}   port {WS_PORT}")
-    print(f"    (or open  {http_scheme}://{local_ip}:{HTTP_PORT}/?host={local_ip}&port={WS_PORT}  to skip typing it)")
-    if tls:
-        print(" TLS: enabled (cert.pem + key.pem) — HTTPS/WSS active for gyro sensors")
-    else:
-        print(" TLS: disabled (plain HTTP/WS) — add cert.pem & key.pem (mkcert) for mobile gyro")
-    print(f" vJoy device {VJOY_DEVICE_ID}: steer={STEER_AXIS} throttle={THROTTLE_AXIS} brake={BRAKE_AXIS} clutch={CLUTCH_AXIS}")
-    print(f" User profiles DB: {SETTINGS_FILE}")
-    if ffb_ready:
-        print(" Force feedback: ready - choose FFB in the phone's settings (gear icon)")
-    else:
-        print(f" Force feedback: unavailable - {ffb_bridge.reason}")
-    print(f" {PAUSE_HOTKEY_NAME} toggles engage/pause.  Ctrl+C to stop.")
-    print("=" * 64)
+    print(format_startup_banner(local_ip, bool(tls), ffb_ready, ffb_bridge.reason))
 
     asyncio.create_task(output_loop())
     asyncio.create_task(watchdog())
