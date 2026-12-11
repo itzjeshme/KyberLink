@@ -1316,6 +1316,37 @@ class UserSettingsDB:
             self._save_locked()
             return {"username": canonical_name, "settings": copy.deepcopy(merged)}
 
+    def rename_user(self, old_username: str, new_username: str) -> dict:
+        try:
+            old_key, _ = normalize_username(old_username)
+        except ValueError:
+            raise ValueError("Source profile not found.")
+        new_key, new_display = normalize_username(new_username)
+        with self._lock:
+            self._load_locked(create_if_missing=True)
+            users = self._data.setdefault("users", {})
+            existing = users.get(old_key)
+            if existing is None:
+                raise ValueError(f"Profile '{old_username}' was not found.")
+            previous_display = existing.get("username", old_username)
+            if new_key != old_key and new_key in users:
+                conflict_name = users[new_key].get("username", new_display)
+                raise ValueError(f"A profile named '{conflict_name}' already exists.")
+
+            changed = (new_key != old_key) or (previous_display != new_display)
+            if new_key != old_key:
+                users.pop(old_key)
+                users[new_key] = existing
+            existing["username"] = new_display
+            if changed:
+                existing["updated_at"] = _utc_now_iso()
+                self._save_locked()
+            return {
+                "old_username": previous_display,
+                "username": new_display,
+                "changed": changed,
+            }
+
 
 settings_db = UserSettingsDB()
 
@@ -1710,6 +1741,54 @@ async def handle_control_message(websocket, data: dict) -> None:
             "type": "user_settings_saved",
             "username": saved["username"],
             "ok": True,
+        })
+        return
+
+    if msg_type == "user_rename":
+        old_username = data.get("old_username") or controller.current_user or ""
+        new_username = data.get("new_username", "")
+        if not old_username:
+            await _send_json(websocket, {
+                "type": "user_error",
+                "action": "rename",
+                "error": "No user profile selected to rename.",
+            })
+            return
+        try:
+            renamed = settings_db.rename_user(old_username, new_username)
+        except ValueError as exc:
+            await _send_json(websocket, {
+                "type": "user_error",
+                "action": "rename",
+                "old_username": old_username,
+                "error": str(exc),
+            })
+            await _send_json(websocket, {
+                "type": "users_list",
+                "users": settings_db.list_usernames(),
+            })
+            return
+
+        if controller.current_user:
+            try:
+                cur_key, _ = normalize_username(controller.current_user)
+                old_key, _ = normalize_username(renamed["old_username"])
+                if cur_key == old_key:
+                    controller.current_user = renamed["username"]
+            except ValueError:
+                pass
+
+        if renamed["changed"]:
+            print(f"\n[USER] Renamed profile '{renamed['old_username']}' -> '{renamed['username']}'")
+        await _send_json(websocket, {
+            "type": "user_renamed",
+            "old_username": renamed["old_username"],
+            "username": renamed["username"],
+            "changed": renamed["changed"],
+        })
+        await _send_json(websocket, {
+            "type": "users_list",
+            "users": settings_db.list_usernames(),
         })
         return
 

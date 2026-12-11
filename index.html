@@ -110,6 +110,9 @@
   .username-dialog-head{
     display:flex; align-items:center; justify-content:space-between; gap:8px;
   }
+  .username-dialog-head-right{
+    display:flex; align-items:center; gap:6px; flex:0 0 auto;
+  }
   .username-dialog-title{
     font-family:var(--mono); font-size:10.5px; font-weight:700;
     letter-spacing:.12em; color:var(--amber); text-transform:uppercase;
@@ -125,6 +128,45 @@
   #username-badge.new-user{
     color:var(--amber); border-color:var(--amber-dim); background:rgba(255,106,0,.1);
   }
+  #start-rename-btn{
+    background:var(--bg-2); border:1px solid var(--amber-dim); color:var(--amber);
+    font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:.06em;
+    padding:2px 7px; border-radius:3px; cursor:pointer; line-height:1.2;
+  }
+  #start-rename-btn:active{ background:rgba(255,106,0,.15); border-color:var(--amber); }
+  #start-rename-btn:disabled{ opacity:.45; cursor:not-allowed; }
+  #username-select-view,
+  #username-rename-view{
+    display:flex; flex-direction:column; gap:8px;
+  }
+  #start-rename-target{
+    font-family:var(--mono); font-size:11px; color:var(--text-0);
+  }
+  #start-rename-hint{
+    font-family:var(--mono); font-size:10px; color:var(--text-1); line-height:1.35;
+  }
+  #start-rename-hint.error{ color:var(--red-glow); }
+  #start-rename-hint.ok{ color:var(--green-glow); }
+  #start-rename-save-btn,
+  #profile-rename-save-btn{
+    background:var(--amber); border:none; color:var(--bg-0); font-family:var(--mono);
+    font-size:11px; font-weight:700; letter-spacing:.04em; padding:0 13px; border-radius:5px; cursor:pointer;
+    flex:0 0 auto;
+  }
+  #start-rename-save-btn:active,
+  #profile-rename-save-btn:active{ filter:brightness(.9); }
+  #start-rename-cancel-btn,
+  #profile-rename-cancel-btn{
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-1); font-family:var(--mono);
+    font-size:11px; font-weight:700; letter-spacing:.04em; padding:0 11px; border-radius:5px; cursor:pointer;
+    flex:0 0 auto;
+  }
+  #start-rename-cancel-btn:active,
+  #profile-rename-cancel-btn:active{ border-color:var(--amber); color:var(--amber); }
+  #start-rename-save-btn:disabled,
+  #start-rename-cancel-btn:disabled,
+  #profile-rename-save-btn:disabled,
+  #profile-rename-cancel-btn:disabled{ opacity:.45; cursor:not-allowed; }
   #username-input{
     width:100%; background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
     font-family:var(--mono); font-size:14px; padding:9px 11px; border-radius:5px;
@@ -180,10 +222,11 @@
   .hidden{ display:none !important; }
 
   .profile-card{
-    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
     background:var(--bg-2); border-radius:5px; padding:9px 10px;
   }
-  .profile-card-meta{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .profile-card-meta{ display:flex; flex-direction:column; gap:2px; flex:1 1 140px; min-width:0; }
+  .profile-card-actions{ display:flex; align-items:center; gap:6px; flex:0 0 auto; }
   #profile-active-name{
     font-family:var(--mono); font-size:13px; font-weight:700; color:var(--text-0);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -193,12 +236,24 @@
   }
   #profile-sync-status.ok{ color:var(--green-glow); }
   #profile-sync-status.warn{ color:var(--amber); }
+  #rename-user-btn{
+    background:var(--bg-1); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.04em;
+    padding:7px 11px; border-radius:5px; cursor:pointer; flex:0 0 auto;
+  }
+  #rename-user-btn:active{ border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.1); }
+  #rename-user-btn:disabled{ opacity:.45; cursor:not-allowed; }
   #switch-user-btn{
     background:var(--bg-1); border:1px solid var(--amber-dim); color:var(--amber);
     font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.04em;
     padding:7px 11px; border-radius:5px; cursor:pointer; flex:0 0 auto;
   }
   #switch-user-btn:active{ background:rgba(255,106,0,.15); border-color:var(--amber); }
+  #profile-rename-row{
+    margin-top:8px; align-items:stretch;
+  }
+  #profile-rename-msg.error{ color:var(--red-glow); }
+  #profile-rename-msg.ok{ color:var(--green-glow); }
 
   /* ---------- Status bar ---------- */
   #status-bar{
@@ -1275,11 +1330,25 @@
     <div id="username-dialog" class="hidden" role="dialog" aria-label="Driver Username">
       <div class="username-dialog-head">
         <span class="username-dialog-title">Driver Profile</span>
-        <span id="username-badge" class="hidden"></span>
+        <div class="username-dialog-head-right">
+          <span id="username-badge" class="hidden"></span>
+          <button type="button" id="start-rename-btn" class="hidden">RENAME</button>
+        </div>
       </div>
-      <input type="text" id="username-input" maxlength="32" placeholder="Enter your username" autocomplete="username" autocapitalize="words" spellcheck="false">
-      <div id="username-hint">Enter a username or pick a saved profile below.</div>
-      <div id="user-chips" class="hidden"></div>
+      <div id="username-select-view">
+        <input type="text" id="username-input" maxlength="32" placeholder="Enter your username" autocomplete="username" autocapitalize="words" spellcheck="false">
+        <div id="username-hint">Enter a username or pick a saved profile below.</div>
+        <div id="user-chips" class="hidden"></div>
+      </div>
+      <div id="username-rename-view" class="hidden">
+        <div id="start-rename-target"></div>
+        <div class="conn-row">
+          <input type="text" id="start-rename-input" maxlength="32" placeholder="New profile name" autocomplete="off" autocapitalize="words" spellcheck="false">
+          <button type="button" id="start-rename-save-btn">SAVE</button>
+          <button type="button" id="start-rename-cancel-btn">CANCEL</button>
+        </div>
+        <div id="start-rename-hint">Enter a new name for this profile.</div>
+      </div>
     </div>
 
     <div id="start-offline-box">
@@ -1530,8 +1599,17 @@
                   <span id="profile-active-name">Offline (no profile)</span>
                   <span id="profile-sync-status">Connect to PC server to load or save profiles</span>
                 </div>
-                <button type="button" id="switch-user-btn">SWITCH USER</button>
+                <div class="profile-card-actions">
+                  <button type="button" id="rename-user-btn" class="hidden">RENAME</button>
+                  <button type="button" id="switch-user-btn">SWITCH USER</button>
+                </div>
               </div>
+              <div id="profile-rename-row" class="conn-row hidden">
+                <input type="text" id="profile-rename-input" maxlength="32" placeholder="New profile name" autocomplete="off" autocapitalize="words" spellcheck="false">
+                <button type="button" id="profile-rename-save-btn">SAVE</button>
+                <button type="button" id="profile-rename-cancel-btn">CANCEL</button>
+              </div>
+              <div id="profile-rename-msg" class="hint-text hidden"></div>
             </div>
 
             <div class="drawer-row">
@@ -2015,6 +2093,9 @@
     isApplyingProfile: false,
     dirtyWhileOffline: false,
     pendingLogin: null,
+    pendingRename: null,
+    startRenameTarget: null,
+    startRenameNotice: null,
     extraUserSettings: {},
   };
 
@@ -2025,9 +2106,17 @@
   const startConnPill    = $("start-conn-pill");
   const startConnText    = $("start-conn-text");
   const usernameDialog   = $("username-dialog");
+  const usernameSelectView = $("username-select-view");
+  const usernameRenameView = $("username-rename-view");
   const usernameInput    = $("username-input");
   const usernameHint     = $("username-hint");
   const usernameBadge    = $("username-badge");
+  const startRenameBtn   = $("start-rename-btn");
+  const startRenameTargetEl = $("start-rename-target");
+  const startRenameInput = $("start-rename-input");
+  const startRenameSaveBtn = $("start-rename-save-btn");
+  const startRenameCancelBtn = $("start-rename-cancel-btn");
+  const startRenameHint  = $("start-rename-hint");
   const userChipsEl      = $("user-chips");
   const startOfflineBox  = $("start-offline-box");
   const startOfflineMsg  = $("start-offline-msg");
@@ -2037,7 +2126,13 @@
   const startOfflineBtn  = $("start-offline-btn");
   const profileActiveName = $("profile-active-name");
   const profileSyncStatus = $("profile-sync-status");
+  const renameUserBtn    = $("rename-user-btn");
   const switchUserBtn    = $("switch-user-btn");
+  const profileRenameRow = $("profile-rename-row");
+  const profileRenameInput = $("profile-rename-input");
+  const profileRenameSaveBtn = $("profile-rename-save-btn");
+  const profileRenameCancelBtn = $("profile-rename-cancel-btn");
+  const profileRenameMsg = $("profile-rename-msg");
   const wheelRim   = $("wheel-rim");
   const hornBtn    = $("horn-btn");
   const leftIndBtn  = $("left-indicator-btn");
@@ -2562,8 +2657,18 @@
 
   window.addEventListener("keydown", (e)=>{
     if(!e.key || e.repeat) return;
+    if(e.key === "Escape" && startOverlay && !startOverlay.classList.contains("hidden") && state.startRenameTarget){
+      closeStartRename();
+      e.stopPropagation();
+      e.preventDefault();
+      return;
+    }
     if(e.key === "Escape" && drawer && !drawer.classList.contains("hidden")){
-      closeDrawer();
+      if(profileRenameRow && !profileRenameRow.classList.contains("hidden")){
+        closeSettingsRename();
+      } else {
+        closeDrawer();
+      }
       e.stopPropagation();
       e.preventDefault();
       return;
@@ -4144,6 +4249,12 @@
       if(state.pendingLogin){
         clearPendingLogin("Connection lost while loading profile.");
       }
+      if(state.pendingRename){
+        clearPendingRename("Connection lost while renaming profile.");
+      }
+      if(state.startRenameTarget){
+        closeStartRename();
+      }
       setConnUI(false, false);
       haptics.silence();
       renderFfbStatus();
@@ -5407,10 +5518,22 @@
         ? "Connected — tap Switch User to sign in"
         : "Connect to PC server to load or save profiles";
       profileSyncStatus.className = "";
+      if(renameUserBtn) renameUserBtn.classList.add("hidden");
+      closeSettingsRename();
       if(switchUserBtn) switchUserBtn.textContent = state.wsConnected ? "SIGN IN" : "SWITCH USER";
       return;
     }
     profileActiveName.textContent = state.currentUsername;
+    if(renameUserBtn){
+      renameUserBtn.classList.remove("hidden");
+      renameUserBtn.disabled = !state.wsConnected || !!state.pendingRename;
+      renameUserBtn.title = state.wsConnected
+        ? "Rename active driver profile"
+        : "Connect to PC server to rename profile";
+    }
+    if(profileRenameSaveBtn && (!state.pendingRename || state.pendingRename.context !== "settings")){
+      profileRenameSaveBtn.disabled = !state.wsConnected;
+    }
     if(switchUserBtn) switchUserBtn.textContent = "SWITCH USER";
     if(!state.wsConnected){
       profileSyncStatus.textContent = state.dirtyWhileOffline
@@ -5481,6 +5604,35 @@
     return false;
   }
 
+  function sendUserRename(oldUsername, newUsername){
+    if(state.ws && state.ws.readyState === WebSocket.OPEN){
+      try{
+        state.ws.send(JSON.stringify({
+          type: "user_rename",
+          old_username: oldUsername,
+          new_username: newUsername
+        }));
+        return true;
+      } catch(e){}
+    }
+    return false;
+  }
+
+  function validateProfileUsername(raw){
+    const clean = (typeof raw === "string" ? raw : "").trim().replace(/\s+/g, " ");
+    if(!clean) return { ok: false, error: "Please enter a username." };
+    if(clean.length > 32) return { ok: false, error: "Username must be 32 characters or fewer." };
+    if(/[\x00-\x1f]/.test(clean)) return { ok: false, error: "Username contains invalid control characters." };
+    return { ok: true, clean };
+  }
+
+  function shakeUsernameDialog(){
+    if(!usernameDialog) return;
+    usernameDialog.classList.remove("shake");
+    void usernameDialog.offsetWidth;
+    usernameDialog.classList.add("shake");
+  }
+
   function clearPendingLogin(errorText){
     if(state.pendingLogin && state.pendingLogin.timer){
       clearTimeout(state.pendingLogin.timer);
@@ -5491,12 +5643,57 @@
       startBtn.textContent = "ENTER COCKPIT";
     }
     if(errorText && usernameHint){
+      state.startRenameNotice = null;
       usernameHint.textContent = errorText;
       usernameHint.className = "error";
-      if(usernameDialog){
-        usernameDialog.classList.remove("shake");
-        void usernameDialog.offsetWidth;
-        usernameDialog.classList.add("shake");
+      shakeUsernameDialog();
+    }
+  }
+
+  function setRenameControlsBusy(context, busy){
+    if(context === "start"){
+      if(startRenameInput) startRenameInput.disabled = !!busy;
+      if(startRenameSaveBtn){
+        startRenameSaveBtn.disabled = !!busy;
+        startRenameSaveBtn.textContent = busy ? "SAVING…" : "SAVE";
+      }
+      if(startRenameCancelBtn) startRenameCancelBtn.disabled = !!busy;
+    } else {
+      if(profileRenameInput) profileRenameInput.disabled = !!busy;
+      if(profileRenameSaveBtn){
+        profileRenameSaveBtn.disabled = !!busy || !state.wsConnected;
+        profileRenameSaveBtn.textContent = busy ? "SAVING…" : "SAVE";
+      }
+      if(profileRenameCancelBtn) profileRenameCancelBtn.disabled = !!busy;
+      if(renameUserBtn) renameUserBtn.disabled = !!busy || !state.wsConnected;
+    }
+  }
+
+  function clearPendingRename(errorText){
+    const pending = state.pendingRename;
+    if(pending && pending.timer){
+      clearTimeout(pending.timer);
+    }
+    state.pendingRename = null;
+    setRenameControlsBusy("start", false);
+    setRenameControlsBusy("settings", false);
+    if(errorText){
+      if((pending && pending.context === "start") || state.startRenameTarget){
+        if(startRenameHint){
+          startRenameHint.textContent = errorText;
+          startRenameHint.className = "error";
+        }
+        shakeUsernameDialog();
+        if(startRenameInput && usernameRenameView && !usernameRenameView.classList.contains("hidden")){
+          startRenameInput.focus();
+        }
+      } else if(profileRenameMsg){
+        profileRenameMsg.textContent = errorText;
+        profileRenameMsg.className = "hint-text error";
+        profileRenameMsg.classList.remove("hidden");
+        if(profileRenameInput && profileRenameRow && !profileRenameRow.classList.contains("hidden")){
+          profileRenameInput.focus();
+        }
       }
     }
   }
@@ -5505,6 +5702,185 @@
     const norm = (raw || "").trim().replace(/\s+/g, " ").toLowerCase();
     if(!norm) return null;
     return state.knownUsers.find(u => u.toLowerCase() === norm) || null;
+  }
+
+  function openSettingsRename(){
+    if(!state.currentUsername || !state.wsConnected) return;
+    if(profileRenameRow) profileRenameRow.classList.remove("hidden");
+    if(profileRenameInput){
+      profileRenameInput.value = state.currentUsername;
+      profileRenameInput.disabled = false;
+    }
+    if(profileRenameMsg){
+      profileRenameMsg.textContent = "";
+      profileRenameMsg.className = "hint-text hidden";
+    }
+    setRenameControlsBusy("settings", false);
+    if(profileRenameInput){
+      profileRenameInput.focus();
+      profileRenameInput.select();
+    }
+  }
+
+  function closeSettingsRename(){
+    if(state.pendingRename && state.pendingRename.context === "settings"){
+      clearPendingRename(null);
+    }
+    if(profileRenameRow) profileRenameRow.classList.add("hidden");
+    if(profileRenameMsg){
+      profileRenameMsg.textContent = "";
+      profileRenameMsg.className = "hint-text hidden";
+    }
+    setRenameControlsBusy("settings", false);
+  }
+
+  function submitSettingsRename(){
+    if(!state.currentUsername) return;
+    if(state.pendingRename) return;
+    const raw = profileRenameInput ? profileRenameInput.value : "";
+    const check = validateProfileUsername(raw);
+    if(!check.ok){
+      if(profileRenameMsg){
+        profileRenameMsg.textContent = check.error;
+        profileRenameMsg.className = "hint-text error";
+        profileRenameMsg.classList.remove("hidden");
+      }
+      if(profileRenameInput) profileRenameInput.focus();
+      return;
+    }
+    if(check.clean === state.currentUsername){
+      closeSettingsRename();
+      return;
+    }
+    if(!state.wsConnected){
+      if(profileRenameMsg){
+        profileRenameMsg.textContent = "Connect to PC server to rename profile.";
+        profileRenameMsg.className = "hint-text error";
+        profileRenameMsg.classList.remove("hidden");
+      }
+      return;
+    }
+    const conflict = findMatchingUser(check.clean);
+    if(conflict && conflict.toLowerCase() !== state.currentUsername.toLowerCase()){
+      if(profileRenameMsg){
+        profileRenameMsg.textContent = `A profile named '${conflict}' already exists.`;
+        profileRenameMsg.className = "hint-text error";
+        profileRenameMsg.classList.remove("hidden");
+      }
+      if(profileRenameInput) profileRenameInput.focus();
+      return;
+    }
+
+    flushSaveUserSettings();
+    const oldUsername = state.currentUsername;
+    if(profileRenameMsg){
+      profileRenameMsg.textContent = "";
+      profileRenameMsg.className = "hint-text hidden";
+    }
+    setRenameControlsBusy("settings", true);
+    const timer = setTimeout(()=>{
+      if(state.pendingRename && state.pendingRename.context === "settings"){
+        clearPendingRename("Server took too long to respond. Please try again.");
+      }
+    }, 4000);
+    state.pendingRename = { context: "settings", oldUsername, newUsername: check.clean, timer };
+    if(!sendUserRename(oldUsername, check.clean)){
+      clearPendingRename("Not connected to server.");
+    }
+  }
+
+  function openStartRename(targetName){
+    const target = findMatchingUser(targetName || (usernameInput ? usernameInput.value : ""));
+    if(!target || !state.wsConnected) return;
+    state.startRenameTarget = target;
+    state.startRenameNotice = null;
+    if(usernameSelectView) usernameSelectView.classList.add("hidden");
+    if(usernameRenameView) usernameRenameView.classList.remove("hidden");
+    if(startRenameBtn) startRenameBtn.classList.add("hidden");
+    if(startBtn) startBtn.classList.add("hidden");
+    if(usernameBadge){
+      usernameBadge.textContent = "RENAMING";
+      usernameBadge.className = "new-user";
+    }
+    if(startRenameTargetEl) startRenameTargetEl.textContent = `Renaming "${target}"`;
+    if(startRenameInput) startRenameInput.value = target;
+    if(startRenameHint){
+      startRenameHint.textContent = "Enter a new name for this profile.";
+      startRenameHint.className = "";
+    }
+    setRenameControlsBusy("start", false);
+    if(startRenameInput){
+      startRenameInput.focus();
+      startRenameInput.select();
+    }
+  }
+
+  function closeStartRename(){
+    if(state.pendingRename && state.pendingRename.context === "start"){
+      clearPendingRename(null);
+    }
+    state.startRenameTarget = null;
+    if(usernameRenameView) usernameRenameView.classList.add("hidden");
+    if(usernameSelectView) usernameSelectView.classList.remove("hidden");
+    setRenameControlsBusy("start", false);
+    updateStartOverlayUI();
+  }
+
+  function submitStartRename(){
+    if(!state.startRenameTarget || state.pendingRename) return;
+    const raw = startRenameInput ? startRenameInput.value : "";
+    const check = validateProfileUsername(raw);
+    if(!check.ok){
+      if(startRenameHint){
+        startRenameHint.textContent = check.error;
+        startRenameHint.className = "error";
+      }
+      shakeUsernameDialog();
+      if(startRenameInput) startRenameInput.focus();
+      return;
+    }
+    if(check.clean === state.startRenameTarget){
+      closeStartRename();
+      return;
+    }
+    if(!state.wsConnected){
+      if(startRenameHint){
+        startRenameHint.textContent = "Not connected to server.";
+        startRenameHint.className = "error";
+      }
+      return;
+    }
+    const conflict = findMatchingUser(check.clean);
+    if(conflict && conflict.toLowerCase() !== state.startRenameTarget.toLowerCase()){
+      if(startRenameHint){
+        startRenameHint.textContent = `A profile named '${conflict}' already exists.`;
+        startRenameHint.className = "error";
+      }
+      shakeUsernameDialog();
+      if(startRenameInput) startRenameInput.focus();
+      return;
+    }
+
+    if(state.currentUsername &&
+       state.currentUsername.trim().replace(/\s+/g, " ").toLowerCase() === state.startRenameTarget.toLowerCase()){
+      flushSaveUserSettings();
+    }
+
+    const oldUsername = state.startRenameTarget;
+    if(startRenameHint){
+      startRenameHint.textContent = "Renaming profile…";
+      startRenameHint.className = "";
+    }
+    setRenameControlsBusy("start", true);
+    const timer = setTimeout(()=>{
+      if(state.pendingRename && state.pendingRename.context === "start"){
+        clearPendingRename("Server took too long to respond. Please try again.");
+      }
+    }, 4000);
+    state.pendingRename = { context: "start", oldUsername, newUsername: check.clean, timer };
+    if(!sendUserRename(oldUsername, check.clean)){
+      clearPendingRename("Not connected to server.");
+    }
   }
 
   function updateUsernameHint(){
@@ -5516,29 +5892,41 @@
         chip.classList.toggle("selected", chip.dataset.user.toLowerCase() === norm);
       });
     }
+    if(state.startRenameTarget){
+      if(startRenameBtn) startRenameBtn.classList.add("hidden");
+      return;
+    }
     if(!raw){
       usernameHint.textContent = state.knownUsers.length
         ? "Enter your username or pick a saved profile below."
         : "Enter a username to create your first profile.";
       usernameHint.className = "";
       if(usernameBadge) usernameBadge.classList.add("hidden");
+      if(startRenameBtn) startRenameBtn.classList.add("hidden");
       return;
     }
     const match = findMatchingUser(raw);
     if(match){
-      usernameHint.textContent = `Welcome back, ${match} — your saved settings will load.`;
+      if(state.startRenameNotice && state.startRenameNotice.toLowerCase() === norm){
+        usernameHint.textContent = `Renamed profile to "${match}".`;
+      } else {
+        usernameHint.textContent = `Welcome back, ${match} — your saved settings will load.`;
+      }
       usernameHint.className = "ok";
       if(usernameBadge){
         usernameBadge.textContent = "EXISTING";
         usernameBadge.className = "existing";
       }
+      if(startRenameBtn) startRenameBtn.classList.remove("hidden");
     } else {
+      state.startRenameNotice = null;
       usernameHint.textContent = `New driver "${raw}" — a fresh profile will be created.`;
       usernameHint.className = "";
       if(usernameBadge){
         usernameBadge.textContent = "NEW PROFILE";
         usernameBadge.className = "new-user";
       }
+      if(startRenameBtn) startRenameBtn.classList.add("hidden");
     }
   }
 
@@ -5558,6 +5946,7 @@
       btn.dataset.user = name;
       btn.textContent = name;
       btn.addEventListener("click", ()=>{
+        state.startRenameNotice = null;
         if(usernameInput) usernameInput.value = name;
         updateUsernameHint();
       });
@@ -5573,7 +5962,10 @@
       startConnText.textContent = addrLabel ? `CONNECTED · ${addrLabel}` : "CONNECTED TO SERVER";
       if(usernameDialog) usernameDialog.classList.remove("hidden");
       if(startOfflineBox) startOfflineBox.classList.add("hidden");
-      if(startBtn) startBtn.classList.remove("hidden");
+      const inRename = !!state.startRenameTarget;
+      if(usernameSelectView) usernameSelectView.classList.toggle("hidden", inRename);
+      if(usernameRenameView) usernameRenameView.classList.toggle("hidden", !inRename);
+      if(startBtn) startBtn.classList.toggle("hidden", inRename);
       renderUserChips();
       updateUsernameHint();
     } else {
@@ -5661,9 +6053,50 @@
         profileSyncStatus.textContent = "Synced to settings.txt ✓";
         profileSyncStatus.className = "ok";
       }
+    } else if(m.type === "user_renamed"){
+      const wasPending = state.pendingRename;
+      clearPendingRename(null);
+      const oldName = typeof m.old_username === "string" ? m.old_username : (wasPending ? wasPending.oldUsername : "");
+      const newName = typeof m.username === "string" ? m.username : "";
+      if(newName){
+        const oldNorm = oldName.trim().replace(/\s+/g, " ").toLowerCase();
+        const nextUsers = state.knownUsers.filter(u => u.toLowerCase() !== oldNorm && u.toLowerCase() !== newName.toLowerCase());
+        nextUsers.push(newName);
+        nextUsers.sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+        state.knownUsers = nextUsers;
+
+        try{
+          const stored = localStorage.getItem(LAST_USERNAME_STORAGE_KEY);
+          if(!stored || stored.trim().replace(/\s+/g, " ").toLowerCase() === oldNorm){
+            localStorage.setItem(LAST_USERNAME_STORAGE_KEY, newName);
+          }
+        }catch(e){}
+
+        if(state.currentUsername && state.currentUsername.trim().replace(/\s+/g, " ").toLowerCase() === oldNorm){
+          state.currentUsername = newName;
+        }
+        if(usernameInput && (!usernameInput.value.trim() || usernameInput.value.trim().replace(/\s+/g, " ").toLowerCase() === oldNorm || (wasPending && wasPending.context === "start"))){
+          usernameInput.value = newName;
+        }
+      }
+      if(wasPending && wasPending.context === "start"){
+        state.startRenameNotice = newName || null;
+        closeStartRename();
+      } else {
+        closeSettingsRename();
+        renderUserChips();
+        updateUsernameHint();
+      }
+      updateUserUI();
+      if((!wasPending || wasPending.context === "settings") && profileSyncStatus && state.wsConnected && !saveDebounceTimer && newName){
+        profileSyncStatus.textContent = `Renamed to ${newName} · Synced to settings.txt ✓`;
+        profileSyncStatus.className = "ok";
+      }
     } else if(m.type === "user_error"){
       if(m.action === "login"){
         clearPendingLogin(m.error || "Could not load user profile.");
+      } else if(m.action === "rename"){
+        clearPendingRename(m.error || "Could not rename profile.");
       } else if(m.action === "save" && profileSyncStatus){
         profileSyncStatus.textContent = m.error || "Failed to save profile";
         profileSyncStatus.className = "warn";
@@ -5769,6 +6202,7 @@
   }
   function closeDrawer(){
     if(state.gyroMode) gyroCenter(true);
+    closeSettingsRename();
     flushSaveUserSettings();
     drawer.classList.add("hidden");
     backdrop.classList.add("hidden");
@@ -5779,12 +6213,44 @@
   if(closeTopBtn) closeTopBtn.addEventListener("click", closeDrawer);
   backdrop.addEventListener("click", closeDrawer);
 
+  if(renameUserBtn){
+    renameUserBtn.addEventListener("click", ()=>{
+      if(profileRenameRow && !profileRenameRow.classList.contains("hidden")){
+        closeSettingsRename();
+      } else {
+        openSettingsRename();
+      }
+    });
+  }
+  if(profileRenameSaveBtn) profileRenameSaveBtn.addEventListener("click", submitSettingsRename);
+  if(profileRenameCancelBtn) profileRenameCancelBtn.addEventListener("click", closeSettingsRename);
+  if(profileRenameInput){
+    profileRenameInput.addEventListener("input", ()=>{
+      if(profileRenameMsg){
+        profileRenameMsg.textContent = "";
+        profileRenameMsg.className = "hint-text hidden";
+      }
+    });
+    profileRenameInput.addEventListener("keydown", (e)=>{
+      if(e.key === "Enter"){
+        e.preventDefault();
+        submitSettingsRename();
+      } else if(e.key === "Escape"){
+        e.preventDefault();
+        e.stopPropagation();
+        closeSettingsRename();
+      }
+    });
+  }
+
   if(switchUserBtn){
     switchUserBtn.addEventListener("click", ()=>{
       flushSaveUserSettings();
       releaseAllTransientInputs();
       closeDrawer();
       clearPendingLogin(null);
+      closeStartRename();
+      state.startRenameNotice = null;
       if(usernameInput && state.currentUsername){
         usernameInput.value = state.currentUsername;
       }
@@ -5947,17 +6413,14 @@
   }
 
   function submitUsernameLogin(){
-    const raw = (usernameInput ? usernameInput.value : "").trim().replace(/\s+/g, " ");
-    if(!raw){
-      clearPendingLogin("Please enter a username.");
+    const check = validateProfileUsername(usernameInput ? usernameInput.value : "");
+    if(!check.ok){
+      clearPendingLogin(check.error);
       if(usernameInput) usernameInput.focus();
       return;
     }
-    if(raw.length > 32){
-      clearPendingLogin("Username must be 32 characters or fewer.");
-      if(usernameInput) usernameInput.focus();
-      return;
-    }
+    const raw = check.clean;
+    state.startRenameNotice = null;
     if(!state.wsConnected){
       updateStartOverlayUI();
       return;
@@ -5981,11 +6444,42 @@
   }
 
   if(usernameInput){
-    usernameInput.addEventListener("input", updateUsernameHint);
+    usernameInput.addEventListener("input", ()=>{
+      state.startRenameNotice = null;
+      updateUsernameHint();
+    });
     usernameInput.addEventListener("keydown", (e)=>{
       if(e.key === "Enter"){
         e.preventDefault();
         submitUsernameLogin();
+      }
+    });
+  }
+
+  if(startRenameBtn){
+    startRenameBtn.addEventListener("click", ()=> openStartRename());
+  }
+  if(startRenameSaveBtn){
+    startRenameSaveBtn.addEventListener("click", submitStartRename);
+  }
+  if(startRenameCancelBtn){
+    startRenameCancelBtn.addEventListener("click", closeStartRename);
+  }
+  if(startRenameInput){
+    startRenameInput.addEventListener("input", ()=>{
+      if(startRenameHint){
+        startRenameHint.textContent = "Enter a new name for this profile.";
+        startRenameHint.className = "";
+      }
+    });
+    startRenameInput.addEventListener("keydown", (e)=>{
+      if(e.key === "Enter"){
+        e.preventDefault();
+        submitStartRename();
+      } else if(e.key === "Escape"){
+        e.preventDefault();
+        e.stopPropagation();
+        closeStartRename();
       }
     });
   }
