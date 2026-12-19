@@ -20,6 +20,7 @@ KyberLink turns your phone into a Sim-Racing Rig with Force Feedback.
 
 <br />
 <a href="#get-started"><img alt="Get started" src="https://img.shields.io/badge/Get%20started-4493F8?style=for-the-badge" height="40" /></a>
+<a href="https://www.youtube.com/watch?v=TfuaY1hvEZE" target="_blank"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" height="40" /></a>
 
 <br /><br />
 <img src="assets/serverclient.png" alt="KyberLink mobile app connected to the running Python server" width="1000" />
@@ -93,6 +94,12 @@ flowchart TD
 
 
 ## Get started
+
+<a href="https://www.youtube.com/watch?v=TfuaY1hvEZE" target="_blank">
+  <img src="https://img.youtube.com/vi/TfuaY1hvEZE/maxresdefault.jpg" alt="Watch the KyberLink trailer on YouTube" width="1000">
+</a>
+
+<p align="center"><sub>Click to watch the KyberLink trailer on YouTube</sub></p>
 
 ### Requirements
 

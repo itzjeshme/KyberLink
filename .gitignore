@@ -16,6 +16,7 @@ Thumbs.db
 # Test Files
 test.html
 test.txt
+temp.md
 
 # Local TLS certificates
 cert.pem
