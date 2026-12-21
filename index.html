@@ -1045,6 +1045,76 @@
   #ffb-status.ffb-warn{ color:var(--amber); }
   #ffb-status.ffb-bad{ color:var(--red-glow); }
 
+  /* ---------- Steering wheel calibration ---------- */
+  .cal-panel{
+    display:flex; flex-direction:column; gap:10px;
+    background:var(--bg-2); border:1px solid var(--line); border-radius:5px;
+    padding:10px 12px;
+  }
+  .cal-visual-row{
+    display:flex; align-items:center; gap:12px;
+  }
+  #cal-wheel-icon{
+    width:38px; height:38px; flex:0 0 auto;
+    color:var(--text-0);
+    transition:color .15s;
+    transform-origin:50% 50%;
+    will-change:transform;
+  }
+  .cal-panel.cal-running #cal-wheel-icon{ color:var(--amber); }
+  .cal-gauge-wrap{
+    flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:5px;
+  }
+  .cal-gauge-track{
+    position:relative; height:10px; border-radius:999px;
+    background:var(--bg-0); border:1px solid var(--line); overflow:hidden;
+  }
+  .cal-gauge-zero{
+    position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px;
+    background:var(--text-1); opacity:.65; z-index:2;
+  }
+  #cal-gauge-fill{
+    position:absolute; top:0; bottom:0; left:50%; width:0%;
+    background:var(--amber);
+  }
+  .cal-limit-mark{
+    position:absolute; top:-1px; bottom:-1px; width:3px; margin-left:-1.5px;
+    background:var(--green-glow); box-shadow:0 0 6px var(--green-glow); z-index:3;
+  }
+  .cal-readouts{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-family:var(--mono); font-size:10.5px; color:var(--text-1);
+  }
+  #cal-angle-readout{ color:var(--amber); font-weight:700; }
+  #cal-ffb-readout{ color:var(--text-1); }
+  #cal-ffb-readout.cal-spike{ color:var(--green-glow); font-weight:700; }
+  .cal-actions{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  #cal-start-btn{
+    background:var(--amber); border:none; color:var(--bg-0);
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.06em;
+    padding:7px 14px; border-radius:5px; cursor:pointer;
+  }
+  #cal-start-btn:active{ filter:brightness(.9); }
+  #cal-start-btn:disabled{ opacity:.45; cursor:not-allowed; }
+  #cal-cancel-btn{
+    background:var(--bg-1); border:1px solid var(--line); color:var(--text-1);
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.06em;
+    padding:7px 12px; border-radius:5px; cursor:pointer;
+  }
+  #cal-cancel-btn:active{ border-color:var(--amber); color:var(--amber); }
+  #cal-phase-badge{
+    font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:.06em;
+    padding:2px 7px; border-radius:3px; border:1px solid var(--amber-dim);
+    color:var(--amber); background:rgba(255,106,0,.1);
+  }
+  #cal-status{ margin-top:0; }
+  #cal-status.cal-ok{ color:var(--green-glow); }
+  #cal-status.cal-warn{ color:var(--amber); }
+  #cal-status.cal-bad{ color:var(--red-glow); }
+  .preset-btn:disabled, #angle-slider:disabled{ opacity:.45; cursor:not-allowed; }
+
   /* ---------- FFB Effects List ---------- */
   .ffb-effects-header{
     display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;
@@ -1761,6 +1831,41 @@
               <input type="range" id="angle-slider" min="90" max="1800" step="10" value="900">
               <div id="angle-readout">900°</div>
             </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Steering wheel calibration</span>
+              <div class="cal-panel" id="cal-panel">
+                <div class="cal-visual-row">
+                  <svg id="cal-wheel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <circle cx="12" cy="12" r="2"></circle>
+                    <line x1="12" y1="3" x2="12" y2="5.5" stroke="#ff6a00" stroke-width="2.5"></line>
+                    <line x1="3.5" y1="11" x2="10" y2="11.5"></line>
+                    <line x1="20.5" y1="11" x2="14" y2="11.5"></line>
+                    <line x1="12" y1="14" x2="12" y2="21"></line>
+                  </svg>
+                  <div class="cal-gauge-wrap">
+                    <div class="cal-gauge-track">
+                      <div class="cal-gauge-zero"></div>
+                      <div id="cal-gauge-fill"></div>
+                      <div id="cal-neg-mark" class="cal-limit-mark hidden"></div>
+                      <div id="cal-pos-mark" class="cal-limit-mark hidden"></div>
+                    </div>
+                    <div class="cal-readouts">
+                      <span id="cal-angle-readout">0° / ±450°</span>
+                      <span id="cal-ffb-readout">FFB 0%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="cal-actions">
+                  <button type="button" id="cal-start-btn">CALIBRATE</button>
+                  <button type="button" id="cal-cancel-btn" class="hidden">CANCEL</button>
+                  <span id="cal-phase-badge" class="hidden">READY</span>
+                </div>
+                <div id="cal-status" class="hint-text hidden"></div>
+              </div>
+              <div class="hint-text">Temporarily enables FFB using only Constant, Ramp, and Spring effects (disables Damper, Friction, Inertia, Periodic waves, and Road Texture) and sweeps the wheel in both positive and negative directions within your current steering range (0° → +max → 0° → -max → 0°). Keep the car parked on level ground while calibrating so driving forces do not trigger a false spike.</div>
+            </div>
           </section>
 
           <section id="settings-panel-pedals" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-pedals" data-settings-panel="pedals">
@@ -2192,6 +2297,17 @@
   const gyroSettingsCenterBtn = $("gyro-settings-center-btn");
   const gyroStatus     = $("gyro-status");
   const gyroLive       = $("gyro-live");
+  const calPanel       = $("cal-panel");
+  const calWheelIcon   = $("cal-wheel-icon");
+  const calGaugeFill   = $("cal-gauge-fill");
+  const calPosMark     = $("cal-pos-mark");
+  const calNegMark     = $("cal-neg-mark");
+  const calAngleReadout = $("cal-angle-readout");
+  const calFfbReadout  = $("cal-ffb-readout");
+  const calStartBtn    = $("cal-start-btn");
+  const calCancelBtn   = $("cal-cancel-btn");
+  const calPhaseBadge  = $("cal-phase-badge");
+  const calStatusEl    = $("cal-status");
 
   /* ---------------- helpers ---------------- */
   function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
@@ -2300,6 +2416,7 @@
       pressHorn(e);
       return;
     }
+    if(cal.active) stopCalibration("Calibration cancelled (wheel moved).", "warn");
     if(state.gyroMode) return;
     state.dragging = true;
     state.pointerId = e.pointerId;
@@ -4255,6 +4372,9 @@
       if(state.startRenameTarget){
         closeStartRename();
       }
+      if(cal.active){
+        stopCalibration("Disconnected from PC server.", "bad");
+      }
       setConnUI(false, false);
       haptics.silence();
       renderFfbStatus();
@@ -4599,7 +4719,7 @@
 
   function ffbFrame(now){
     phys.raf = requestAnimationFrame(ffbFrame);
-    if(state.gyroMode){ paintFfbLive(now); return; }
+    if(cal.active || state.gyroMode){ paintFfbLive(now); return; }
     let dt = (now - phys.last) / 1000;
     phys.last = now;
     if(!(dt > 0)) return;
@@ -4671,16 +4791,20 @@
     }
   }
 
-  function sendConfig(){
+  function sendConfig(overrides){
     if(state.ws && state.ws.readyState === WebSocket.OPEN){
+      const cfg = {
+        type: "config",
+        ffb: state.ffbMode,
+        forza: state.forzaMode,
+        ffb_effects: state.ffbEffects,
+        ffb_effect_intensities: state.ffbEffectIntensities
+      };
+      if(overrides && typeof overrides === "object"){
+        Object.assign(cfg, overrides);
+      }
       try{
-        state.ws.send(JSON.stringify({
-          type: "config",
-          ffb: state.ffbMode,
-          forza: state.forzaMode,
-          ffb_effects: state.ffbEffects,
-          ffb_effect_intensities: state.ffbEffectIntensities
-        }));
+        state.ws.send(JSON.stringify(cfg));
       }catch(e){}
     }
   }
@@ -4700,6 +4824,9 @@
   }
 
   function setFfbMode(on, fromTap){
+    if(cal.active && !state.isApplyingProfile){
+      stopCalibration("Calibration cancelled (steering mode changed).", "warn");
+    }
     state.ffbMode = !!on;
     ffbModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.ffb === "1") === state.ffbMode));
     ffbOptions.classList.toggle("hidden", !state.ffbMode);
@@ -4761,6 +4888,503 @@
     }
   }
   forzaModeBtns.forEach(b => b.addEventListener("click", ()=> setForzaMode(b.dataset.forza === "1", true)));
+
+  /* ====================================================
+     STEERING WHEEL CALIBRATION — sweep ±max with FFB spike detection
+     ==================================================== */
+  const CAL_STATUS_TIMEOUT_MS = 1500;
+  const CAL_BASELINE_MS       = 350;
+  const CAL_RECENTER_PAUSE_MS = 220;
+  const CAL_RETURN_MS         = 350;
+  const CAL_SPIKE_CONFIRM_MS  = 45;
+  const CAL_MIN_HALF_DEG      = 45;
+  // Keep only Constant (1), Ramp (2), and Spring (8) active during calibration;
+  // exclude Periodic waves (3-7), Damper (9), Inertia (10), Friction (11), and Road Texture.
+  const CAL_EXCLUDED_EFFECTS    = new Set(["3", "4", "5", "6", "7", "9", "10", "11", "texture"]);
+  const CAL_EXCLUDED_COND_KINDS = new Set([2, 3, 4]); // 2 = Damper, 3 = Friction, 4 = Inertia
+
+  function createCalibrationFfbEffects(){
+    const fx = createDefaultFfbEffects();
+    CAL_EXCLUDED_EFFECTS.forEach(id => { fx[id] = false; });
+    return fx;
+  }
+
+  function createCalibrationFfbEffectIntensities(){
+    const intensities = createDefaultFfbEffectIntensities();
+    CAL_EXCLUDED_EFFECTS.forEach(id => { intensities[id] = 0.0; });
+    return intensities;
+  }
+
+  const cal = {
+    active: false,
+    phase: "idle",
+    raf: 0,
+    phaseStart: 0,
+    lastFrame: 0,
+    lastSend: 0,
+    origMaxAngle: 900,
+    origHalfRange: 450,
+    origFfbMode: false,
+    sweepRateDegPerS: 220,
+    returnStartRot: 0,
+    returnDurMs: 350,
+    posAngle: null,
+    negAngle: null,
+    everSawFresh: false,
+    baseForceSum: 0,
+    baseCondSum: 0,
+    baseVibSum: 0,
+    baseCombSum: 0,
+    baseSamples: 0,
+    baseForce: 0,
+    baseCond: 0,
+    baseVib: 0,
+    baseComb: 0,
+    history: [],
+    candidate: null,
+    lastCombined: 0,
+    lastSpiking: false,
+  };
+
+  function setCalStatus(text, cls){
+    if(!calStatusEl) return;
+    if(!text){
+      calStatusEl.textContent = "";
+      calStatusEl.className = "hint-text hidden";
+      return;
+    }
+    calStatusEl.textContent = text;
+    calStatusEl.className = "hint-text" + (cls ? " cal-" + cls : "");
+  }
+
+  function setCalControlsBusy(busy){
+    if(calPanel) calPanel.classList.toggle("cal-running", !!busy);
+    if(calStartBtn) calStartBtn.disabled = !!busy;
+    if(calCancelBtn) calCancelBtn.classList.toggle("hidden", !busy);
+    if(calPhaseBadge) calPhaseBadge.classList.toggle("hidden", !busy);
+    if(typeof slider !== "undefined" && slider) slider.disabled = !!busy;
+    if(typeof presetRow !== "undefined" && presetRow){
+      presetRow.querySelectorAll(".preset-btn").forEach(b => { b.disabled = !!busy; });
+    }
+  }
+
+  function updateCalVisual(ffbLevel, spiking, phaseLabel){
+    const half = cal.active ? cal.origHalfRange : state.halfRange;
+    const rot = state.rotation || 0;
+    const n = half > 0 ? clamp(rot / half, -1, 1) : 0;
+    if(calWheelIcon){
+      calWheelIcon.style.transform = `rotate(${rot.toFixed(1)}deg)`;
+    }
+    if(calGaugeFill){
+      if(n >= 0){
+        calGaugeFill.style.left = "50%";
+        calGaugeFill.style.width = (n * 50) + "%";
+      } else {
+        calGaugeFill.style.left = (50 + n * 50) + "%";
+        calGaugeFill.style.width = (-n * 50) + "%";
+      }
+    }
+    if(calPosMark){
+      if(cal.posAngle !== null && cal.origHalfRange > 0){
+        calPosMark.style.left = (50 + clamp(cal.posAngle / cal.origHalfRange, 0, 1) * 50) + "%";
+        calPosMark.classList.remove("hidden");
+      } else {
+        calPosMark.classList.add("hidden");
+      }
+    }
+    if(calNegMark){
+      if(cal.negAngle !== null && cal.origHalfRange > 0){
+        calNegMark.style.left = (50 - clamp(cal.negAngle / cal.origHalfRange, 0, 1) * 50) + "%";
+        calNegMark.classList.remove("hidden");
+      } else {
+        calNegMark.classList.add("hidden");
+      }
+    }
+    if(calAngleReadout){
+      const curDeg = Math.round(rot) || 0;
+      calAngleReadout.textContent = `${curDeg > 0 ? "+" : ""}${curDeg}° / ±${Math.round(half)}°`;
+    }
+    if(calFfbReadout){
+      const pct = Math.round(clamp(ffbLevel || 0, 0, 1) * 100);
+      calFfbReadout.textContent = spiking ? `FFB ${pct}% SPIKE` : `FFB ${pct}%`;
+      calFfbReadout.classList.toggle("cal-spike", !!spiking);
+    }
+    if(calPhaseBadge && phaseLabel){
+      calPhaseBadge.textContent = phaseLabel;
+    }
+  }
+
+  function resetCalBaseline(){
+    cal.baseForceSum = 0;
+    cal.baseCondSum = 0;
+    cal.baseVibSum = 0;
+    cal.baseCombSum = 0;
+    cal.baseSamples = 0;
+    cal.baseForce = 0;
+    cal.baseCond = 0;
+    cal.baseVib = 0;
+    cal.baseComb = 0;
+    cal.history = [];
+    cal.candidate = null;
+  }
+
+  function accumulateCalBaseline(s){
+    if(!s.fresh) return;
+    cal.baseForceSum += s.force;
+    cal.baseCondSum += s.cond;
+    cal.baseVibSum += s.vib;
+    cal.baseCombSum += s.combined;
+    cal.baseSamples += 1;
+    cal.baseForce = cal.baseForceSum / cal.baseSamples;
+    cal.baseCond = cal.baseCondSum / cal.baseSamples;
+    cal.baseVib = cal.baseVibSum / cal.baseSamples;
+    cal.baseComb = cal.baseCombSum / cal.baseSamples;
+  }
+
+  function computeCalSample(now, velNorm){
+    if(now - ffbIn.stamp > FFB_STALE_MS){
+      return { force: 0, cond: 0, vib: 0, combined: 0, fresh: false };
+    }
+    const x = cal.origHalfRange > 0 ? state.rotation / cal.origHalfRange : 0;
+    let cf = 0;
+    for(let i = 0; i < ffbIn.conds.length; i++){
+      if(CAL_EXCLUDED_COND_KINDS.has(ffbIn.conds[i][0])) continue; // ignore Damper, Friction, and Inertia
+      cf += conditionForce(ffbIn.conds[i], x, velNorm, 0);
+    }
+    const force = Math.abs(ffbIn.force);
+    const cond = Math.abs(cf);
+    const net = Math.abs(ffbIn.force + cf);
+    const vib = Math.abs(ffbIn.vib);
+    const combined = Math.max(force, cond, net) + vib * 0.45;
+    return { force, cond, vib, combined, fresh: true };
+  }
+
+  function getCalRecentBaseline(now){
+    let fSum = 0, cSum = 0, vSum = 0, n = 0;
+    for(let i = 0; i < cal.history.length; i++){
+      const pt = cal.history[i];
+      if(pt.t <= now - 90 && pt.t >= now - 280){
+        fSum += pt.force;
+        cSum += pt.combined;
+        vSum += pt.vib;
+        n++;
+      }
+    }
+    if(!n){
+      return { force: cal.baseForce, combined: cal.baseComb, vib: cal.baseVib };
+    }
+    return { force: fSum / n, combined: cSum / n, vib: vSum / n };
+  }
+
+  function checkCalSpike(s, now, absAngle){
+    while(cal.history.length && cal.history[0].t < now - 350){
+      cal.history.shift();
+    }
+    const minAngle = Math.max(CAL_MIN_HALF_DEG, cal.origHalfRange * 0.08);
+    if(absAngle < minAngle){
+      accumulateCalBaseline(s);
+      if(s.fresh) cal.history.push({ t: now, force: s.force, combined: s.combined, vib: s.vib });
+      cal.candidate = null;
+      return { confirmed: null, spiking: false };
+    }
+    if(!s.fresh){
+      cal.candidate = null;
+      return { confirmed: null, spiking: false };
+    }
+    const recent = getCalRecentBaseline(now);
+    const forceElevated = s.force >= Math.max(0.45, cal.baseForce + 0.30);
+    const forceJump     = (s.force - recent.force) >= 0.20;
+    const forceWall     = s.force >= 0.85 && (s.force - cal.baseForce) >= 0.35;
+    const combElevated  = s.combined >= Math.max(0.55, cal.baseComb + 0.35);
+    const combJump      = (s.combined - recent.combined) >= 0.22;
+
+    const elevated = forceElevated || forceWall || combElevated;
+    const jumped = (forceElevated && forceJump) || forceWall || (combElevated && combJump);
+
+    if(cal.candidate){
+      if(elevated){
+        if(now - cal.candidate.at >= CAL_SPIKE_CONFIRM_MS){
+          const hitAngle = cal.candidate.angle;
+          cal.candidate = null;
+          return { confirmed: hitAngle, spiking: true };
+        }
+        return { confirmed: null, spiking: true };
+      }
+      cal.candidate = null;
+    } else if(jumped){
+      cal.candidate = { angle: absAngle, at: now };
+      return { confirmed: null, spiking: true };
+    }
+    cal.history.push({ t: now, force: s.force, combined: s.combined, vib: s.vib });
+    return { confirmed: null, spiking: false };
+  }
+
+  function enterCalPhase(phase, now){
+    cal.phase = phase;
+    cal.phaseStart = now;
+    if(phase === "baseline" || phase === "recenter_pause"){
+      resetCalBaseline();
+    } else if(phase === "sweep_pos" || phase === "sweep_neg"){
+      cal.history = [];
+      cal.candidate = null;
+    } else if(phase === "return_mid" || phase === "return_end"){
+      cal.returnStartRot = state.rotation;
+      const dist = Math.abs(cal.returnStartRot);
+      cal.returnDurMs = clamp((dist / (cal.sweepRateDegPerS * 1.8)) * 1000, 180, 900);
+      if(phase === "return_end"){
+        cal.returnDurMs = Math.max(CAL_RETURN_MS, cal.returnDurMs);
+      }
+    }
+  }
+
+  function stopCalibration(statusText, statusCls, silent){
+    if(cal.raf){ cancelAnimationFrame(cal.raf); cal.raf = 0; }
+    const wasActive = cal.active;
+    cal.active = false;
+    cal.phase = "idle";
+    cal.candidate = null;
+    cal.lastCombined = 0;
+    cal.lastSpiking = false;
+    setCalControlsBusy(false);
+
+    if(wasActive){
+      phys.w = 0; phys.a = 0; phys.grip = false; phys.smoothForce = 0; phys.target = 0;
+      if(state.wsConnected){
+        sendConfig(); // restore user's real ffbMode and effect filters without modifying settings.txt
+      }
+      if(!state.gyroMode){
+        state.rotation = 0;
+        updateWheelVisual();
+        sendState();
+      } else {
+        state.rotation = 0;
+        updateWheelVisual();
+        sendState();
+        applyGyroRotation();
+      }
+    }
+    updateCalVisual(0, false, "");
+    if(!silent && statusText !== undefined){
+      setCalStatus(statusText, statusCls);
+    }
+  }
+
+  function finalizeCalibration(){
+    const pos = cal.posAngle;
+    const neg = cal.negAngle;
+    const origMax = cal.origMaxAngle;
+    const origHalf = cal.origHalfRange;
+    const sawData = cal.everSawFresh || state.ffbSeen;
+
+    let msg, cls;
+    if(pos !== null && neg !== null){
+      const nextMax = clamp(Math.round((pos + neg) / 10) * 10, 90, 1800);
+      applyMaxAngleUI(nextMax);
+      scheduleSaveUserSettings(true);
+      msg = `Calibrated: ${nextMax}° (+${Math.round(pos)}° / -${Math.round(neg)}°). Max steering angle updated.`;
+      cls = "ok";
+    } else if(pos !== null || neg !== null){
+      const single = pos !== null ? pos : neg;
+      const side = pos !== null ? `+${Math.round(pos)}°` : `-${Math.round(neg)}°`;
+      const nextMax = clamp(Math.round((single * 2) / 10) * 10, 90, 1800);
+      applyMaxAngleUI(nextMax);
+      scheduleSaveUserSettings(true);
+      msg = `FFB spike detected on one side (${side}). Estimated max steering angle: ${nextMax}°.`;
+      cls = "warn";
+    } else if(!sawData){
+      msg = `No FFB effects received from the game. Max angle kept at ${origMax}°. Start a game with FFB enabled in vJoy and try again.`;
+      cls = "warn";
+    } else {
+      msg = `No FFB lock spike detected within ±${Math.round(origHalf)}°. Max angle kept at ${origMax}°.`;
+      cls = "ok";
+    }
+    stopCalibration(msg, cls, false);
+    vibrate(25);
+  }
+
+  function calStep(now){
+    if(!cal.active) return;
+    cal.raf = requestAnimationFrame(calStep);
+    const dt = clamp((now - cal.lastFrame) / 1000, 0, 0.05);
+    cal.lastFrame = now;
+    const elapsed = now - cal.phaseStart;
+
+    let velNorm = 0;
+    let phaseLabel = "CALIBRATING";
+    if(cal.phase === "connecting_ffb"){
+      phaseLabel = "ENABLING FFB";
+      if(state.ffbAvailable === false){
+        stopCalibration("FFB unavailable: " + (state.ffbReason || "PC could not start force feedback."), "bad");
+        return;
+      }
+      if(state.ffbAvailable === true){
+        enterCalPhase("baseline", now);
+      } else if(elapsed > CAL_STATUS_TIMEOUT_MS){
+        stopCalibration("Timed out waiting for PC FFB status.", "bad");
+        return;
+      }
+    } else if(cal.phase === "baseline"){
+      phaseLabel = "ZEROING";
+      state.rotation = 0;
+      const s = computeCalSample(now, 0);
+      if(s.fresh){ cal.everSawFresh = true; accumulateCalBaseline(s); }
+      cal.lastCombined = s.combined;
+      cal.lastSpiking = false;
+      if(elapsed >= CAL_BASELINE_MS){
+        enterCalPhase("sweep_pos", now);
+      }
+    } else if(cal.phase === "sweep_pos"){
+      phaseLabel = "SWEEPING +";
+      velNorm = cal.sweepRateDegPerS / cal.origHalfRange;
+      state.rotation = Math.min(cal.origHalfRange, state.rotation + cal.sweepRateDegPerS * dt);
+      const s = computeCalSample(now, velNorm);
+      if(s.fresh) cal.everSawFresh = true;
+      const res = checkCalSpike(s, now, Math.abs(state.rotation));
+      cal.lastCombined = s.combined;
+      cal.lastSpiking = res.spiking;
+      if(res.confirmed !== null){
+        cal.posAngle = res.confirmed;
+        setCalStatus(`Positive spike at +${Math.round(res.confirmed)}°. Returning to center…`, "");
+        enterCalPhase("return_mid", now);
+      } else if(state.rotation >= cal.origHalfRange){
+        if(cal.candidate && res.spiking){
+          cal.posAngle = cal.candidate.angle;
+          cal.candidate = null;
+          setCalStatus(`Positive spike at +${Math.round(cal.posAngle)}°. Returning to center…`, "");
+        } else {
+          setCalStatus("Reached positive limit. Returning to center…", "");
+        }
+        enterCalPhase("return_mid", now);
+      }
+    } else if(cal.phase === "return_mid"){
+      phaseLabel = "CENTERING";
+      const t = clamp(elapsed / cal.returnDurMs, 0, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      state.rotation = cal.returnStartRot * (1 - eased);
+      const s = computeCalSample(now, 0);
+      if(s.fresh) cal.everSawFresh = true;
+      cal.lastCombined = s.combined;
+      cal.lastSpiking = false;
+      if(t >= 1){
+        state.rotation = 0;
+        enterCalPhase("recenter_pause", now);
+      }
+    } else if(cal.phase === "recenter_pause"){
+      phaseLabel = "ZEROING";
+      state.rotation = 0;
+      const s = computeCalSample(now, 0);
+      if(s.fresh){ cal.everSawFresh = true; accumulateCalBaseline(s); }
+      cal.lastCombined = s.combined;
+      cal.lastSpiking = false;
+      if(elapsed >= CAL_RECENTER_PAUSE_MS){
+        enterCalPhase("sweep_neg", now);
+      }
+    } else if(cal.phase === "sweep_neg"){
+      phaseLabel = "SWEEPING -";
+      velNorm = -cal.sweepRateDegPerS / cal.origHalfRange;
+      state.rotation = Math.max(-cal.origHalfRange, state.rotation - cal.sweepRateDegPerS * dt);
+      const s = computeCalSample(now, velNorm);
+      if(s.fresh) cal.everSawFresh = true;
+      const res = checkCalSpike(s, now, Math.abs(state.rotation));
+      cal.lastCombined = s.combined;
+      cal.lastSpiking = res.spiking;
+      if(res.confirmed !== null){
+        cal.negAngle = res.confirmed;
+        setCalStatus(`Negative spike at -${Math.round(res.confirmed)}°. Returning to center…`, "");
+        enterCalPhase("return_end", now);
+      } else if(state.rotation <= -cal.origHalfRange){
+        if(cal.candidate && res.spiking){
+          cal.negAngle = cal.candidate.angle;
+          cal.candidate = null;
+          setCalStatus(`Negative spike at -${Math.round(cal.negAngle)}°. Returning to center…`, "");
+        } else {
+          setCalStatus("Reached negative limit. Returning to center…", "");
+        }
+        enterCalPhase("return_end", now);
+      }
+    } else if(cal.phase === "return_end"){
+      phaseLabel = "FINISHING";
+      const t = clamp(elapsed / cal.returnDurMs, 0, 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      state.rotation = cal.returnStartRot * (1 - eased);
+      const s = computeCalSample(now, 0);
+      if(s.fresh) cal.everSawFresh = true;
+      cal.lastCombined = s.combined;
+      cal.lastSpiking = false;
+      if(t >= 1){
+        state.rotation = 0;
+        finalizeCalibration();
+        return;
+      }
+    }
+
+    updateWheelVisual();
+    updateCalVisual(cal.lastCombined, cal.lastSpiking, phaseLabel);
+    if(now - cal.lastSend >= 15){
+      cal.lastSend = now;
+      sendState();
+    }
+  }
+
+  function startCalibration(){
+    if(cal.active) return;
+    if(!state.wsConnected){
+      setCalStatus("Connect to the PC server before calibrating.", "bad");
+      return;
+    }
+    cancelReturn();
+    state.dragging = false;
+    state.pointerId = null;
+    phys.grip = false;
+    phys.w = 0; phys.a = 0; phys.smoothForce = 0;
+    haptics.silence();
+
+    const now = performance.now();
+    cal.active = true;
+    cal.origMaxAngle = state.maxAngle;
+    cal.origHalfRange = state.halfRange;
+    cal.origFfbMode = !!state.ffbMode;
+    const sweepSec = clamp(cal.origHalfRange / 220, 1.4, 3.0);
+    cal.sweepRateDegPerS = cal.origHalfRange / sweepSec;
+    cal.posAngle = null;
+    cal.negAngle = null;
+    cal.everSawFresh = false;
+    cal.lastFrame = now;
+    cal.lastSend = 0;
+    cal.lastCombined = 0;
+    cal.lastSpiking = false;
+    resetCalBaseline();
+
+    state.rotation = 0;
+    updateWheelVisual();
+    sendState();
+
+    // Clear stale pre-calibration sample so baseline reads fresh post-enable data
+    ffbIn.force = 0; ffbIn.vib = 0; ffbIn.conds = NO_CONDS; ffbIn.types = []; ffbIn.stamp = 0;
+    if(!cal.origFfbMode) state.ffbAvailable = null;
+
+    setCalControlsBusy(true);
+    setCalStatus("Enabling FFB temporarily to detect steering lock spikes…", "");
+    updateCalVisual(0, false, "ENABLING FFB");
+
+    // Temporarily enable FFB using only Constant, Ramp, and Spring effects
+    // (without altering state.ffbMode, user effect settings, or settings.txt)
+    sendConfig({
+      ffb: true,
+      ffb_effects: createCalibrationFfbEffects(),
+      ffb_effect_intensities: createCalibrationFfbEffectIntensities(),
+    });
+
+    if(cal.origFfbMode && state.ffbAvailable === true){
+      enterCalPhase("baseline", now);
+    } else {
+      enterCalPhase("connecting_ffb", now);
+    }
+    cal.raf = requestAnimationFrame(calStep);
+  }
+
+  if(calStartBtn) calStartBtn.addEventListener("click", startCalibration);
+  if(calCancelBtn) calCancelBtn.addEventListener("click", ()=> stopCalibration("Calibration cancelled.", "warn"));
 
   function setFlipUI(on, fromTap){
     state.flipUI = !!on;
@@ -4955,6 +5579,7 @@
   }
 
   function applyGyroRotation(){
+    if(cal.active) return;
     if(!state.gyroMode || !gyro.haveSample || !gyro.haveZero) return;
     const a = wrap180(gyro.roll - gyro.zero);
     let n = clamp(a / state.gyroRange, -1, 1);
@@ -5151,6 +5776,9 @@
   }
 
   async function setGyroMode(on, fromTap){
+    if(cal.active && !state.isApplyingProfile){
+      stopCalibration("Calibration cancelled (input source changed).", "warn");
+    }
     const wantOn = !!on;
     if(wantOn){
       state.gyroSecureError = !window.isSecureContext;
@@ -5397,6 +6025,9 @@
   }
 
   function applyUserSettings(rawSettings){
+    if(cal.active){
+      stopCalibration("", "", true);
+    }
     const incoming = isPlainObject(rawSettings) ? rawSettings : {};
     const defaults = createDefaultUserSettings();
     const merged = deepMerge(defaults, incoming);
@@ -5986,12 +6617,13 @@
 
   function onServerMessage(m){
     if(m.type === "ffb"){
-      if(!state.ffbMode) return;
+      if(!state.ffbMode && !cal.active) return;
       ffbIn.force = clamp(+m.f || 0, -1, 1);
       ffbIn.vib = clamp(+m.v || 0, 0, 1);
       ffbIn.conds = Array.isArray(m.c) ? m.c.filter(c => Array.isArray(c) && c.length >= 7 && c.every(Number.isFinite)) : NO_CONDS;
       ffbIn.types = Array.isArray(m.t) ? m.t : [];
       ffbIn.stamp = performance.now();
+      if(cal.active) return;
 
       let vibLevel = ffbIn.vib;
       if(state.ffbEffects){
@@ -6123,6 +6755,7 @@
 
   document.addEventListener("visibilitychange", ()=>{
     if(document.hidden){
+      if(cal.active) stopCalibration("Calibration cancelled (app backgrounded).", "warn");
       flushSaveUserSettings();
       haptics.silence();
       releaseAllTransientInputs();
@@ -6136,6 +6769,7 @@
     }
   });
   window.addEventListener("pagehide", ()=>{
+    if(cal.active) stopCalibration("", "", true);
     flushSaveUserSettings();
     haptics.silence();
     releaseAllTransientInputs();
@@ -6197,6 +6831,7 @@
     renderGyroStatus();
     renderGyroLive(performance.now(), true);
     updateFullscreenButtonsUI();
+    updateCalVisual(cal.active ? cal.lastCombined : 0, cal.active && cal.lastSpiking, "");
     drawer.classList.remove("hidden");
     backdrop.classList.remove("hidden");
   }
@@ -6245,6 +6880,7 @@
 
   if(switchUserBtn){
     switchUserBtn.addEventListener("click", ()=>{
+      if(cal.active) stopCalibration("", "", true);
       flushSaveUserSettings();
       releaseAllTransientInputs();
       closeDrawer();
@@ -6261,6 +6897,7 @@
 
   const presetRow = $("preset-row"), slider = $("angle-slider"), readout = $("angle-readout");
   presetRow.addEventListener("click", (e)=>{
+    if(cal.active) return;
     const btn = e.target.closest(".preset-btn");
     if(!btn) return;
     const angle = parseInt(btn.dataset.angle, 10);
@@ -6268,11 +6905,15 @@
     scheduleSaveUserSettings(true);
   });
   slider.addEventListener("input", ()=>{
+    if(cal.active) return;
     const angle = parseInt(slider.value, 10);
     applyMaxAngleUI(angle);
     scheduleSaveUserSettings(false);
   });
-  slider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+  slider.addEventListener("change", ()=>{
+    if(cal.active) return;
+    scheduleSaveUserSettings(true);
+  });
 
   function connectFromInputs(hostVal, portVal){
     const host = (hostVal || "").trim();
@@ -6550,6 +7191,7 @@
 
   /* initial paint */
   updateWheelVisual();
+  updateCalVisual(0, false, "");
 })();
 </script>
 </body>
