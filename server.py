@@ -1376,6 +1376,7 @@ class ControllerState:
         self.ffb_effects = {}           # effect_id -> bool (which effects vibrate)
         self.ffb_effect_intensities = {}  # effect_id -> float (0..2 intensity scale per effect)
         self.ffb_text = ""              # latest FFB numbers, for the console readout
+        self.ffb_short = ""             # compact FFB readout for narrow terminals
         # Forza mode
         self.forza_mode = FORZA_MODE_DEFAULT
         self.handbrake = 0.0
@@ -1513,6 +1514,7 @@ async def ffb_loop():
             ws = controller.ws
             if ws is None or not controller.ffb_enabled:
                 controller.ffb_text = ""
+                controller.ffb_short = ""
                 last_live, last_status = False, None
                 continue
             if not controller.injection_enabled:        # paused with the hotkey: the phone isn't driving
@@ -1537,6 +1539,7 @@ async def ffb_loop():
                 n_fx = len(ffb_engine._fx)
                 names = f"idle({n_fx}fx)" if n_fx else "idle"
             controller.ffb_text = f"  FFB F{force:+.2f} V{vib*100:2.0f}%{cond_str} {names} [{ffb_engine.packets}pkts]"
+            controller.ffb_short = f" FFB {force:+.2f} V{vib*100:2.0f}% [{ffb_engine.packets}p]"
 
             status = (id(ws), ffb_engine.seen, ffb_bridge.hint if ffb_bridge else "")
             if status != last_status:
@@ -1654,9 +1657,55 @@ async def _send_json(websocket, payload: dict) -> None:
     await websocket.send(json.dumps(payload, separators=(",", ":")))
 
 
+_last_status_len = 0
+
+
+def _format_status_line(steer: float, out_steer: float, out_throttle: float, out_brake: float,
+                        out_clutch: float, btn_display: str, ffb_text: str, status: str,
+                        max_cols: int, compact_btn: str = "", compact_ffb: str = "",
+                        compact_status: str = "") -> str:
+    """Format the live single-line status readout so it never exceeds max_cols."""
+    full = (
+        f"STEER {steer:+.2f} -> {out_steer:+.2f}  "
+        f"THR {out_throttle*100:3.0f}%  BRK {out_brake*100:3.0f}%  CLT {out_clutch*100:3.0f}%  "
+        f"{btn_display}{ffb_text}{status}"
+    )
+    if len(full) <= max_cols:
+        return full
+    btn = compact_btn if compact_btn else btn_display
+    ffb = compact_ffb if compact_ffb else ffb_text
+    st = compact_status if compact_status else status
+    compact = (
+        f"S{steer:+.2f}>{out_steer:+.2f} "
+        f"T{out_throttle*100:3.0f}% B{out_brake*100:3.0f}% C{out_clutch*100:3.0f}% "
+        f"{btn}{ffb}{st}"
+    )
+    return compact if len(compact) <= max_cols else compact[:max_cols]
+
+
+def _write_status_line(steer: float, out_steer: float, out_throttle: float, out_brake: float,
+                       out_clutch: float, btn_display: str, ffb_text: str, status: str,
+                       compact_btn: str = "", compact_ffb: str = "",
+                       compact_status: str = "") -> None:
+    """Overwrite the console status line in place without wrapping past the terminal width."""
+    global _last_status_len
+    cols = shutil.get_terminal_size(fallback=(80, 24)).columns
+    max_cols = max(1, cols - 1)
+    line = _format_status_line(
+        steer, out_steer, out_throttle, out_brake, out_clutch,
+        btn_display, ffb_text, status, max_cols,
+        compact_btn=compact_btn, compact_ffb=compact_ffb, compact_status=compact_status,
+    )
+    pad = max(0, min(_last_status_len, max_cols) - len(line))
+    print(f"\r{line}{' ' * pad}", end="", flush=True)
+    _last_status_len = len(line)
+
+
 async def handle_control_message(websocket, data: dict) -> None:
     msg_type = data.get("type")
     if msg_type == "config":
+        if controller.ws is not websocket:
+            return
         wanted_ffb = bool(data.get("ffb", False))
         if wanted_ffb != controller.ffb_enabled:
             controller.ffb_enabled = wanted_ffb
@@ -1701,7 +1750,8 @@ async def handle_control_message(websocket, data: dict) -> None:
                 "error": str(exc),
             })
             return
-        controller.current_user = profile["username"]
+        if controller.ws is websocket:
+            controller.current_user = profile["username"]
         note = "created new profile" if profile["is_new"] else "loaded profile"
         print(f"\n[USER] {profile['username']} ({note})")
         await _send_json(websocket, {
@@ -1736,7 +1786,8 @@ async def handle_control_message(websocket, data: dict) -> None:
                 "error": str(exc),
             })
             return
-        controller.current_user = saved["username"]
+        if controller.ws is websocket:
+            controller.current_user = saved["username"]
         await _send_json(websocket, {
             "type": "user_settings_saved",
             "username": saved["username"],
@@ -1794,13 +1845,17 @@ async def handle_control_message(websocket, data: dict) -> None:
 
 
 async def handle_client(websocket):
+    global _last_status_len
     addr = websocket.remote_address
     print(f"\n[+] Phone connected: {addr}")
+    _last_status_len = 0
     controller.connected_addr = addr
     controller.ws = websocket
     controller.ffb_enabled = False      # until this phone says otherwise (it sends its mode right after connecting)
     controller.ffb_effects = {}
     controller.ffb_effect_intensities = {}
+    controller.ffb_text = ""
+    controller.ffb_short = ""
     controller.current_user = None
     try:
         try:
@@ -1821,6 +1876,9 @@ async def handle_client(websocket):
 
             if "type" in data:              # a control message from the phone, not a telemetry frame
                 await handle_control_message(websocket, data)
+                continue
+
+            if controller.ws is not websocket:
                 continue
 
             steer = float(data.get("Normalized_Steering", 0.0))
@@ -1895,29 +1953,37 @@ async def handle_client(websocket):
             if controller.forza_mode:
                 active_forza = ",".join(f"B{k}" for k, v in controller.forza_buttons.items() if v) or "-"
                 btn_display = f"FORZA [{active_forza}]"
+                compact_btn = f"FZ[{active_forza}]"
                 if active_keys != "-":
                     btn_display += f" KEYS [{active_keys}]"
+                    compact_btn += f"K[{active_keys}]"
             else:
                 btn_display = f"KEYS [{active_keys}]"
+                compact_btn = f"[{active_keys}]"
             ffb_text = controller.ffb_text if controller.ffb_enabled else ""
-            print(
-                f"\rSTEER {steer:+.2f} -> {controller.out_steer:+.2f}  "
-                f"THR {controller.out_throttle*100:3.0f}%  BRK {controller.out_brake*100:3.0f}%  CLT {controller.out_clutch*100:3.0f}%  "
-                f"{btn_display}{ffb_text}{status}      ",
-                end="", flush=True,
+            compact_ffb = controller.ffb_short if controller.ffb_enabled else ""
+            compact_status = "" if controller.injection_enabled else " PAUSED"
+            _write_status_line(
+                steer, controller.out_steer,
+                controller.out_throttle, controller.out_brake, controller.out_clutch,
+                btn_display, ffb_text, status,
+                compact_btn=compact_btn, compact_ffb=compact_ffb, compact_status=compact_status,
             )
     except websockets.exceptions.ConnectionClosed:
         pass
     finally:
         print(f"\n[-] Phone disconnected: {addr}")
-        release_all_keys()
-        release_all_forza_buttons()
-        controller.connected_addr = None
+        _last_status_len = 0
         if controller.ws is websocket:
+            release_all_keys()
+            release_all_forza_buttons()
+            controller.connected_addr = None
             controller.ws = None
             controller.ffb_enabled = False
             controller.ffb_effects = {}
             controller.ffb_effect_intensities = {}
+            controller.ffb_text = ""
+            controller.ffb_short = ""
             controller.current_user = None
             # Reset Forza state
             controller.handbrake = 0.0
