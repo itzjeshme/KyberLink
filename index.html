@@ -1830,6 +1830,7 @@
               </div>
               <input type="range" id="angle-slider" min="90" max="1800" step="10" value="900">
               <div id="angle-readout">900°</div>
+              <div class="hint-text">Sensitivity always matches a 900° wheel (±450° = ±1.00); this setting only limits the maximum lock-to-lock wheel rotation. Values above 900° rotate further visually while vJoy output saturates at ±1.00.</div>
             </div>
 
             <div class="drawer-row">
@@ -1864,7 +1865,7 @@
                 </div>
                 <div id="cal-status" class="hint-text hidden"></div>
               </div>
-              <div class="hint-text">Temporarily enables FFB using only Constant, Ramp, and Spring effects (disables Damper, Friction, Inertia, Periodic waves, and Road Texture) and sweeps the wheel in both positive and negative directions within your current steering range (0° → +max → 0° → -max → 0°). Keep the car parked on level ground while calibrating so driving forces do not trigger a false spike.</div>
+              <div class="hint-text">Temporarily enables FFB using only Constant, Ramp, and Spring effects (disables Damper, Friction, Inertia, Periodic waves, and Road Texture) and sweeps the wheel across the full 900° reference range (0° → +450° → 0° → -450° → 0°). Keep the car parked on level ground while calibrating so driving forces do not trigger a false spike.</div>
             </div>
           </section>
 
@@ -2132,6 +2133,8 @@
   }
 
   const KNOWN_USER_SETTING_KEYS = new Set(Object.keys(createDefaultUserSettings()));
+  const STEER_REF_MAX_ANGLE = 900;
+  const STEER_REF_HALF_RANGE = STEER_REF_MAX_ANGLE / 2; // fixed 900° sensitivity (±450° = ±1.00)
 
   /* ---------------- state ---------------- */
   const state = {
@@ -2370,20 +2373,21 @@
 
   function updateWheelVisual(){
     wheelRim.style.transform = `rotate(${state.rotation}deg)`;
-    const normalized = state.rotation / state.halfRange;
+    const normalized = state.rotation / STEER_REF_HALF_RANGE;
     const clampedNorm = clamp(normalized, -1, 1);
     const curDeg = Math.round(state.rotation) || 0;
-    telemetry.textContent = `${normalized.toFixed(2)} (${curDeg} / ${state.halfRange}) degrees`;
+    telemetry.textContent = `${clampedNorm.toFixed(2)} (${curDeg} / ${state.halfRange}) degrees`;
     state.normalized = clampedNorm;
     if(gyroGaugeFill){
-      if(clampedNorm >= 0){
+      const gaugeNorm = state.halfRange > 0 ? clamp(state.rotation / state.halfRange, -1, 1) : 0;
+      if(gaugeNorm >= 0){
         gyroGaugeFill.style.left = "50%";
-        gyroGaugeFill.style.width = (clampedNorm * 50) + "%";
+        gyroGaugeFill.style.width = (gaugeNorm * 50) + "%";
       } else {
-        gyroGaugeFill.style.left = (50 + clampedNorm * 50) + "%";
-        gyroGaugeFill.style.width = (-clampedNorm * 50) + "%";
+        gyroGaugeFill.style.left = (50 + gaugeNorm * 50) + "%";
+        gyroGaugeFill.style.width = (-gaugeNorm * 50) + "%";
       }
-      gyroGaugeFill.classList.toggle("near-lock", Math.abs(clampedNorm) >= 0.95);
+      gyroGaugeFill.classList.toggle("near-lock", Math.abs(gaugeNorm) >= 0.95);
     }
     if(gyroHudDeg){
       gyroHudDeg.textContent = (curDeg > 0 ? "+" : "") + curDeg + "°";
@@ -4691,7 +4695,9 @@
     let torque = force;
     let cf = 0;
     if(conds.length){
-      const x = state.rotation / half, v = phys.w / half, a = phys.a / half;
+      const x = clamp(state.rotation / STEER_REF_HALF_RANGE, -1, 1);
+      const v = phys.w / STEER_REF_HALF_RANGE;
+      const a = phys.a / STEER_REF_HALF_RANGE;
       for(let i = 0; i < conds.length; i++) cf += conditionForce(conds[i], x, v, a);
       torque += cf * state.ffbForce;                       // the "Wheel force" slider scales every force the game applies
     }
@@ -4924,6 +4930,7 @@
     lastSend: 0,
     origMaxAngle: 900,
     origHalfRange: 450,
+    sweepHalfRange: STEER_REF_HALF_RANGE,
     origFfbMode: false,
     sweepRateDegPerS: 220,
     returnStartRot: 0,
@@ -4969,7 +4976,7 @@
   }
 
   function updateCalVisual(ffbLevel, spiking, phaseLabel){
-    const half = cal.active ? cal.origHalfRange : state.halfRange;
+    const half = cal.active ? cal.sweepHalfRange : state.halfRange;
     const rot = state.rotation || 0;
     const n = half > 0 ? clamp(rot / half, -1, 1) : 0;
     if(calWheelIcon){
@@ -4985,16 +4992,16 @@
       }
     }
     if(calPosMark){
-      if(cal.posAngle !== null && cal.origHalfRange > 0){
-        calPosMark.style.left = (50 + clamp(cal.posAngle / cal.origHalfRange, 0, 1) * 50) + "%";
+      if(cal.posAngle !== null && cal.sweepHalfRange > 0){
+        calPosMark.style.left = (50 + clamp(cal.posAngle / cal.sweepHalfRange, 0, 1) * 50) + "%";
         calPosMark.classList.remove("hidden");
       } else {
         calPosMark.classList.add("hidden");
       }
     }
     if(calNegMark){
-      if(cal.negAngle !== null && cal.origHalfRange > 0){
-        calNegMark.style.left = (50 - clamp(cal.negAngle / cal.origHalfRange, 0, 1) * 50) + "%";
+      if(cal.negAngle !== null && cal.sweepHalfRange > 0){
+        calNegMark.style.left = (50 - clamp(cal.negAngle / cal.sweepHalfRange, 0, 1) * 50) + "%";
         calNegMark.classList.remove("hidden");
       } else {
         calNegMark.classList.add("hidden");
@@ -5045,7 +5052,7 @@
     if(now - ffbIn.stamp > FFB_STALE_MS){
       return { force: 0, cond: 0, vib: 0, combined: 0, fresh: false };
     }
-    const x = cal.origHalfRange > 0 ? state.rotation / cal.origHalfRange : 0;
+    const x = clamp(state.rotation / STEER_REF_HALF_RANGE, -1, 1);
     let cf = 0;
     for(let i = 0; i < ffbIn.conds.length; i++){
       if(CAL_EXCLUDED_COND_KINDS.has(ffbIn.conds[i][0])) continue; // ignore Damper, Friction, and Inertia
@@ -5080,7 +5087,7 @@
     while(cal.history.length && cal.history[0].t < now - 350){
       cal.history.shift();
     }
-    const minAngle = Math.max(CAL_MIN_HALF_DEG, cal.origHalfRange * 0.08);
+    const minAngle = Math.max(CAL_MIN_HALF_DEG, cal.sweepHalfRange * 0.08);
     if(absAngle < minAngle){
       accumulateCalBaseline(s);
       if(s.fresh) cal.history.push({ t: now, force: s.force, combined: s.combined, vib: s.vib });
@@ -5173,7 +5180,7 @@
     const pos = cal.posAngle;
     const neg = cal.negAngle;
     const origMax = cal.origMaxAngle;
-    const origHalf = cal.origHalfRange;
+    const sweepHalf = cal.sweepHalfRange;
     const sawData = cal.everSawFresh || state.ffbSeen;
 
     let msg, cls;
@@ -5195,7 +5202,7 @@
       msg = `No FFB effects received from the game. Max angle kept at ${origMax}°. Start a game with FFB enabled in vJoy and try again.`;
       cls = "warn";
     } else {
-      msg = `No FFB lock spike detected within ±${Math.round(origHalf)}°. Max angle kept at ${origMax}°.`;
+      msg = `No FFB lock spike detected within ±${Math.round(sweepHalf)}°. Max angle kept at ${origMax}°.`;
       cls = "ok";
     }
     stopCalibration(msg, cls, false);
@@ -5235,8 +5242,8 @@
       }
     } else if(cal.phase === "sweep_pos"){
       phaseLabel = "SWEEPING +";
-      velNorm = cal.sweepRateDegPerS / cal.origHalfRange;
-      state.rotation = Math.min(cal.origHalfRange, state.rotation + cal.sweepRateDegPerS * dt);
+      velNorm = cal.sweepRateDegPerS / STEER_REF_HALF_RANGE;
+      state.rotation = Math.min(cal.sweepHalfRange, state.rotation + cal.sweepRateDegPerS * dt);
       const s = computeCalSample(now, velNorm);
       if(s.fresh) cal.everSawFresh = true;
       const res = checkCalSpike(s, now, Math.abs(state.rotation));
@@ -5246,7 +5253,7 @@
         cal.posAngle = res.confirmed;
         setCalStatus(`Positive spike at +${Math.round(res.confirmed)}°. Returning to center…`, "");
         enterCalPhase("return_mid", now);
-      } else if(state.rotation >= cal.origHalfRange){
+      } else if(state.rotation >= cal.sweepHalfRange){
         if(cal.candidate && res.spiking){
           cal.posAngle = cal.candidate.angle;
           cal.candidate = null;
@@ -5281,8 +5288,8 @@
       }
     } else if(cal.phase === "sweep_neg"){
       phaseLabel = "SWEEPING -";
-      velNorm = -cal.sweepRateDegPerS / cal.origHalfRange;
-      state.rotation = Math.max(-cal.origHalfRange, state.rotation - cal.sweepRateDegPerS * dt);
+      velNorm = -cal.sweepRateDegPerS / STEER_REF_HALF_RANGE;
+      state.rotation = Math.max(-cal.sweepHalfRange, state.rotation - cal.sweepRateDegPerS * dt);
       const s = computeCalSample(now, velNorm);
       if(s.fresh) cal.everSawFresh = true;
       const res = checkCalSpike(s, now, Math.abs(state.rotation));
@@ -5292,7 +5299,7 @@
         cal.negAngle = res.confirmed;
         setCalStatus(`Negative spike at -${Math.round(res.confirmed)}°. Returning to center…`, "");
         enterCalPhase("return_end", now);
-      } else if(state.rotation <= -cal.origHalfRange){
+      } else if(state.rotation <= -cal.sweepHalfRange){
         if(cal.candidate && res.spiking){
           cal.negAngle = cal.candidate.angle;
           cal.candidate = null;
@@ -5343,9 +5350,10 @@
     cal.active = true;
     cal.origMaxAngle = state.maxAngle;
     cal.origHalfRange = state.halfRange;
+    cal.sweepHalfRange = STEER_REF_HALF_RANGE;
     cal.origFfbMode = !!state.ffbMode;
-    const sweepSec = clamp(cal.origHalfRange / 220, 1.4, 3.0);
-    cal.sweepRateDegPerS = cal.origHalfRange / sweepSec;
+    const sweepSec = clamp(cal.sweepHalfRange / 220, 1.4, 3.0);
+    cal.sweepRateDegPerS = cal.sweepHalfRange / sweepSec;
     cal.posAngle = null;
     cal.negAngle = null;
     cal.everSawFresh = false;
@@ -5584,7 +5592,7 @@
     const a = wrap180(gyro.roll - gyro.zero);
     let n = clamp(a / state.gyroRange, -1, 1);
     n = Math.sign(n) * Math.pow(Math.abs(n), state.gyroExpo);
-    state.rotation = n * state.halfRange;
+    state.rotation = clamp(n * STEER_REF_HALF_RANGE, -state.halfRange, state.halfRange);
     updateWheelVisual();
     updateGyroCircleTransform();
   }
