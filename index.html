@@ -469,6 +469,7 @@
     border-left:1px solid var(--line);
   }
   .pedal:first-child{ border-left:none; }
+  #pedals-row #clutch.hidden + #brake{ border-left:none; }
   .pedal .fill{
     position:absolute; left:0; right:0; bottom:0; height:0%;
   }
@@ -493,7 +494,8 @@
   #app.flipped #status-bar,
   #app.flipped #status-left,
   #app.flipped #status-right,
-  #app.flipped #forza-nav-group{
+  #app.flipped #forza-nav-group,
+  #app.flipped #controller-nav-group{
     flex-direction:row-reverse;
   }
   #app.flipped #main{
@@ -520,6 +522,7 @@
   #app.gyro-mode.flipped #status-left,
   #app.gyro-mode.flipped #status-right,
   #app.gyro-mode.flipped #forza-nav-group,
+  #app.gyro-mode.flipped #controller-nav-group,
   #app.gyro-mode.flipped #main{
     flex-direction:row;
   }
@@ -994,6 +997,13 @@
   .custom-cfg-row input:focus{ outline:none; border-color:var(--amber); }
   .custom-cfg-row .cfg-label{ flex:1 1 auto; }
   .custom-cfg-row .cfg-key{ flex:0 0 64px; text-align:center; text-transform:lowercase; }
+  .custom-cfg-row .cfg-select{
+    flex:0 0 112px; min-width:0;
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:11px; padding:8px 6px; border-radius:5px;
+  }
+  .custom-cfg-row .cfg-select:focus{ outline:none; border-color:#a78bfa; }
+  .aux-cfg-label{ flex:1 1 auto; font-family:var(--mono); font-size:11px; color:var(--text-0); }
 
   .mode-toggle-row{
     display:flex; align-items:center; justify-content:space-between;
@@ -1034,6 +1044,28 @@
   .forza-nav-btn:active, .forza-nav-btn.active{
     border-color:var(--green); color:var(--green); background:rgba(31,174,92,.2);
   }
+  #controller-badge{
+    height:26px; padding:0 8px; display:flex; align-items:center; flex:0 0 auto; box-sizing:border-box;
+    font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.08em;
+    color:#c4b5fd; border:1px solid rgba(167,139,250,.55); border-radius:5px; background:rgba(167,139,250,.14);
+  }
+  #controller-nav-group{
+    display:flex; gap:5px; align-items:center; flex:0 0 auto;
+  }
+  .controller-nav-btn{
+    background:none; border:1px solid var(--line); color:var(--text-1);
+    height:26px; padding:0 7px; border-radius:5px; font-family:var(--mono); font-size:10px; font-weight:700;
+    letter-spacing:.05em; display:flex; align-items:center; justify-content:center; flex:0 0 auto; white-space:nowrap;
+  }
+  .controller-nav-btn:active, .controller-nav-btn.active{
+    border-color:#a78bfa; color:#c4b5fd; background:rgba(167,139,250,.22);
+  }
+  #controller-options{ margin-top:10px; }
+  #controller-rumble-slider{ width:100%; accent-color:#a78bfa; }
+  #controller-rumble-readout{ font-family:var(--mono); font-size:12px; color:#c4b5fd; }
+  #controller-status.ctrl-ok{ color:var(--green-glow); }
+  #controller-status.ctrl-warn{ color:var(--amber); }
+  #controller-status.ctrl-bad{ color:var(--red-glow); }
   #ffb-options{ margin-top:12px; }
   .ffb-gap{ margin-top:16px; }
   .slider-head{ display:flex; align-items:baseline; justify-content:space-between; }
@@ -1448,7 +1480,14 @@
         <button id="forza-view-btn" class="forza-nav-btn" title="View / Change Camera">VIEW</button>
         <button id="forza-menu-btn" class="forza-nav-btn" title="Menu / Pause">PAUSE</button>
       </div>
+      <div id="controller-nav-group" class="hidden">
+        <button id="ctrl-view-btn" class="controller-nav-btn" title="Xbox View / Back">VIEW</button>
+        <button id="ctrl-menu-btn" class="controller-nav-btn" title="Xbox Menu / Start">MENU</button>
+        <button id="ctrl-a-btn" class="controller-nav-btn" title="Xbox A">A</button>
+        <button id="ctrl-b-btn" class="controller-nav-btn" title="Xbox B">B</button>
+      </div>
       <span id="forza-badge" class="hidden">FORZA</span>
+      <span id="controller-badge" class="hidden">X360</span>
       <span id="ffb-badge" class="hidden">FFB</span>
       <span id="gyro-badge" class="hidden">GYRO</span>
       <button id="fullscreen-btn">⛶</button>
@@ -1705,6 +1744,40 @@
             </div>
 
             <div class="drawer-row">
+              <span class="drawer-label">Controller Mode (Xbox 360)</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">CONTROLLER (X360)</span>
+                <div class="mode-toggle-group" id="controller-mode-group">
+                  <button type="button" class="mode-toggle-btn selected" data-ctrl="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-ctrl="1">ON</button>
+                </div>
+              </div>
+              <div id="controller-options" class="hidden">
+                <div class="mode-toggle-row">
+                  <span class="mode-label">CLUTCH AS LB</span>
+                  <div class="mode-toggle-group" id="controller-clutch-lb-group">
+                    <button type="button" class="mode-toggle-btn" data-clb="0">OFF</button>
+                    <button type="button" class="mode-toggle-btn selected" data-clb="1">ON</button>
+                  </div>
+                </div>
+                <div class="mode-toggle-row">
+                  <span class="mode-label">RUMBLE HAPTICS</span>
+                  <div class="mode-toggle-group" id="controller-rumble-group">
+                    <button type="button" class="mode-toggle-btn" data-rmb="0">OFF</button>
+                    <button type="button" class="mode-toggle-btn selected" data-rmb="1">ON</button>
+                  </div>
+                </div>
+                <div class="slider-head" style="margin-top:8px;">
+                  <span class="drawer-label">Rumble strength</span>
+                  <span id="controller-rumble-readout">100%</span>
+                </div>
+                <input type="range" id="controller-rumble-slider" min="0" max="200" step="5" value="100">
+              </div>
+              <div id="controller-status" class="hint-text"></div>
+              <div class="hint-text">Emulates a virtual Xbox 360 controller via ViGEmBus (<span style="color:#c4b5fd">ViGEmClient.dll</span> or <span style="color:#c4b5fd">vgamepad</span>) for games that don't support steering wheels. Steering maps to Left Stick X, Throttle to RT, Brake to LT, and Clutch optionally to LB. Mutually exclusive with Forza Mode; neutralizes vJoy while active and adds Xbox View/Menu/A/B controls. Customize Xbox buttons under <span style="color:var(--amber)">Buttons Grid</span>. Tip: add <span style="color:var(--amber)">&amp;controller=1</span> to the bookmark.</div>
+            </div>
+
+            <div class="drawer-row">
               <span class="drawer-label">UI Layout</span>
               <div class="mode-toggle-row">
                 <span class="mode-label">FLIP UI</span>
@@ -1830,11 +1903,12 @@
               </div>
               <input type="range" id="angle-slider" min="90" max="1800" step="10" value="900">
               <div id="angle-readout">900°</div>
-              <div class="hint-text">Sensitivity always matches a 900° wheel (±450° = ±1.00); this setting only limits the maximum lock-to-lock wheel rotation. Values above 900° rotate further visually while vJoy output saturates at ±1.00.</div>
+              <div id="angle-hint" class="hint-text">Sensitivity always matches a 900° wheel (±450° = ±1.00); this setting only limits the maximum lock-to-lock wheel rotation. Values above 900° rotate further visually while vJoy output saturates at ±1.00.</div>
             </div>
 
             <div class="drawer-row">
               <span class="drawer-label">Steering wheel calibration</span>
+              <div class="hint-text" style="margin-top:-4px; margin-bottom:10px; color:var(--amber);">Note: Automatic calibration only works with games that have Force Feedback (FFB) support (with vJoy FFB enabled).</div>
               <div class="cal-panel" id="cal-panel">
                 <div class="cal-visual-row">
                   <svg id="cal-wheel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1876,6 +1950,18 @@
             </div>
 
             <div class="drawer-row">
+              <span class="drawer-label">Clutch pedal</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">CLUTCH</span>
+                <div class="mode-toggle-group" id="clutch-enabled-group">
+                  <button type="button" class="mode-toggle-btn" data-clutch="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn selected" data-clutch="1">ON</button>
+                </div>
+              </div>
+              <div class="hint-text">Show or hide the clutch pedal. When OFF, Brake and Throttle split the space in Touch mode, and Brake occupies the Clutch space too in Gyro mode. Tip: add <span style="color:var(--amber)">&amp;clutch=0</span> to the bookmark to start without a clutch.</div>
+            </div>
+
+            <div class="drawer-row">
               <span class="drawer-label">Pedal modes</span>
               <div id="pedal-modes-container"></div>
             </div>
@@ -1887,10 +1973,18 @@
               <span class="settings-panel-sub">Custom button labels and PC key bindings</span>
             </div>
 
+            <div class="drawer-row" id="controller-cfg-section">
+              <span class="drawer-label">Controller mode buttons (label / Xbox 360 button)</span>
+              <div id="controller-cfg-list"></div>
+              <span class="drawer-label" style="margin-top:12px;">Wheel auxiliary buttons (Controller mode)</span>
+              <div id="controller-aux-cfg-list"></div>
+              <div class="hint-text">Used when <span style="color:#c4b5fd">Controller Mode (X360)</span> is ON. Auxiliary buttons can trigger Xbox 360 buttons or fall back to their default PC keyboard keys.</div>
+            </div>
+
             <div class="drawer-row">
               <span class="drawer-label">Custom buttons (label / PC key)</span>
               <div id="custom-cfg-list"></div>
-              <div class="hint-text">Key field accepts a single character (e, q, 1, ...) or a name:
+              <div class="hint-text">Used in normal Wheel mode. Key field accepts a single character (e, q, 1, ...) or a name:
                 space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
                 backspace, delete, capslock.</div>
             </div>
@@ -2041,6 +2135,58 @@
     ];
   }
 
+  function createDefaultControllerButtons(){
+    return [
+      { label: "HANDBRAKE", xboxBtn: "a" },
+      { label: "CAMERA",    xboxBtn: "y" },
+      { label: "GEAR UP",   xboxBtn: "rb" },
+      { label: "LOOK BACK", xboxBtn: "rs" },
+      { label: "CANCEL",    xboxBtn: "b" },
+      { label: "GEAR DOWN", xboxBtn: "x" }
+    ];
+  }
+
+  function createDefaultControllerAux(){
+    return {
+      horn: "xbox:ls",
+      leftInd: "xbox:dpad_left",
+      rightInd: "xbox:dpad_right",
+      lightFlash: "xbox:dpad_up",
+      light: "xbox:dpad_up",
+      wiper: "xbox:dpad_down"
+    };
+  }
+
+  const XBOX_BTN_OPTIONS = [
+    { value: "",           label: "None",       glyph: "[—]" },
+    { value: "a",          label: "A",          glyph: "[A]" },
+    { value: "b",          label: "B",          glyph: "[B]" },
+    { value: "x",          label: "X",          glyph: "[X]" },
+    { value: "y",          label: "Y",          glyph: "[Y]" },
+    { value: "lb",         label: "LB",         glyph: "[LB]" },
+    { value: "rb",         label: "RB",         glyph: "[RB]" },
+    { value: "ls",         label: "LS (L3)",    glyph: "[LS]" },
+    { value: "rs",         label: "RS (R3)",    glyph: "[RS]" },
+    { value: "start",      label: "Menu/Start", glyph: "[MENU]" },
+    { value: "back",       label: "View/Back",  glyph: "[VIEW]" },
+    { value: "guide",      label: "Xbox Guide", glyph: "[GUIDE]" },
+    { value: "dpad_up",    label: "D-Pad Up",   glyph: "[D-UP]" },
+    { value: "dpad_down",  label: "D-Pad Down", glyph: "[D-DN]" },
+    { value: "dpad_left",  label: "D-Pad Left", glyph: "[D-LT]" },
+    { value: "dpad_right", label: "D-Pad Right",glyph: "[D-RT]" },
+  ];
+  const XBOX_BTN_MAP = Object.fromEntries(XBOX_BTN_OPTIONS.map(o => [o.value, o]));
+  const VALID_XBOX_BTNS = new Set(XBOX_BTN_OPTIONS.filter(o => o.value).map(o => o.value));
+
+  const CONTROLLER_AUX_DEFS = [
+    { id: "horn",       label: "Horn",              keyDefault: "h" },
+    { id: "leftInd",    label: "Left Indicator",    keyDefault: "9" },
+    { id: "rightInd",   label: "Right Indicator",   keyDefault: "0" },
+    { id: "lightFlash", label: "Lights (Tap)",      keyDefault: "6" },
+    { id: "light",      label: "Lights (Hold)",     keyDefault: "7" },
+    { id: "wiper",      label: "Wiper",             keyDefault: "8" },
+  ];
+
   function createDefaultFfbEffects(){
     return {
       "1": true,       // Constant Force
@@ -2085,6 +2231,10 @@
       ffbEffects: createDefaultFfbEffects(),
       ffbEffectIntensities: createDefaultFfbEffectIntensities(),
       forzaMode: false,
+      controllerMode: false,
+      controllerClutchLB: true,
+      controllerRumbleEnabled: true,
+      controllerRumbleStrength: 1.0,
       flipUI: false,
       gyroMode: false,
       gyroRange: 75,
@@ -2093,13 +2243,16 @@
       throttleMode: "click",
       brakeMode: "click",
       clutchMode: "click",
+      clutchEnabled: true,
       pedalCurveSlideMode: {
         throttle: false,
         brake: false,
         clutch: false
       },
       pedalCurves: createDefaultPedalCurves(),
-      customButtons: createDefaultCustomButtons()
+      customButtons: createDefaultCustomButtons(),
+      controllerButtons: createDefaultControllerButtons(),
+      controllerAux: createDefaultControllerAux()
     };
   }
 
@@ -2135,6 +2288,8 @@
   const KNOWN_USER_SETTING_KEYS = new Set(Object.keys(createDefaultUserSettings()));
   const STEER_REF_MAX_ANGLE = 900;
   const STEER_REF_HALF_RANGE = STEER_REF_MAX_ANGLE / 2; // fixed 900° sensitivity (±450° = ±1.00)
+  const CONTROLLER_REF_MAX_ANGLE = 360;
+  const CONTROLLER_REF_HALF_RANGE = CONTROLLER_REF_MAX_ANGLE / 2; // 360° = sensitivity 1.00 in Controller Mode
 
   /* ---------------- state ---------------- */
   const state = {
@@ -2161,6 +2316,7 @@
     throttleMode: 'click', // 'click', 'slide', or 'curve'
     brakeMode: 'click',
     clutchMode: 'click',
+    clutchEnabled: true,
     currentEditingPedal: 'throttle',
     currentEditingTab: 'press',
     pedalCurveSlideMode: {
@@ -2184,6 +2340,19 @@
     reconnectUrl: null,
     reconnectTimer: null,
     forzaMode: false,      // false = normal mode, true = Forza Horizon GameInput compatibility
+    controllerMode: false, // true = virtual Xbox 360 controller via ViGEmBus
+    controllerClutchLB: true,
+    controllerRumbleEnabled: true,
+    controllerRumbleStrength: 1.0,
+    controllerAvailable: null,
+    controllerAttached: false,
+    controllerBackend: "",
+    controllerReason: "",
+    vjoyAvailable: null,
+    vjoyReason: "",
+    controllerNavButtons: {},
+    controllerButtons: createDefaultControllerButtons().map(b => ({ ...b, pressed: false })),
+    controllerAux: createDefaultControllerAux(),
     flipUI: false,         // false = wheel left / pedals right, true = pedals left / wheel right (clutch>brake>throttle preserved)
     gyroMode: false,       // false = touch wheel, true = phone tilt steering with split pedals
     gyroRange: 75,         // phone tilt degrees for full steering lock
@@ -2256,6 +2425,7 @@
   const brakeFill    = brakeEl.querySelector(".fill");
   const throttleFill = throttleEl.querySelector(".fill");
   const clutchFill = clutchEl.querySelector(".fill");
+  const clutchEnabledBtns = [...document.querySelectorAll("#clutch-enabled-group .mode-toggle-btn")];
   const customBtnEls = [...document.querySelectorAll(".custom-btn")];
   const forzaBadge     = $("forza-badge");
   const forzaNavGroup  = $("forza-nav-group");
@@ -2264,6 +2434,19 @@
   const forzaViewBtn   = $("forza-view-btn");
   const forzaMenuBtn   = $("forza-menu-btn");
   const forzaModeBtns  = [...document.querySelectorAll("#forza-mode-group .mode-toggle-btn")];
+  const controllerBadge     = $("controller-badge");
+  const controllerNavGroup  = $("controller-nav-group");
+  const ctrlViewBtn         = $("ctrl-view-btn");
+  const ctrlMenuBtn         = $("ctrl-menu-btn");
+  const ctrlABtn            = $("ctrl-a-btn");
+  const ctrlBBtn            = $("ctrl-b-btn");
+  const controllerModeBtns  = [...document.querySelectorAll("#controller-mode-group .mode-toggle-btn")];
+  const controllerOptions   = $("controller-options");
+  const controllerClutchLBBtns = [...document.querySelectorAll("#controller-clutch-lb-group .mode-toggle-btn")];
+  const controllerRumbleBtns   = [...document.querySelectorAll("#controller-rumble-group .mode-toggle-btn")];
+  const controllerRumbleSlider = $("controller-rumble-slider");
+  const controllerRumbleReadout = $("controller-rumble-readout");
+  const controllerStatusEl  = $("controller-status");
   const appEl          = $("app");
   const flipUiBtns     = [...document.querySelectorAll("#flip-ui-group .mode-toggle-btn")];
   const pedalZone      = $("pedal-zone");
@@ -2311,6 +2494,8 @@
   const calCancelBtn   = $("cal-cancel-btn");
   const calPhaseBadge  = $("cal-phase-badge");
   const calStatusEl    = $("cal-status");
+  const angleReadoutEl = $("angle-readout");
+  const angleHintEl    = $("angle-hint");
 
   /* ---------------- helpers ---------------- */
   function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
@@ -2371,9 +2556,35 @@
     if(state.returnRaf){ cancelAnimationFrame(state.returnRaf); state.returnRaf = null; }
   }
 
+  function getControllerSensitivity(angle){
+    const maxA = Number(angle) > 0 ? Number(angle) : CONTROLLER_REF_MAX_ANGLE;
+    return CONTROLLER_REF_MAX_ANGLE / maxA;
+  }
+
+  function updateAngleReadout(){
+    if(!angleReadoutEl) return;
+    if(state.controllerMode){
+      const sens = getControllerSensitivity(state.maxAngle);
+      angleReadoutEl.textContent = `${state.maxAngle}° · ${sens.toFixed(2)}× sensitivity`;
+    } else {
+      angleReadoutEl.textContent = `${state.maxAngle}°`;
+    }
+  }
+
+  function updateAngleHint(){
+    if(!angleHintEl) return;
+    if(state.controllerMode){
+      angleHintEl.textContent = "Controller Mode (X360): 360° = 1.00× sensitivity. Sensitivity scales inversely with this angle (360 / angle), so higher angles decrease sensitivity while full lock (±half angle) always maps to ±1.00 on the left stick.";
+    } else {
+      angleHintEl.textContent = "Sensitivity always matches a 900° wheel (±450° = ±1.00); this setting only limits the maximum lock-to-lock wheel rotation. Values above 900° rotate further visually while vJoy output saturates at ±1.00.";
+    }
+  }
+
   function updateWheelVisual(){
     wheelRim.style.transform = `rotate(${state.rotation}deg)`;
-    const normalized = state.rotation / STEER_REF_HALF_RANGE;
+    const normalized = state.controllerMode
+      ? (state.rotation / CONTROLLER_REF_HALF_RANGE) * getControllerSensitivity(state.maxAngle)
+      : state.rotation / STEER_REF_HALF_RANGE;
     const clampedNorm = clamp(normalized, -1, 1);
     const curDeg = Math.round(state.rotation) || 0;
     telemetry.textContent = `${clampedNorm.toFixed(2)} (${curDeg} / ${state.halfRange}) degrees`;
@@ -3987,6 +4198,7 @@
 
     function press(e){
       if(pid !== null) return;
+      if(key === "clutch" && !state.clutchEnabled) return;
       pid = e.pointerId;
       try{ el.setPointerCapture(pid); }catch(err){}
       
@@ -4104,10 +4316,22 @@
         }
       }
     });
+    function reset(){
+      pid = null;
+      targetVal = 0;
+      currentVal = 0;
+      curvePhase = 'idle';
+      state[key] = 0;
+      fillEl.style.height = "0%";
+      el.classList.remove("active");
+      stopUpdateLoop();
+    }
+
+    return reset;
   }
   setupPedal(brakeEl, brakeFill, "brake", "brakeMode");
   setupPedal(throttleEl, throttleFill, "throttle", "throttleMode");
-  setupPedal(clutchEl, clutchFill, "clutch", "clutchMode");
+  const resetClutchPedal = setupPedal(clutchEl, clutchFill, "clutch", "clutchMode");
 
   /* ====================================================
      CUSTOM BUTTONS — 6 user-relabelable, user-rebindable
@@ -4125,9 +4349,68 @@
     { label: "GEAR DOWN", glyph: "[SHIFT-]", vjoyBtn: 17 },
   ];
 
+  function sanitizeXboxBtn(val){
+    const s = String(val || "").trim().toLowerCase();
+    return VALID_XBOX_BTNS.has(s) ? s : "";
+  }
+
+  function sanitizeControllerAuxBinding(val, keyDefault){
+    const s = String(val || "").trim().toLowerCase();
+    if(!s) return "";
+    if(s.startsWith("xbox:")){
+      const b = sanitizeXboxBtn(s.slice(5));
+      return b ? `xbox:${b}` : "";
+    }
+    if(s.startsWith("key:")){
+      const k = s.slice(4).trim().toLowerCase().slice(0, 10);
+      return k ? `key:${k}` : (keyDefault ? `key:${keyDefault}` : "");
+    }
+    if(VALID_XBOX_BTNS.has(s)) return `xbox:${s}`;
+    return keyDefault ? `key:${keyDefault}` : "";
+  }
+
+  function formatAuxBindingLabel(val){
+    if(!val) return "Unbound";
+    if(val.startsWith("xbox:")){
+      const opt = XBOX_BTN_MAP[val.slice(5)];
+      return opt ? `Xbox ${opt.label}` : val;
+    }
+    if(val.startsWith("key:")) return `Key ${val.slice(4).toUpperCase()}`;
+    return val;
+  }
+
+  function updateAuxTooltips(){
+    if(!hornBtn || !leftIndBtn || !rightIndBtn || !lightBtn || !wiperBtn) return;
+    if(state.controllerMode){
+      const ax = state.controllerAux || createDefaultControllerAux();
+      hornBtn.title = `Horn (${formatAuxBindingLabel(ax.horn)})`;
+      leftIndBtn.title = `Left Indicator (${formatAuxBindingLabel(ax.leftInd)})`;
+      rightIndBtn.title = `Right Indicator (${formatAuxBindingLabel(ax.rightInd)})`;
+      lightBtn.title = `Lights (Tap: ${formatAuxBindingLabel(ax.lightFlash)}, Hold: ${formatAuxBindingLabel(ax.light)})`;
+      wiperBtn.title = `Wiper (${formatAuxBindingLabel(ax.wiper)})`;
+    } else if(state.forzaMode){
+      hornBtn.title = "Horn (Button 9)";
+      leftIndBtn.title = "Left Indicator (Button 10)";
+      rightIndBtn.title = "Right Indicator (Button 11)";
+      lightBtn.title = "Lights (Tap: Button 14, Hold: Button 12)";
+      wiperBtn.title = "Wiper (Button 13)";
+    } else {
+      hornBtn.title = "Horn (H)";
+      leftIndBtn.title = "Left Indicator (9)";
+      rightIndBtn.title = "Right Indicator (0)";
+      lightBtn.title = "Lights (Tap: 6, Hold: 7)";
+      wiperBtn.title = "Wiper (8)";
+    }
+  }
+
   function renderCustomButton(i){
     const el = customBtnEls[i];
-    if(state.forzaMode){
+    if(state.controllerMode){
+      const cb = state.controllerButtons[i] || { label: `BUTTON ${i+1}`, xboxBtn: "" };
+      const opt = XBOX_BTN_MAP[sanitizeXboxBtn(cb.xboxBtn)] || XBOX_BTN_MAP[""];
+      el.querySelector(".label").textContent = cb.label || `BUTTON ${i+1}`;
+      el.querySelector(".glyph").textContent = opt.glyph;
+    } else if(state.forzaMode){
       const fb = FORZA_PRESET_BUTTONS[i];
       el.querySelector(".label").textContent = fb.label;
       el.querySelector(".glyph").textContent = fb.glyph;
@@ -4143,16 +4426,20 @@
 
   function setupCustomButton(el, index){
     let pid = null;
+    function setPressed(on){
+      if(state.customButtons[index]) state.customButtons[index].pressed = on;
+      if(state.controllerButtons[index]) state.controllerButtons[index].pressed = on;
+      if(state.forzaMode){
+        const f = FORZA_PRESET_BUTTONS[index];
+        if(f && f.vjoyBtn) state.forzaButtons[f.vjoyBtn] = on;
+      }
+      el.classList.toggle("active", on);
+    }
     function press(e){
       if(pid !== null) return;
       pid = e.pointerId;
       try{ el.setPointerCapture(pid); }catch(err){}
-      state.customButtons[index].pressed = true;
-      if(state.forzaMode){
-        const f = FORZA_PRESET_BUTTONS[index];
-        if(f && f.vjoyBtn) state.forzaButtons[f.vjoyBtn] = true;
-      }
-      el.classList.add("active");
+      setPressed(true);
       vibrate(10);
       sendState();
       e.preventDefault();
@@ -4160,12 +4447,7 @@
     function release(e){
       if(e.pointerId !== pid) return;
       pid = null;
-      state.customButtons[index].pressed = false;
-      if(state.forzaMode){
-        const f = FORZA_PRESET_BUTTONS[index];
-        if(f && f.vjoyBtn) state.forzaButtons[f.vjoyBtn] = false;
-      }
-      el.classList.remove("active");
+      setPressed(false);
       sendState();
     }
     el.addEventListener("pointerdown", press);
@@ -4174,12 +4456,7 @@
     el.addEventListener("lostpointercapture", ()=>{
       if(pid!==null){
         pid=null;
-        state.customButtons[index].pressed=false;
-        if(state.forzaMode){
-          const f = FORZA_PRESET_BUTTONS[index];
-          if(f && f.vjoyBtn) state.forzaButtons[f.vjoyBtn] = false;
-        }
-        el.classList.remove("active");
+        setPressed(false);
         sendState();
       }
     });
@@ -4222,6 +4499,43 @@
   setupNavBtn(forzaRewindBtn, 5);
   setupNavBtn(forzaViewBtn, 2);
   setupNavBtn(forzaMenuBtn, 1);
+
+  function setupControllerNavBtn(el, xboxBtn){
+    if(!el) return;
+    let pid = null;
+    function press(e){
+      if(pid !== null) return;
+      pid = e.pointerId;
+      try{ el.setPointerCapture(pid); }catch(err){}
+      state.controllerNavButtons[xboxBtn] = true;
+      el.classList.add("active");
+      vibrate(10);
+      sendState();
+      e.preventDefault();
+    }
+    function release(e){
+      if(e.pointerId !== pid) return;
+      pid = null;
+      state.controllerNavButtons[xboxBtn] = false;
+      el.classList.remove("active");
+      sendState();
+    }
+    el.addEventListener("pointerdown", press);
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("lostpointercapture", ()=>{
+      if(pid !== null){
+        pid = null;
+        state.controllerNavButtons[xboxBtn] = false;
+        el.classList.remove("active");
+        sendState();
+      }
+    });
+  }
+  setupControllerNavBtn(ctrlViewBtn, "back");
+  setupControllerNavBtn(ctrlMenuBtn, "start");
+  setupControllerNavBtn(ctrlABtn, "a");
+  setupControllerNavBtn(ctrlBBtn, "b");
   function renderPedalModes(){
     const container = $("pedal-modes-container");
     container.innerHTML = "";
@@ -4236,6 +4550,8 @@
       const isCurve = state[modeKey] === 'curve';
       const wrap = document.createElement("div");
       wrap.className = "pedal-mode-wrap";
+      wrap.id = m.key + "-mode-wrap";
+      if(m.key === "clutch" && !state.clutchEnabled) wrap.classList.add("hidden");
       wrap.innerHTML = `
         <div class="mode-toggle-row">
           <span class="mode-label">${m.label}</span>
@@ -4281,6 +4597,24 @@
   }
   renderPedalModes();
 
+  function setClutchEnabled(on, fromTap){
+    state.clutchEnabled = !!on;
+    clutchEnabledBtns.forEach(b => b.classList.toggle("selected", (b.dataset.clutch === "1") === state.clutchEnabled));
+    if(clutchEl) clutchEl.classList.toggle("hidden", !state.clutchEnabled);
+    const clutchModeWrap = $("clutch-mode-wrap");
+    if(clutchModeWrap) clutchModeWrap.classList.toggle("hidden", !state.clutchEnabled);
+    if(!state.clutchEnabled){
+      resetClutchPedal();
+    }
+    renderControllerStatus();
+    if(fromTap) vibrate(20);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendState();
+    }
+  }
+  clutchEnabledBtns.forEach(b => b.addEventListener("click", ()=> setClutchEnabled(b.dataset.clutch === "1", true)));
+
   /* ---- drawer config rows for the 6 custom buttons ---- */
   function buildCustomConfigUI(){
     const list = $("custom-cfg-list");
@@ -4311,6 +4645,72 @@
     });
   }
   buildCustomConfigUI();
+
+  function buildControllerConfigUI(){
+    const list = $("controller-cfg-list");
+    if(list){
+      list.innerHTML = "";
+      state.controllerButtons.slice(0, 6).forEach((cfg, i)=>{
+        const row = document.createElement("div");
+        row.className = "custom-cfg-row";
+        const optionsHtml = XBOX_BTN_OPTIONS.map(opt =>
+          `<option value="${opt.value}" ${sanitizeXboxBtn(cfg.xboxBtn) === opt.value ? "selected" : ""}>${opt.label}</option>`
+        ).join("");
+        row.innerHTML = `
+          <span class="cfg-num">${i+1}</span>
+          <input class="cfg-label" type="text" maxlength="14" autocomplete="off" value="${(cfg.label || "").replace(/"/g,'&quot;')}">
+          <select class="cfg-select" aria-label="Xbox button ${i+1}">${optionsHtml}</select>
+        `;
+        const labelInput = row.querySelector(".cfg-label");
+        const sel = row.querySelector(".cfg-select");
+        labelInput.addEventListener("input", ()=>{
+          cfg.label = labelInput.value.trim().toUpperCase().slice(0,14);
+          renderCustomButton(i);
+          scheduleSaveUserSettings(false);
+        });
+        labelInput.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+        sel.addEventListener("change", ()=>{
+          cfg.xboxBtn = sanitizeXboxBtn(sel.value);
+          renderCustomButton(i);
+          scheduleSaveUserSettings(true);
+          sendState();
+        });
+        list.appendChild(row);
+      });
+    }
+
+    const auxList = $("controller-aux-cfg-list");
+    if(auxList){
+      auxList.innerHTML = "";
+      if(!isPlainObject(state.controllerAux)) state.controllerAux = createDefaultControllerAux();
+      CONTROLLER_AUX_DEFS.forEach(def => {
+        const cur = sanitizeControllerAuxBinding(state.controllerAux[def.id], def.keyDefault);
+        state.controllerAux[def.id] = cur;
+        const row = document.createElement("div");
+        row.className = "custom-cfg-row";
+        const opts = [
+          `<option value="" ${cur === "" ? "selected" : ""}>Unbound</option>`,
+          `<option value="key:${def.keyDefault}" ${cur === `key:${def.keyDefault}` ? "selected" : ""}>Key: ${def.keyDefault.toUpperCase()}</option>`,
+          ...XBOX_BTN_OPTIONS.filter(o => o.value).map(o =>
+            `<option value="xbox:${o.value}" ${cur === `xbox:${o.value}` ? "selected" : ""}>Xbox: ${o.label}</option>`
+          )
+        ].join("");
+        row.innerHTML = `
+          <span class="aux-cfg-label">${def.label}</span>
+          <select class="cfg-select" aria-label="${def.label} binding">${opts}</select>
+        `;
+        const sel = row.querySelector(".cfg-select");
+        sel.addEventListener("change", ()=>{
+          state.controllerAux[def.id] = sanitizeControllerAuxBinding(sel.value, def.keyDefault);
+          updateAuxTooltips();
+          scheduleSaveUserSettings(true);
+          sendState();
+        });
+        auxList.appendChild(row);
+      });
+    }
+  }
+  buildControllerConfigUI();
 
   /* ====================================================
      WEBSOCKET — connect + 60Hz send loop + auto-reconnect
@@ -4351,8 +4751,10 @@
       if(state.ws !== ws) return;
       setConnUI(true, false);
       state.ffbAvailable = null; state.ffbSeen = false;
+      state.controllerAvailable = null; state.controllerAttached = false;
       sendConfig();                       // tell the PC which mode we're in
       renderFfbStatus();
+      renderControllerStatus();
       if(state.currentUsername){
         if(state.dirtyWhileOffline){
           flushSaveUserSettings();
@@ -4382,6 +4784,7 @@
       setConnUI(false, false);
       haptics.silence();
       renderFfbStatus();
+      renderControllerStatus();
       scheduleReconnect();
     };
     ws.onmessage = (ev)=>{
@@ -4408,36 +4811,69 @@
   function sendState(){
     if(state.ws && state.ws.readyState === WebSocket.OPEN){
       const customKeys = {};
-      state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
-      if(!state.forzaMode){
-        customKeys["h"] = !!customKeys["h"] || !!state.horn;
-        customKeys["9"] = !!state.leftIndicatorPulse;
-        customKeys["0"] = !!state.rightIndicatorPulse;
-        customKeys["6"] = !!state.lightFlash;
-        customKeys["7"] = !!state.lightPulse;
-        customKeys["8"] = !!state.wiper;
+      const controllerBtns = {};
+      if(state.controllerMode){
+        state.controllerButtons.forEach(cfg => {
+          const xb = sanitizeXboxBtn(cfg.xboxBtn);
+          if(xb && cfg.pressed) controllerBtns[xb] = true;
+        });
+        for(const [xb, pressed] of Object.entries(state.controllerNavButtons || {})){
+          if(pressed && VALID_XBOX_BTNS.has(xb)) controllerBtns[xb] = true;
+        }
+        const auxStates = {
+          horn: !!state.horn,
+          leftInd: !!state.leftIndicatorPulse,
+          rightInd: !!state.rightIndicatorPulse,
+          lightFlash: !!state.lightFlash,
+          light: !!state.lightPulse,
+          wiper: !!state.wiper,
+        };
+        const ax = state.controllerAux || createDefaultControllerAux();
+        CONTROLLER_AUX_DEFS.forEach(def => {
+          const binding = sanitizeControllerAuxBinding(ax[def.id], def.keyDefault);
+          const active = !!auxStates[def.id];
+          if(binding.startsWith("xbox:")){
+            const xb = binding.slice(5);
+            if(active && VALID_XBOX_BTNS.has(xb)) controllerBtns[xb] = true;
+          } else if(binding.startsWith("key:")){
+            const k = binding.slice(4);
+            if(k) customKeys[k] = !!customKeys[k] || active;
+          }
+        });
+      } else {
+        state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
+        if(!state.forzaMode){
+          customKeys["h"] = !!customKeys["h"] || !!state.horn;
+          customKeys["9"] = !!state.leftIndicatorPulse;
+          customKeys["0"] = !!state.rightIndicatorPulse;
+          customKeys["6"] = !!state.lightFlash;
+          customKeys["7"] = !!state.lightPulse;
+          customKeys["8"] = !!state.wiper;
+        }
       }
       const payload = {
         Normalized_Steering: Math.round((state.normalized||0)*1000)/1000,
         Throttle_Value: state.throttle,
         Brake_Value: state.brake,
-        Clutch_Value: state.clutch,
+        Clutch_Value: state.clutchEnabled ? state.clutch : 0,
         Throttle_Mode: state.throttleMode,
         Brake_Mode: state.brakeMode,
         Clutch_Mode: state.clutchMode,
-        Pedal_Direct: (state.throttleMode === 'curve' || state.brakeMode === 'curve' || state.clutchMode === 'curve' || state.throttleMode === 'slide' || state.brakeMode === 'slide' || state.clutchMode === 'slide'),
+        Pedal_Direct: (state.throttleMode === 'curve' || state.brakeMode === 'curve' || (state.clutchEnabled && state.clutchMode === 'curve') || state.throttleMode === 'slide' || state.brakeMode === 'slide' || (state.clutchEnabled && state.clutchMode === 'slide')),
         Throttle_State: !!state.throttle,
         Brake_State: !!state.brake,
-        Clutch_State: !!state.clutch,
+        Clutch_State: state.clutchEnabled ? !!state.clutch : false,
         Custom_Keys: customKeys,
-        Horn_State: !state.forzaMode && !!state.horn,
-        Left_Indicator_State: !state.forzaMode && !!state.leftIndicatorPulse,
-        Right_Indicator_State: !state.forzaMode && !!state.rightIndicatorPulse,
-        Light_Flash_State: !state.forzaMode && !!state.lightFlash,
-        Light_State: !state.forzaMode && !!state.lightPulse,
-        Wiper_State: !state.forzaMode && !!state.wiper
+        Horn_State: !state.forzaMode && !state.controllerMode && !!state.horn,
+        Left_Indicator_State: !state.forzaMode && !state.controllerMode && !!state.leftIndicatorPulse,
+        Right_Indicator_State: !state.forzaMode && !state.controllerMode && !!state.rightIndicatorPulse,
+        Light_Flash_State: !state.forzaMode && !state.controllerMode && !!state.lightFlash,
+        Light_State: !state.forzaMode && !state.controllerMode && !!state.lightPulse,
+        Wiper_State: !state.forzaMode && !state.controllerMode && !!state.wiper
       };
-      if(state.forzaMode){
+      if(state.controllerMode){
+        payload.Controller_Buttons = controllerBtns;
+      } else if(state.forzaMode){
         payload.Handbrake_Value = state.handbrake || 0.0;
         payload.Handbrake_State = !!state.handbrake;
         payload.Forza_Buttons = state.forzaButtons || {};
@@ -4641,8 +5077,13 @@
       const q = Math.round(lv * 20) / 20;
       if(q === painted) return;
       painted = q;
-      ffbBadge.style.background = q > 0 ? `rgba(255,106,0,${0.12 + 0.78*q})` : "transparent";
-      ffbBadge.style.color = q > 0.5 ? "var(--bg-0)" : "";
+      if(state.controllerMode && controllerBadge){
+        controllerBadge.style.background = q > 0 ? `rgba(167,139,250,${0.14 + 0.78*q})` : "rgba(167,139,250,.14)";
+        controllerBadge.style.color = q > 0.5 ? "var(--bg-0)" : "#c4b5fd";
+      } else {
+        ffbBadge.style.background = q > 0 ? `rgba(255,106,0,${0.12 + 0.78*q})` : "transparent";
+        ffbBadge.style.color = q > 0.5 ? "var(--bg-0)" : "";
+      }
     }
     function quiet(){ acc = 0; if(buzzing){ buzzing = false; vibrate(0); } }
     function tick(){
@@ -4801,8 +5242,11 @@
     if(state.ws && state.ws.readyState === WebSocket.OPEN){
       const cfg = {
         type: "config",
-        ffb: state.ffbMode,
-        forza: state.forzaMode,
+        ffb: state.ffbMode && !state.controllerMode,
+        forza: state.forzaMode && !state.controllerMode,
+        controller: state.controllerMode,
+        controller_clutch_lb: state.controllerClutchLB,
+        controller_rumble: state.controllerRumbleEnabled,
         ffb_effects: state.ffbEffects,
         ffb_effect_intensities: state.ffbEffectIntensities
       };
@@ -4817,6 +5261,11 @@
 
   function renderFfbStatus(){
     if(!state.ffbMode){ ffbStatus.textContent = ""; return; }
+    if(state.controllerMode){
+      ffbStatus.textContent = "Paused while Controller Mode (X360) is active — Xbox rumble replaces DirectInput FFB.";
+      ffbStatus.className = "hint-text ffb-gap ffb-warn";
+      return;
+    }
     let text, cls = "warn";
     if(!state.wsConnected)               text = "Not connected to the PC.";
     else if(state.ffbAvailable === null) text = "Asking the PC…";
@@ -4829,6 +5278,39 @@
     ffbStatus.className = "hint-text ffb-gap ffb-" + cls;
   }
 
+  function renderControllerStatus(){
+    if(!controllerStatusEl) return;
+    if(!state.controllerMode){
+      if(state.wsConnected && state.controllerAvailable === false){
+        controllerStatusEl.textContent = "Unavailable on PC: " + (state.controllerReason || "ViGEmBus not detected.");
+        controllerStatusEl.className = "hint-text ctrl-bad";
+      } else {
+        controllerStatusEl.textContent = "";
+        controllerStatusEl.className = "hint-text";
+      }
+      return;
+    }
+    let text, cls = "warn";
+    if(!state.wsConnected){
+      text = "Not connected to the PC.";
+    } else if(state.controllerAvailable === null){
+      text = "Asking the PC for ViGEm / Xbox 360 status…";
+    } else if(!state.controllerAvailable){
+      text = "Unavailable: " + (state.controllerReason || "ViGEmBus / ViGEmClient.dll not available.");
+      cls = "bad";
+    } else if(state.controllerAttached){
+      text = `Active (${state.controllerBackend || "ViGEm"}) — Steer=LS X, Throttle=RT, Brake=LT${state.controllerClutchLB && state.clutchEnabled ? ", Clutch=LB" : ""}.`;
+      cls = "ok";
+    } else {
+      text = `Ready (${state.controllerBackend || "ViGEm"}) — connecting virtual Xbox 360 controller…`;
+    }
+    if(state.controllerRumbleEnabled && !haptics.supported){
+      text += " This browser can't vibrate, but the X360 badge shows rumble.";
+    }
+    controllerStatusEl.textContent = text;
+    controllerStatusEl.className = "hint-text ctrl-" + cls;
+  }
+
   function setFfbMode(on, fromTap){
     if(cal.active && !state.isApplyingProfile){
       stopCalibration("Calibration cancelled (steering mode changed).", "warn");
@@ -4836,9 +5318,9 @@
     state.ffbMode = !!on;
     ffbModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.ffb === "1") === state.ffbMode));
     ffbOptions.classList.toggle("hidden", !state.ffbMode);
-    ffbBadge.classList.toggle("hidden", !state.ffbMode);
-    haptics.enable(state.ffbMode);
-    if(state.ffbMode){
+    ffbBadge.classList.toggle("hidden", !state.ffbMode || state.controllerMode);
+    haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
+    if(state.ffbMode && !state.controllerMode){
       cancelReturn();
       phys.w = 0; phys.a = 0; phys.target = state.rotation; phys.grip = state.dragging;
       startPhysics();
@@ -4865,7 +5347,30 @@
   ffbDirBtns.forEach(b => b.addEventListener("click", ()=> setFfbInvert(b.dataset.inv === "1")));
 
   function setForzaMode(on, fromTap){
-    state.forzaMode = !!on;
+    const next = !!on;
+    if(next && state.controllerMode){
+      state.controllerMode = false;
+      state.controllerNavButtons = {};
+      state.controllerButtons.forEach(b => { b.pressed = false; });
+      controllerModeBtns.forEach(b => b.classList.toggle("selected", b.dataset.ctrl === "0"));
+      if(controllerOptions) controllerOptions.classList.add("hidden");
+      if(controllerBadge) controllerBadge.classList.add("hidden");
+      if(controllerNavGroup) controllerNavGroup.classList.add("hidden");
+      if(ffbBadge) ffbBadge.classList.toggle("hidden", !state.ffbMode);
+      haptics.enable(state.ffbMode);
+      if(state.ffbMode){
+        cancelReturn();
+        phys.w = 0; phys.a = 0; phys.target = state.rotation; phys.grip = state.dragging;
+        startPhysics();
+      }
+      renderControllerStatus();
+      renderFfbStatus();
+      updateAngleReadout();
+      updateAngleHint();
+      if(state.gyroMode) applyGyroRotation();
+      else updateWheelVisual();
+    }
+    state.forzaMode = next;
     forzaModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.forza === "1") === state.forzaMode));
     if(forzaBadge) forzaBadge.classList.toggle("hidden", !state.forzaMode);
     if(forzaNavGroup) forzaNavGroup.classList.toggle("hidden", !state.forzaMode);
@@ -4880,11 +5385,7 @@
       if(state.lightFlash) state.forzaButtons[FORZA_LIGHT_FLASH_BTN] = true;
       if(state.wiper) state.forzaButtons[FORZA_WIPER_BTN] = true;
     }
-    if(hornBtn) hornBtn.title = state.forzaMode ? "Horn (Button 9)" : "Horn (H)";
-    if(leftIndBtn) leftIndBtn.title = state.forzaMode ? "Left Indicator (Button 10)" : "Left Indicator (9)";
-    if(rightIndBtn) rightIndBtn.title = state.forzaMode ? "Right Indicator (Button 11)" : "Right Indicator (0)";
-    if(lightBtn) lightBtn.title = state.forzaMode ? "Lights (Tap: Button 14, Hold: Button 12)" : "Lights (Tap: 6, Hold: 7)";
-    if(wiperBtn) wiperBtn.title = state.forzaMode ? "Wiper (Button 13)" : "Wiper (8)";
+    updateAuxTooltips();
     renderAllCustomButtons();
     if(fromTap) vibrate(30);
     if(!state.isApplyingProfile){
@@ -4894,6 +5395,99 @@
     }
   }
   forzaModeBtns.forEach(b => b.addEventListener("click", ()=> setForzaMode(b.dataset.forza === "1", true)));
+
+  function setControllerMode(on, fromTap){
+    const next = !!on;
+    if(next && cal.active && !state.isApplyingProfile){
+      stopCalibration("Calibration cancelled (switched to Controller Mode).", "warn");
+    }
+    if(next && state.forzaMode){
+      state.forzaMode = false;
+      state.handbrake = 0.0;
+      state.forzaButtons = {};
+      forzaModeBtns.forEach(b => b.classList.toggle("selected", b.dataset.forza === "0"));
+      if(forzaBadge) forzaBadge.classList.add("hidden");
+      if(forzaNavGroup) forzaNavGroup.classList.add("hidden");
+    }
+    state.controllerMode = next;
+    controllerModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.ctrl === "1") === state.controllerMode));
+    if(controllerOptions) controllerOptions.classList.toggle("hidden", !state.controllerMode);
+    if(controllerBadge){
+      controllerBadge.classList.toggle("hidden", !state.controllerMode);
+      controllerBadge.style.background = "rgba(167,139,250,.14)";
+      controllerBadge.style.color = "#c4b5fd";
+    }
+    if(controllerNavGroup) controllerNavGroup.classList.toggle("hidden", !state.controllerMode);
+    if(ffbBadge) ffbBadge.classList.toggle("hidden", !state.ffbMode || state.controllerMode);
+    if(!state.controllerMode){
+      state.controllerNavButtons = {};
+      state.controllerButtons.forEach(b => { b.pressed = false; });
+      if(state.ffbMode){
+        cancelReturn();
+        phys.w = 0; phys.a = 0; phys.target = state.rotation; phys.grip = state.dragging;
+        startPhysics();
+      }
+    } else {
+      stopPhysics();
+      if(!state.gyroMode && !state.dragging && Math.abs(state.rotation) > 0.01) animateReturnToCenter();
+    }
+    haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
+    updateAuxTooltips();
+    renderAllCustomButtons();
+    renderControllerStatus();
+    renderFfbStatus();
+    updateAngleReadout();
+    updateAngleHint();
+    if(state.gyroMode) applyGyroRotation();
+    else updateWheelVisual();
+    if(fromTap) vibrate(30);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendConfig();
+      sendState();
+    }
+  }
+  controllerModeBtns.forEach(b => b.addEventListener("click", ()=> setControllerMode(b.dataset.ctrl === "1", true)));
+
+  function setControllerClutchLB(on, fromTap){
+    state.controllerClutchLB = !!on;
+    controllerClutchLBBtns.forEach(b => b.classList.toggle("selected", (b.dataset.clb === "1") === state.controllerClutchLB));
+    renderControllerStatus();
+    if(fromTap) vibrate(20);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendConfig();
+    }
+  }
+  controllerClutchLBBtns.forEach(b => b.addEventListener("click", ()=> setControllerClutchLB(b.dataset.clb === "1", true)));
+
+  function setControllerRumbleEnabled(on, fromTap){
+    state.controllerRumbleEnabled = !!on;
+    controllerRumbleBtns.forEach(b => b.classList.toggle("selected", (b.dataset.rmb === "1") === state.controllerRumbleEnabled));
+    haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
+    renderControllerStatus();
+    if(fromTap && state.controllerRumbleEnabled) vibrate(30);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendConfig();
+    }
+  }
+  controllerRumbleBtns.forEach(b => b.addEventListener("click", ()=> setControllerRumbleEnabled(b.dataset.rmb === "1", true)));
+
+  if(controllerRumbleSlider){
+    controllerRumbleSlider.addEventListener("input", ()=>{
+      const pct = clamp(parseInt(controllerRumbleSlider.value, 10) || 0, 0, 200);
+      state.controllerRumbleStrength = pct / 100;
+      if(controllerRumbleReadout) controllerRumbleReadout.textContent = pct + "%";
+      scheduleSaveUserSettings(false);
+    });
+    controllerRumbleSlider.addEventListener("change", ()=>{
+      scheduleSaveUserSettings(true);
+      if(state.controllerMode && state.controllerRumbleEnabled && state.controllerRumbleStrength > 0){
+        haptics.preview(clamp(0.5 * state.controllerRumbleStrength, 0, 1), 220);
+      }
+    });
+  }
 
   /* ====================================================
      STEERING WHEEL CALIBRATION — sweep ±max with FFB spike detection
@@ -5199,7 +5793,7 @@
       msg = `FFB spike detected on one side (${side}). Estimated max steering angle: ${nextMax}°.`;
       cls = "warn";
     } else if(!sawData){
-      msg = `No FFB effects received from the game. Max angle kept at ${origMax}°. Start a game with FFB enabled in vJoy and try again.`;
+      msg = `No FFB effects received. Calibration only works with games that support FFB (with FFB enabled in vJoy). Max angle kept at ${origMax}°.`;
       cls = "warn";
     } else {
       msg = `No FFB lock spike detected within ±${Math.round(sweepHalf)}°. Max angle kept at ${origMax}°.`;
@@ -5337,6 +5931,10 @@
     if(cal.active) return;
     if(!state.wsConnected){
       setCalStatus("Connect to the PC server before calibrating.", "bad");
+      return;
+    }
+    if(state.controllerMode){
+      setCalStatus("Steering wheel calibration uses vJoy Force Feedback and is unavailable in Controller Mode (X360).", "warn");
       return;
     }
     cancelReturn();
@@ -5592,7 +6190,9 @@
     const a = wrap180(gyro.roll - gyro.zero);
     let n = clamp(a / state.gyroRange, -1, 1);
     n = Math.sign(n) * Math.pow(Math.abs(n), state.gyroExpo);
-    state.rotation = clamp(n * STEER_REF_HALF_RANGE, -state.halfRange, state.halfRange);
+    state.rotation = state.controllerMode
+      ? n * state.halfRange
+      : clamp(n * STEER_REF_HALF_RANGE, -state.halfRange, state.halfRange);
     updateWheelVisual();
     updateGyroCircleTransform();
   }
@@ -5988,6 +6588,10 @@
     base.ffbEffects = deepClone(state.ffbEffects);
     base.ffbEffectIntensities = deepClone(state.ffbEffectIntensities);
     base.forzaMode = !!state.forzaMode;
+    base.controllerMode = !!state.controllerMode;
+    base.controllerClutchLB = !!state.controllerClutchLB;
+    base.controllerRumbleEnabled = !!state.controllerRumbleEnabled;
+    base.controllerRumbleStrength = Math.round(state.controllerRumbleStrength * 100) / 100;
     base.flipUI = !!state.flipUI;
     base.gyroMode = !!state.gyroMode;
     base.gyroRange = state.gyroRange;
@@ -5996,6 +6600,7 @@
     base.throttleMode = state.throttleMode;
     base.brakeMode = state.brakeMode;
     base.clutchMode = state.clutchMode;
+    base.clutchEnabled = !!state.clutchEnabled;
     base.pedalCurveSlideMode = deepClone(state.pedalCurveSlideMode);
     base.pedalCurves = deepClone(state.pedalCurves);
     base.customButtons = state.customButtons.map(btn => {
@@ -6003,6 +6608,12 @@
       delete out.pressed;
       return out;
     });
+    base.controllerButtons = state.controllerButtons.map(btn => {
+      const out = deepClone(btn);
+      delete out.pressed;
+      return out;
+    });
+    base.controllerAux = deepClone(state.controllerAux);
     return base;
   }
 
@@ -6016,6 +6627,8 @@
       b.pressed = false;
       if(customBtnEls[i]) customBtnEls[i].classList.remove("active");
     });
+    state.controllerButtons.forEach(b => { b.pressed = false; });
+    state.controllerNavButtons = {};
     state.forzaButtons = {};
   }
 
@@ -6027,9 +6640,9 @@
     const raw = parseInt(angleVal, 10);
     const angle = (!isNaN(raw)) ? clamp(raw, 90, 1800) : 900;
     slider.value = angle;
-    readout.textContent = angle + "°";
     [...presetRow.children].forEach(b=>b.classList.toggle("selected", parseInt(b.dataset.angle,10)===angle));
     setMaxAngle(angle);
+    updateAngleReadout();
   }
 
   function applyUserSettings(rawSettings){
@@ -6110,6 +6723,7 @@
       });
       state.pedalCurves = mergedCurves;
       renderPedalModes();
+      setClutchEnabled(typeof merged.clutchEnabled === "boolean" ? merged.clutchEnabled : true, false);
 
       if(curveModal && !curveModal.classList.contains("hidden")){
         updateModalSlideBtn();
@@ -6132,11 +6746,55 @@
         nextBtns.push(btn);
       }
       state.customButtons = nextBtns;
+
+      const defCtrlBtns = createDefaultControllerButtons();
+      const rawCtrlBtns = Array.isArray(merged.controllerButtons) ? merged.controllerButtons : defCtrlBtns;
+      const nextCtrlBtns = [];
+      for(let i = 0; i < 6; i++){
+        const fb = defCtrlBtns[i] || { label: `BUTTON ${i+1}`, xboxBtn: "" };
+        const src = isPlainObject(rawCtrlBtns[i]) ? rawCtrlBtns[i] : {};
+        nextCtrlBtns.push({
+          ...deepClone(src),
+          label: (typeof src.label === "string" ? src.label : fb.label).trim().toUpperCase().slice(0, 14),
+          xboxBtn: sanitizeXboxBtn(src.xboxBtn !== undefined ? src.xboxBtn : fb.xboxBtn),
+          pressed: false
+        });
+      }
+      state.controllerButtons = nextCtrlBtns;
+
+      const defAux = createDefaultControllerAux();
+      const rawAux = isPlainObject(merged.controllerAux) ? merged.controllerAux : {};
+      const nextAux = {};
+      CONTROLLER_AUX_DEFS.forEach(def => {
+        nextAux[def.id] = sanitizeControllerAuxBinding(
+          Object.prototype.hasOwnProperty.call(rawAux, def.id) ? rawAux[def.id] : defAux[def.id],
+          def.keyDefault
+        );
+      });
+      state.controllerAux = nextAux;
+
+      const rmbPct = Math.round(clamp(
+        typeof merged.controllerRumbleStrength === "number" ? merged.controllerRumbleStrength : 1.0,
+        0.0, 2.0
+      ) * 100);
+      if(controllerRumbleSlider) controllerRumbleSlider.value = rmbPct;
+      if(controllerRumbleReadout) controllerRumbleReadout.textContent = rmbPct + "%";
+      state.controllerRumbleStrength = rmbPct / 100;
+      setControllerClutchLB(typeof merged.controllerClutchLB === "boolean" ? merged.controllerClutchLB : true, false);
+      setControllerRumbleEnabled(typeof merged.controllerRumbleEnabled === "boolean" ? merged.controllerRumbleEnabled : true, false);
+
       renderAllCustomButtons();
       buildCustomConfigUI();
+      buildControllerConfigUI();
 
       setFfbMode(!!merged.ffbMode, false);
-      setForzaMode(!!merged.forzaMode, false);
+      if(merged.controllerMode){
+        setForzaMode(false, false);
+        setControllerMode(true, false);
+      } else {
+        setControllerMode(false, false);
+        setForzaMode(!!merged.forzaMode, false);
+      }
       setFlipUI(!!merged.flipUI, false);
       setGridLock(!!merged.gridLock, false);
       setGyroMode(!!merged.gyroMode, false);
@@ -6660,6 +7318,18 @@
       state.ffbHint = m.hint || "";
       state.ffbSeen = !!m.seen;
       renderFfbStatus();
+    } else if(m.type === "controller_status"){
+      state.controllerAvailable = !!m.available;
+      state.controllerAttached = !!m.attached;
+      state.controllerBackend = m.backend || "";
+      state.controllerReason = m.reason || "";
+      state.vjoyAvailable = m.vjoy_available !== undefined ? !!m.vjoy_available : state.vjoyAvailable;
+      state.vjoyReason = m.vjoy_reason || "";
+      renderControllerStatus();
+    } else if(m.type === "rumble"){
+      if(!state.controllerMode || !state.controllerRumbleEnabled) return;
+      const v = clamp(+m.v || 0, 0, 1);
+      haptics.set(clamp(v * state.controllerRumbleStrength, 0, 1));
     } else if(m.type === "users_list"){
       state.knownUsers = Array.isArray(m.users) ? m.users.filter(u => typeof u === "string") : [];
       renderUserChips();
@@ -6903,7 +7573,7 @@
     });
   }
 
-  const presetRow = $("preset-row"), slider = $("angle-slider"), readout = $("angle-readout");
+  const presetRow = $("preset-row"), slider = $("angle-slider");
   presetRow.addEventListener("click", (e)=>{
     if(cal.active) return;
     const btn = e.target.closest(".preset-btn");
@@ -6988,6 +7658,8 @@
     if(bmode) state.brakeMode = sanitizePedalMode(bmode);
     if(clmode) state.clutchMode = sanitizePedalMode(clmode);
     renderPedalModes();
+    const clutchParam = params.get("clutch");
+    if(clutchParam !== null) setClutchEnabled(clutchParam !== "0" && clutchParam !== "false", false);
     renderFfbEffectsUI();
 
     const ffbs = parseInt(params.get("ffbs"), 10);
@@ -7001,6 +7673,7 @@
     if(params.get("ffbinv") !== null) setFfbInvert(params.get("ffbinv") === "1");
     if(params.get("ffb") !== null) setFfbMode(params.get("ffb") === "1", false);
     if(params.get("forza") !== null) setForzaMode(params.get("forza") === "1", false);
+    if(params.get("controller") !== null) setControllerMode(params.get("controller") === "1" || params.get("controller") === "true", false);
     const flipParam = params.get("flip") !== null ? params.get("flip") : params.get("flipui");
     if(flipParam !== null) setFlipUI(flipParam === "1" || flipParam === "true", false);
     const gRangeParam = params.get("gyroRange") || params.get("grange");

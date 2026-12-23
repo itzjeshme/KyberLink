@@ -109,6 +109,7 @@ flowchart TD
     - **Buttons:** `128` (minimum `18+` required for Forza Mode)
     - **POV Hat Switch:** `0`
     - **Force Feedback:** Tick **Enable Effects** and enable the desired FFB effect checkboxes
+- **ViGEmBus Driver *(optional, for Controller Mode)*:** Install [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) to emulate a virtual Xbox 360 controller (`ViGEmClient.dll` is included next to `server.py`).
 - **Python:** Python 3.10+ (tested on 3.11+)
 - **Host OS:** Windows 10/11
 - **Mobile Device:** Android 7.0+ (or iOS 13+) with a modern browser
@@ -182,6 +183,17 @@ To play Forza games, a few additional steps are required:
 - Ensure the `RZ` axis (handbrake) and buttons are enabled for Device 1 in **Configure vJoy**.
 - Apply the Windows Registry entries by double-clicking [`vjoy.reg`](vjoy.reg) in Windows (requires Administrator permission; this only adds the GameInput `RacingWheel` mapping under `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GameInput\Devices\1234BEAD00010004`).
 - In the KyberLink mobile controller, turn on Forza Mode (**Settings → General → Forza Mode**).
+
+## Controller Mode (Xbox 360)
+
+For games that do not support steering wheels or DirectInput devices, KyberLink can emulate a virtual **Xbox 360 controller** via **ViGEmBus**:
+
+- **Driver requirement:** Install [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) and keep `ViGEmClient.dll` next to `server.py` (included; uses built-in `ctypes`, no extra pip dependencies), or optionally install `vgamepad` (`pip install vgamepad`) as a fallback.
+- If **vJoy** is not installed, `server.py` can still start in Controller Mode as long as ViGEm is available.
+- Enable it under **Settings → General → Controller Mode (Xbox 360)** (or add `&controller=1` to the bookmark URL). It is mutually exclusive with Forza Mode and neutralizes vJoy while active.
+- **Default mapping:** Steering → Left Stick X (`sThumbLX`), Throttle → Right Trigger (`bRightTrigger`), Brake → Left Trigger (`bLeftTrigger`), Clutch → optional `LB` (when Clutch is enabled), plus top-bar `VIEW` (Back), `MENU` (Start), `A`, and `B` buttons.
+- **Customizable buttons:** Remap the 6-button grid (Xbox 360 buttons) and wheel auxiliary controls (Xbox 360 buttons or PC keyboard fallback keys) under **Settings → Buttons Grid**.
+- **Rumble haptics:** XInput `LargeMotor` / `SmallMotor` vibration notifications from the game are streamed back to phone vibration and reflected on the `X360` badge.
 
 ## Recommended settings
 

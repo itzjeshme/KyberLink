@@ -116,6 +116,10 @@ FORZA_BRAKE_AXIS = "RX"         # AxisIndex 3, Invert=1
 FORZA_CLUTCH_AXIS = "RY"        # AxisIndex 4, Invert=1
 FORZA_HANDBRAKE_AXIS = "RZ"     # AxisIndex 5, Invert=0
 
+# Controller Mode — virtual Xbox 360 gamepad via ViGEmBus (ViGEmClient.dll or vgamepad fallback)
+CONTROLLER_MODE_DEFAULT = False
+VIGEM_CONNECT_RETRY_S = 5.0     # matches x360ce ConnectRetryMs = 5000
+
 OUTPUT_HZ = 120             # how often vJoy is updated (phone sends at 60Hz)
 
 # Steering shaping. The phone already applies your Max Steering Angle, so
@@ -256,6 +260,474 @@ class VJoy:
 
 
 vjoy: "VJoy | None" = None
+
+
+# =====================================================================
+# Virtual Xbox 360 Controller (ViGEmBus via ViGEmClient.dll / vgamepad)
+# =====================================================================
+# Matches x360ce v4's ViGEmClient P/Invoke surface and XUSB_REPORT layout:
+#   wButtons (u2), bLeftTrigger (u1), bRightTrigger (u1),
+#   sThumbLX/LY/RX/RY (i2), plus PVIGEM_X360_NOTIFICATION rumble callback.
+
+VIGEM_ERROR_NONE = 0x20000000
+VIGEM_ERROR_NAMES = {
+    0x20000000: "NONE",
+    0xE0000001: "BUS_NOT_FOUND (install ViGEmBus driver)",
+    0xE0000002: "NO_FREE_SLOT (max virtual controllers reached)",
+    0xE0000003: "INVALID_TARGET",
+    0xE0000004: "REMOVAL_FAILED",
+    0xE0000005: "ALREADY_CONNECTED",
+    0xE0000006: "TARGET_UNINITIALIZED",
+    0xE0000007: "TARGET_NOT_PLUGGED_IN",
+    0xE0000008: "BUS_VERSION_MISMATCH (update ViGEmBus driver)",
+    0xE0000009: "BUS_ACCESS_FAILED",
+    0xE0000010: "CALLBACK_ALREADY_REGISTERED",
+    0xE0000011: "CALLBACK_NOT_FOUND",
+    0xE0000012: "BUS_ALREADY_CONNECTED",
+}
+
+XUSB_BUTTON_BITS = {
+    "dpad_up": 0x0001, "up": 0x0001,
+    "dpad_down": 0x0002, "down": 0x0002,
+    "dpad_left": 0x0004, "left": 0x0004,
+    "dpad_right": 0x0008, "right": 0x0008,
+    "start": 0x0010, "menu": 0x0010,
+    "back": 0x0020, "view": 0x0020,
+    "ls": 0x0040, "l3": 0x0040, "left_thumb": 0x0040,
+    "rs": 0x0080, "r3": 0x0080, "right_thumb": 0x0080,
+    "lb": 0x0100, "left_shoulder": 0x0100,
+    "rb": 0x0200, "right_shoulder": 0x0200,
+    "guide": 0x0400, "xbox": 0x0400,
+    "a": 0x1000,
+    "b": 0x2000,
+    "x": 0x4000,
+    "y": 0x8000,
+}
+
+XUSB_BUTTON_CANONICAL = {
+    "dpad_up": "DPAD_UP",
+    "dpad_down": "DPAD_DOWN",
+    "dpad_left": "DPAD_LEFT",
+    "dpad_right": "DPAD_RIGHT",
+    "start": "START",
+    "back": "BACK",
+    "ls": "LS",
+    "rs": "RS",
+    "lb": "LB",
+    "rb": "RB",
+    "guide": "GUIDE",
+    "a": "A",
+    "b": "B",
+    "x": "X",
+    "y": "Y",
+}
+
+
+class XUsbReport(ctypes.Structure):
+    _fields_ = [
+        ("wButtons", ctypes.c_uint16),
+        ("bLeftTrigger", ctypes.c_uint8),
+        ("bRightTrigger", ctypes.c_uint8),
+        ("sThumbLX", ctypes.c_int16),
+        ("sThumbLY", ctypes.c_int16),
+        ("sThumbRX", ctypes.c_int16),
+        ("sThumbRY", ctypes.c_int16),
+    ]
+
+
+class ViGEmError(RuntimeError):
+    def __init__(self, message: str, code: "int | None" = None):
+        super().__init__(message)
+        self.code = code
+
+
+def _vigem_error_msg(code: int) -> str:
+    unsigned = code & 0xFFFFFFFF
+    name = VIGEM_ERROR_NAMES.get(unsigned)
+    return f"{name} (0x{unsigned:08X})" if name else f"0x{unsigned:08X}"
+
+
+def _encode_axis_i16(v: float) -> int:
+    v = max(-1.0, min(1.0, float(v)))
+    return int(round(v * 32767.0)) if v >= 0.0 else int(round(v * 32768.0))
+
+
+def _encode_trigger_u8(v: float) -> int:
+    return int(round(max(0.0, min(1.0, float(v))) * 255.0))
+
+
+def _buttons_to_mask(buttons: dict) -> int:
+    mask = 0
+    if not isinstance(buttons, dict):
+        return 0
+    for name, pressed in buttons.items():
+        if not pressed:
+            continue
+        bit = XUSB_BUTTON_BITS.get(str(name).strip().lower())
+        if bit:
+            mask |= bit
+    return mask
+
+
+def _mask_to_names(mask: int) -> list[str]:
+    names = []
+    for key, label in XUSB_BUTTON_CANONICAL.items():
+        if mask & XUSB_BUTTON_BITS[key]:
+            names.append(label)
+    return names
+
+
+_VIGEM_NOTIF_CB = (
+    ctypes.WINFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_void_p)
+    if hasattr(ctypes, "WINFUNCTYPE")
+    else ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_uint8, ctypes.c_void_p)
+)
+
+
+class VirtualXbox360:
+    """Virtual Xbox 360 gamepad using ViGEmClient.dll (ctypes) with optional vgamepad fallback."""
+
+    def __init__(self):
+        self.backend = ""
+        self.available = False
+        self.reason = "not initialized"
+        self.attached = False
+        self._dll = None
+        self._client = None
+        self._target = None
+        self._notif_cb = None
+        self._vg_pad = None
+        self._vg_mod = None
+        self._last_report = None
+        self._last_connect_attempt = 0.0
+        self._rumble_lock = threading.Lock()
+        self._large_motor = 0
+        self._small_motor = 0
+        self._led_number = 0
+        self._probe()
+
+    @staticmethod
+    def _find_vigem_dll():
+        sub = "x64" if struct.calcsize("P") == 8 else "x86"
+        here = Path(__file__).resolve().parent
+        candidates = [
+            here / "ViGEmClient.dll",
+            here / sub / "ViGEmClient.dll",
+            here / "ViGEmClient" / sub / "ViGEmClient.dll",
+        ]
+        for env in ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"):
+            base = os.environ.get(env)
+            if base:
+                bp = Path(base)
+                candidates.extend([
+                    bp / "Nefarius Software Solutions" / "ViGEmBus" / "ViGEmClient.dll",
+                    bp / "Nefarius Software Solutions" / "ViGEmBus" / sub / "ViGEmClient.dll",
+                    bp / "ViGEmClient" / sub / "ViGEmClient.dll",
+                    bp / "ViGEmClient" / "ViGEmClient.dll",
+                ])
+        for path in candidates:
+            if path.exists():
+                try:
+                    return ctypes.CDLL(str(path)), f"ViGEmClient.dll ({path.name})"
+                except OSError:
+                    continue
+        try:
+            return ctypes.CDLL("ViGEmClient.dll"), "ViGEmClient.dll"
+        except OSError:
+            return None, ""
+
+    def _bind_dll(self, dll) -> None:
+        u32 = ctypes.c_uint32
+        vp = ctypes.c_void_p
+        dll.vigem_alloc.argtypes = []
+        dll.vigem_alloc.restype = vp
+        dll.vigem_free.argtypes = [vp]
+        dll.vigem_free.restype = None
+        dll.vigem_connect.argtypes = [vp]
+        dll.vigem_connect.restype = u32
+        dll.vigem_disconnect.argtypes = [vp]
+        dll.vigem_disconnect.restype = None
+        dll.vigem_target_x360_alloc.argtypes = []
+        dll.vigem_target_x360_alloc.restype = vp
+        dll.vigem_target_free.argtypes = [vp]
+        dll.vigem_target_free.restype = None
+        dll.vigem_target_add.argtypes = [vp, vp]
+        dll.vigem_target_add.restype = u32
+        dll.vigem_target_remove.argtypes = [vp, vp]
+        dll.vigem_target_remove.restype = u32
+        dll.vigem_target_is_attached.argtypes = [vp]
+        dll.vigem_target_is_attached.restype = ctypes.c_bool
+        dll.vigem_target_x360_update.argtypes = [vp, vp, XUsbReport]
+        dll.vigem_target_x360_update.restype = u32
+        dll.vigem_target_x360_register_notification.argtypes = [vp, vp, _VIGEM_NOTIF_CB, vp]
+        dll.vigem_target_x360_register_notification.restype = u32
+        dll.vigem_target_x360_unregister_notification.argtypes = [vp]
+        dll.vigem_target_x360_unregister_notification.restype = None
+
+    def _probe(self) -> None:
+        dll, label = self._find_vigem_dll()
+        if dll is not None:
+            try:
+                self._bind_dll(dll)
+                self._dll = dll
+                self.backend = label
+                # Quick bus connectivity check without plugging a virtual pad yet
+                client = dll.vigem_alloc()
+                if not client:
+                    self.available = False
+                    self.reason = "vigem_alloc() failed"
+                    return
+                try:
+                    err = dll.vigem_connect(client) & 0xFFFFFFFF
+                    if err == VIGEM_ERROR_NONE:
+                        dll.vigem_disconnect(client)
+                        self.available = True
+                        self.reason = ""
+                    else:
+                        self.available = False
+                        self.reason = _vigem_error_msg(err)
+                finally:
+                    dll.vigem_free(client)
+                return
+            except Exception as exc:
+                self._dll = None
+                self.reason = f"ViGEmClient.dll load error: {exc}"
+
+        try:
+            import vgamepad as vg  # type: ignore
+            self._vg_mod = vg
+            self.backend = "vgamepad"
+            self.available = True
+            self.reason = ""
+            return
+        except Exception as exc:
+            if not self.reason or self.reason == "not initialized":
+                self.reason = (
+                    "ViGEmClient.dll not found (and optional vgamepad not installed). "
+                    "Install ViGEmBus + place ViGEmClient.dll next to server.py, or pip install vgamepad."
+                )
+            else:
+                self.reason = f"{self.reason}; vgamepad unavailable ({exc})"
+            self.available = False
+
+    def _on_rumble(self, _client, _target, large_motor: int, small_motor: int, led_number: int, _user_data) -> None:
+        with self._rumble_lock:
+            self._large_motor = int(large_motor) & 0xFF
+            self._small_motor = int(small_motor) & 0xFF
+            self._led_number = int(led_number) & 0xFF
+
+    def get_rumble(self) -> tuple[int, int, int]:
+        with self._rumble_lock:
+            return self._large_motor, self._small_motor, self._led_number
+
+    def _clear_rumble(self) -> None:
+        with self._rumble_lock:
+            self._large_motor = 0
+            self._small_motor = 0
+
+    def connect(self, force: bool = False) -> bool:
+        if self.attached:
+            return True
+        now = time.monotonic()
+        if not force and self._last_connect_attempt and (now - self._last_connect_attempt) < VIGEM_CONNECT_RETRY_S:
+            return False
+        self._last_connect_attempt = now
+
+        if self._dll is not None:
+            client = None
+            target = None
+            try:
+                client = self._dll.vigem_alloc()
+                if not client:
+                    raise ViGEmError("vigem_alloc() returned NULL")
+                err = self._dll.vigem_connect(client) & 0xFFFFFFFF
+                if err != VIGEM_ERROR_NONE:
+                    raise ViGEmError(_vigem_error_msg(err), err)
+                target = self._dll.vigem_target_x360_alloc()
+                if not target:
+                    raise ViGEmError("vigem_target_x360_alloc() returned NULL")
+                err = self._dll.vigem_target_add(client, target) & 0xFFFFFFFF
+                if err != VIGEM_ERROR_NONE:
+                    raise ViGEmError(_vigem_error_msg(err), err)
+                self._client = client
+                self._target = target
+                self._notif_cb = _VIGEM_NOTIF_CB(self._on_rumble)
+                reg_err = self._dll.vigem_target_x360_register_notification(
+                    client, target, self._notif_cb, None
+                ) & 0xFFFFFFFF
+                if reg_err != VIGEM_ERROR_NONE:
+                    print(f"\n[X360] WARNING: rumble notification refused: {_vigem_error_msg(reg_err)}")
+                    self._notif_cb = None
+                self.attached = True
+                self.available = True
+                self.reason = ""
+                self._last_report = None
+                self.reset()
+                print(f"\n[X360] Virtual Xbox 360 controller connected ({self.backend})")
+                return True
+            except Exception as exc:
+                self.reason = str(exc)
+                self.available = False
+                if target:
+                    try:
+                        self._dll.vigem_target_remove(client, target)
+                    except Exception:
+                        pass
+                    try:
+                        self._dll.vigem_target_free(target)
+                    except Exception:
+                        pass
+                if client:
+                    try:
+                        self._dll.vigem_disconnect(client)
+                    except Exception:
+                        pass
+                    try:
+                        self._dll.vigem_free(client)
+                    except Exception:
+                        pass
+                self._client = None
+                self._target = None
+                self._notif_cb = None
+                print(f"\n[X360] Could not connect virtual controller: {self.reason}")
+                return False
+
+        if self._vg_mod is not None:
+            try:
+                pad = self._vg_mod.VX360Gamepad()
+                def _vg_cb(client, target, large_motor, small_motor, led_number, user_data):
+                    self._on_rumble(client, target, large_motor, small_motor, led_number, user_data)
+                try:
+                    pad.register_notification(callback_function=_vg_cb)
+                    self._notif_cb = _vg_cb
+                except Exception as exc:
+                    print(f"\n[X360] WARNING: vgamepad rumble callback unavailable: {exc}")
+                    self._notif_cb = None
+                self._vg_pad = pad
+                self.attached = True
+                self.available = True
+                self.reason = ""
+                self._last_report = None
+                self.reset()
+                print(f"\n[X360] Virtual Xbox 360 controller connected ({self.backend})")
+                return True
+            except Exception as exc:
+                self.reason = str(exc)
+                self.available = False
+                self._vg_pad = None
+                print(f"\n[X360] Could not connect vgamepad controller: {self.reason}")
+                return False
+
+        return False
+
+    def update(self, buttons_mask: int, lt: int, rt: int, lx: int, ly: int = 0, rx: int = 0, ry: int = 0) -> None:
+        if not self.attached:
+            return
+        buttons_mask = int(buttons_mask) & 0xFFFF
+        lt = max(0, min(255, int(lt)))
+        rt = max(0, min(255, int(rt)))
+        lx = max(-32768, min(32767, int(lx)))
+        ly = max(-32768, min(32767, int(ly)))
+        rx = max(-32768, min(32767, int(rx)))
+        ry = max(-32768, min(32767, int(ry)))
+        state_tuple = (buttons_mask, lt, rt, lx, ly, rx, ry)
+        if state_tuple == self._last_report:
+            return
+
+        if self._dll is not None and self._client and self._target:
+            report = XUsbReport(
+                wButtons=buttons_mask,
+                bLeftTrigger=lt,
+                bRightTrigger=rt,
+                sThumbLX=lx,
+                sThumbLY=ly,
+                sThumbRX=rx,
+                sThumbRY=ry,
+            )
+            err = self._dll.vigem_target_x360_update(self._client, self._target, report) & 0xFFFFFFFF
+            if err != VIGEM_ERROR_NONE:
+                self.reason = _vigem_error_msg(err)
+                print(f"\n[X360] Report refused: {self.reason}")
+                self.disconnect()
+                return
+            self._last_report = state_tuple
+            return
+
+        if self._vg_pad is not None:
+            pad = self._vg_pad
+            pad.report.wButtons = buttons_mask
+            pad.report.bLeftTrigger = lt
+            pad.report.bRightTrigger = rt
+            pad.report.sThumbLX = lx
+            pad.report.sThumbLY = ly
+            pad.report.sThumbRX = rx
+            pad.report.sThumbRY = ry
+            pad.update()
+            self._last_report = state_tuple
+
+    def reset(self) -> None:
+        """Equivalent to x360ce SetToRest(): zero all axes, triggers, and buttons."""
+        self._last_report = None
+        if self.attached:
+            self.update(0, 0, 0, 0, 0, 0, 0)
+        self._clear_rumble()
+
+    def disconnect(self) -> None:
+        if not self.attached and self._client is None and self._vg_pad is None:
+            return
+        try:
+            self.reset()
+        except Exception:
+            pass
+        if self._dll is not None:
+            if self._target and self._notif_cb is not None:
+                try:
+                    self._dll.vigem_target_x360_unregister_notification(self._target)
+                except Exception:
+                    pass
+            if self._client and self._target:
+                try:
+                    self._dll.vigem_target_remove(self._client, self._target)
+                except Exception:
+                    pass
+            if self._target:
+                try:
+                    self._dll.vigem_target_free(self._target)
+                except Exception:
+                    pass
+            if self._client:
+                try:
+                    self._dll.vigem_disconnect(self._client)
+                except Exception:
+                    pass
+                try:
+                    self._dll.vigem_free(self._client)
+                except Exception:
+                    pass
+            self._client = None
+            self._target = None
+            self._notif_cb = None
+        if self._vg_pad is not None:
+            try:
+                self._vg_pad.reset()
+                self._vg_pad.update()
+            except Exception:
+                pass
+            self._vg_pad = None
+            self._notif_cb = None
+        was_attached = self.attached
+        self.attached = False
+        self._last_report = None
+        self._clear_rumble()
+        if was_attached:
+            print("\n[X360] Virtual Xbox 360 controller disconnected")
+
+    def close(self) -> None:
+        self.disconnect()
+
+
+xbox_pad: "VirtualXbox360 | None" = None
+vjoy_reason = ""
 
 
 # =====================================================================
@@ -1085,6 +1557,10 @@ DEFAULT_USER_SETTINGS: dict = {
         "11": 1.0, "texture": 1.0,
     },
     "forzaMode": False,
+    "controllerMode": False,
+    "controllerClutchLB": True,
+    "controllerRumbleEnabled": True,
+    "controllerRumbleStrength": 1.0,
     "flipUI": False,
     "gyroMode": False,
     "gyroRange": 75,
@@ -1093,6 +1569,7 @@ DEFAULT_USER_SETTINGS: dict = {
     "throttleMode": "click",
     "brakeMode": "click",
     "clutchMode": "click",
+    "clutchEnabled": True,
     "pedalCurveSlideMode": {
         "throttle": False,
         "brake": False,
@@ -1111,6 +1588,22 @@ DEFAULT_USER_SETTINGS: dict = {
         {"label": "HANDBRAKE", "key": "space"},
         {"label": "GEAR DOWN", "key": "q"},
     ],
+    "controllerButtons": [
+        {"label": "HANDBRAKE", "xboxBtn": "a"},
+        {"label": "CAMERA", "xboxBtn": "y"},
+        {"label": "GEAR UP", "xboxBtn": "rb"},
+        {"label": "LOOK BACK", "xboxBtn": "rs"},
+        {"label": "CANCEL", "xboxBtn": "b"},
+        {"label": "GEAR DOWN", "xboxBtn": "x"},
+    ],
+    "controllerAux": {
+        "horn": "xbox:ls",
+        "leftInd": "xbox:dpad_left",
+        "rightInd": "xbox:dpad_right",
+        "lightFlash": "xbox:dpad_up",
+        "light": "xbox:dpad_up",
+        "wiper": "xbox:dpad_down",
+    },
 }
 
 
@@ -1381,6 +1874,13 @@ class ControllerState:
         self.forza_mode = FORZA_MODE_DEFAULT
         self.handbrake = 0.0
         self.forza_buttons = {}   # button_id (1-based) -> bool
+        # Controller mode (virtual Xbox 360 via ViGEm)
+        self.controller_mode = CONTROLLER_MODE_DEFAULT and not FORZA_MODE_DEFAULT
+        self.controller_clutch_lb = True
+        self.controller_rumble_enabled = True
+        self.xbox_buttons = {}    # button name -> bool
+        self.rumble_text = ""
+        self.rumble_short = ""
         self.pedal_direct = False
         # Active user profile
         self.current_user = None
@@ -1457,25 +1957,41 @@ async def output_loop():
                 controller.out_brake = approach(controller.out_brake, brk_target, BRAKE_RISE, BRAKE_FALL, dt)
                 controller.out_clutch = approach(controller.out_clutch, clt_target, CLUTCH_RISE, CLUTCH_FALL, dt)
 
-            if controller.forza_mode:
-                # Forza mode: steer normal, pedals inverted (0=full, max=released)
-                vjoy.set_axis(FORZA_STEER_AXIS, (controller.out_steer + 1.0) / 2.0)
-                vjoy.set_axis(FORZA_THROTTLE_AXIS, 1.0 - controller.out_throttle)
-                vjoy.set_axis(FORZA_BRAKE_AXIS, 1.0 - controller.out_brake)
-                vjoy.set_axis(FORZA_CLUTCH_AXIS, 1.0 - controller.out_clutch)
-                if FORZA_HANDBRAKE_AXIS in vjoy.max:
-                    vjoy.set_axis(FORZA_HANDBRAKE_AXIS, controller.handbrake)
-                # Forza buttons (1-based)
-                for btn_id, pressed in controller.forza_buttons.items():
-                    try:
-                        vjoy.set_btn(btn_id, pressed)
-                    except Exception:
-                        pass
-            else:
-                vjoy.set_axis(STEER_AXIS, (controller.out_steer + 1.0) / 2.0)
-                vjoy.set_axis(THROTTLE_AXIS, controller.out_throttle)
-                vjoy.set_axis(BRAKE_AXIS, controller.out_brake)
-                vjoy.set_axis(CLUTCH_AXIS, controller.out_clutch)
+            if controller.controller_mode:
+                if xbox_pad is not None:
+                    if not xbox_pad.attached:
+                        xbox_pad.connect()
+                    if xbox_pad.attached:
+                        lx = _encode_axis_i16(controller.out_steer)
+                        rt = _encode_trigger_u8(controller.out_throttle)
+                        lt = _encode_trigger_u8(controller.out_brake)
+                        if live:
+                            mask = _buttons_to_mask(controller.xbox_buttons)
+                            if controller.controller_clutch_lb and controller.out_clutch >= 0.5:
+                                mask |= XUSB_BUTTON_BITS["lb"]
+                        else:
+                            mask = 0
+                        xbox_pad.update(mask, lt, rt, lx, 0, 0, 0)
+            elif vjoy is not None:
+                if controller.forza_mode:
+                    # Forza mode: steer normal, pedals inverted (0=full, max=released)
+                    vjoy.set_axis(FORZA_STEER_AXIS, (controller.out_steer + 1.0) / 2.0)
+                    vjoy.set_axis(FORZA_THROTTLE_AXIS, 1.0 - controller.out_throttle)
+                    vjoy.set_axis(FORZA_BRAKE_AXIS, 1.0 - controller.out_brake)
+                    vjoy.set_axis(FORZA_CLUTCH_AXIS, 1.0 - controller.out_clutch)
+                    if FORZA_HANDBRAKE_AXIS in vjoy.max:
+                        vjoy.set_axis(FORZA_HANDBRAKE_AXIS, controller.handbrake)
+                    # Forza buttons (1-based)
+                    for btn_id, pressed in controller.forza_buttons.items():
+                        try:
+                            vjoy.set_btn(btn_id, pressed)
+                        except Exception:
+                            pass
+                else:
+                    vjoy.set_axis(STEER_AXIS, (controller.out_steer + 1.0) / 2.0)
+                    vjoy.set_axis(THROTTLE_AXIS, controller.out_throttle)
+                    vjoy.set_axis(BRAKE_AXIS, controller.out_brake)
+                    vjoy.set_axis(CLUTCH_AXIS, controller.out_clutch)
         except Exception:
             traceback.print_exc()
 
@@ -1502,17 +2018,94 @@ def _cond_for_phone(c: list) -> list:
     return [kind, round(centre, 4), round(kpos * g, 4), round(kneg * g, 4), round(spos * g, 4), round(sneg * g, 4), round(dead, 4)]
 
 
+def controller_status_message() -> str:
+    ok = xbox_pad is not None and (xbox_pad.available or xbox_pad.attached)
+    return json.dumps({
+        "type": "controller_status",
+        "available": ok,
+        "attached": bool(xbox_pad and xbox_pad.attached),
+        "backend": xbox_pad.backend if xbox_pad else "",
+        "reason": "" if ok else (xbox_pad.reason if xbox_pad else "virtual Xbox 360 backend was not initialized"),
+        "vjoy_available": vjoy is not None,
+        "vjoy_reason": "" if vjoy is not None else vjoy_reason,
+    })
+
+
 async def ffb_loop():
-    """While the phone is in FFB mode: sample the effect engine and stream the result to it."""
+    """While the phone is connected: stream DirectInput FFB (vJoy) or XInput rumble (Controller mode)."""
     period = 1.0 / FFB_HZ
     last_live = False
     last_status = None
+    last_rumble_live = False
+    last_ctrl_status = None
     while True:
         await asyncio.sleep(period)
         try:
-            s = ffb_engine.sample(time.perf_counter(), controller.ffb_effects, controller.ffb_effect_intensities)
             ws = controller.ws
-            if ws is None or not controller.ffb_enabled:
+            if ws is None:
+                controller.ffb_text = ""
+                controller.ffb_short = ""
+                controller.rumble_text = ""
+                controller.rumble_short = ""
+                last_live, last_status = False, None
+                last_rumble_live, last_ctrl_status = False, None
+                continue
+
+            ctrl_status = (
+                id(ws),
+                controller.controller_mode,
+                bool(xbox_pad and xbox_pad.available),
+                bool(xbox_pad and xbox_pad.attached),
+                xbox_pad.reason if xbox_pad else "",
+                vjoy is not None,
+            )
+            if ctrl_status != last_ctrl_status:
+                last_ctrl_status = ctrl_status
+                await ws.send(controller_status_message())
+
+            if controller.controller_mode:
+                controller.ffb_text = ""
+                controller.ffb_short = ""
+                last_live, last_status = False, None
+                if xbox_pad is not None and xbox_pad.attached and controller.controller_rumble_enabled:
+                    if controller.injection_enabled:
+                        large_u8, small_u8, led_num = xbox_pad.get_rumble()
+                    else:
+                        large_u8, small_u8, led_num = 0, 0, 0
+                    large = large_u8 / 255.0
+                    small = small_u8 / 255.0
+                    vib = min(1.0, max(large, small * 0.75))
+                    if large > 0.002 or small > 0.002:
+                        controller.rumble_text = f"  RMB L{large*100:3.0f}% S{small*100:3.0f}%"
+                        controller.rumble_short = f" R{vib*100:2.0f}%"
+                    else:
+                        controller.rumble_text = ""
+                        controller.rumble_short = ""
+                    live_r = large > 0.002 or small > 0.002
+                    if live_r or last_rumble_live:
+                        msg = {
+                            "type": "rumble",
+                            "large": round(large, 4),
+                            "small": round(small, 4),
+                            "v": round(vib, 4),
+                            "led": led_num,
+                        }
+                        await ws.send(json.dumps(msg, separators=(",", ":")))
+                        last_rumble_live = live_r
+                else:
+                    controller.rumble_text = ""
+                    controller.rumble_short = ""
+                    if last_rumble_live:
+                        await ws.send(json.dumps({"type": "rumble", "large": 0.0, "small": 0.0, "v": 0.0, "led": 0}, separators=(",", ":")))
+                        last_rumble_live = False
+                continue
+
+            controller.rumble_text = ""
+            controller.rumble_short = ""
+            last_rumble_live = False
+
+            s = ffb_engine.sample(time.perf_counter(), controller.ffb_effects, controller.ffb_effect_intensities)
+            if not controller.ffb_enabled:
                 controller.ffb_text = ""
                 controller.ffb_short = ""
                 last_live, last_status = False, None
@@ -1553,6 +2146,7 @@ async def ffb_loop():
                 last_live = live
         except websockets.exceptions.ConnectionClosed:
             last_live, last_status = False, None
+            last_rumble_live, last_ctrl_status = False, None
         except Exception:
             traceback.print_exc()
 
@@ -1594,13 +2188,49 @@ def release_all_forza_buttons() -> None:
     controller.forza_buttons = {}
 
 
+def release_all_xbox_buttons() -> None:
+    controller.xbox_buttons = {}
+    if xbox_pad and xbox_pad.attached:
+        try:
+            xbox_pad.reset()
+        except Exception:
+            pass
+
+
+def neutralize_vjoy() -> None:
+    if vjoy is None:
+        return
+    release_all_forza_buttons()
+    try:
+        if controller.forza_mode:
+            vjoy.set_axis(FORZA_STEER_AXIS, 0.5)
+            vjoy.set_axis(FORZA_THROTTLE_AXIS, 1.0)
+            vjoy.set_axis(FORZA_BRAKE_AXIS, 1.0)
+            vjoy.set_axis(FORZA_CLUTCH_AXIS, 1.0)
+            if FORZA_HANDBRAKE_AXIS in vjoy.max:
+                vjoy.set_axis(FORZA_HANDBRAKE_AXIS, 0.0)
+        else:
+            if STEER_AXIS in vjoy.max:
+                vjoy.set_axis(STEER_AXIS, 0.5)
+            if THROTTLE_AXIS in vjoy.max:
+                vjoy.set_axis(THROTTLE_AXIS, 0.0)
+            if BRAKE_AXIS in vjoy.max:
+                vjoy.set_axis(BRAKE_AXIS, 0.0)
+            if CLUTCH_AXIS in vjoy.max:
+                vjoy.set_axis(CLUTCH_AXIS, 0.0)
+    except Exception:
+        pass
+
+
 def toggle_injection() -> None:
     controller.injection_enabled = not controller.injection_enabled
     if controller.injection_enabled:
-        print(f"\n[{PAUSE_HOTKEY_NAME}] ENGAGED — phone controls the vJoy device")
+        target = "virtual Xbox 360 controller" if controller.controller_mode else "vJoy device"
+        print(f"\n[{PAUSE_HOTKEY_NAME}] ENGAGED — phone controls the {target}")
     else:
         release_all_keys()
         release_all_forza_buttons()
+        release_all_xbox_buttons()
         print(f"\n[{PAUSE_HOTKEY_NAME}] PAUSED — wheel centered, pedals released")
 
 
@@ -1646,6 +2276,7 @@ async def watchdog():
             print("\n[!] No signal for {:.1f}s — centering wheel and releasing inputs".format(WATCHDOG_TIMEOUT))
             release_all_keys()
             release_all_forza_buttons()
+            release_all_xbox_buttons()
             controller.connected_addr = None
 
 
@@ -1710,7 +2341,37 @@ async def handle_control_message(websocket, data: dict) -> None:
         if wanted_ffb != controller.ffb_enabled:
             controller.ffb_enabled = wanted_ffb
             print(f"\n[FFB] phone switched to {'FORCE FEEDBACK' if wanted_ffb else 'NORMAL'} mode")
+        has_ctrl = "controller" in data
+        has_forza = "forza" in data
+        wanted_controller = bool(data.get("controller", controller.controller_mode))
         wanted_forza = bool(data.get("forza", controller.forza_mode))
+        if wanted_controller and wanted_forza:
+            if has_forza and not has_ctrl:
+                wanted_controller = False
+            else:
+                wanted_forza = False
+        if "controller_clutch_lb" in data:
+            controller.controller_clutch_lb = bool(data.get("controller_clutch_lb"))
+        if "controller_rumble" in data:
+            controller.controller_rumble_enabled = bool(data.get("controller_rumble"))
+        if wanted_controller != controller.controller_mode:
+            controller.controller_mode = wanted_controller
+            print(f"\n[X360] Controller mode {'ENABLED' if wanted_controller else 'DISABLED'}")
+            release_all_keys()
+            if controller.controller_mode:
+                controller.forza_mode = False
+                neutralize_vjoy()
+                controller.handbrake = 0.0
+                if xbox_pad is not None:
+                    xbox_pad.connect(force=True)
+            else:
+                release_all_xbox_buttons()
+                if xbox_pad is not None:
+                    xbox_pad.disconnect()
+            await websocket.send(controller_status_message())
+        elif wanted_controller and xbox_pad is not None and not xbox_pad.attached:
+            xbox_pad.connect(force=True)
+            await websocket.send(controller_status_message())
         if wanted_forza != controller.forza_mode:
             controller.forza_mode = wanted_forza
             print(f"\n[FORZA] Forza mode {'ENABLED' if wanted_forza else 'DISABLED'}")
@@ -1887,42 +2548,42 @@ async def handle_client(websocket):
                 custom_keys = {}
 
             horn_state = data.get("Horn_State")
-            if horn_state is not None and not controller.forza_mode:
+            if horn_state is not None and not controller.forza_mode and not controller.controller_mode:
                 if horn_state:
                     custom_keys["h"] = True
                 elif "h" not in custom_keys and controller.custom_key_states.get("h", False):
                     custom_keys["h"] = False
 
             left_ind_state = data.get("Left_Indicator_State")
-            if left_ind_state is not None and not controller.forza_mode:
+            if left_ind_state is not None and not controller.forza_mode and not controller.controller_mode:
                 if left_ind_state:
                     custom_keys["9"] = True
                 elif "9" not in custom_keys and controller.custom_key_states.get("9", False):
                     custom_keys["9"] = False
 
             right_ind_state = data.get("Right_Indicator_State")
-            if right_ind_state is not None and not controller.forza_mode:
+            if right_ind_state is not None and not controller.forza_mode and not controller.controller_mode:
                 if right_ind_state:
                     custom_keys["0"] = True
                 elif "0" not in custom_keys and controller.custom_key_states.get("0", False):
                     custom_keys["0"] = False
 
             flash_state = data.get("Light_Flash_State")
-            if flash_state is not None and not controller.forza_mode:
+            if flash_state is not None and not controller.forza_mode and not controller.controller_mode:
                 if flash_state:
                     custom_keys["6"] = True
                 elif "6" not in custom_keys and controller.custom_key_states.get("6", False):
                     custom_keys["6"] = False
 
             light_state = data.get("Light_State")
-            if light_state is not None and not controller.forza_mode:
+            if light_state is not None and not controller.forza_mode and not controller.controller_mode:
                 if light_state:
                     custom_keys["7"] = True
                 elif "7" not in custom_keys and controller.custom_key_states.get("7", False):
                     custom_keys["7"] = False
 
             wiper_state = data.get("Wiper_State")
-            if wiper_state is not None and not controller.forza_mode:
+            if wiper_state is not None and not controller.forza_mode and not controller.controller_mode:
                 if wiper_state:
                     custom_keys["8"] = True
                 elif "8" not in custom_keys and controller.custom_key_states.get("8", False):
@@ -1937,6 +2598,15 @@ async def handle_client(websocket):
             forza_btns = data.get("Forza_Buttons", {})
             if isinstance(forza_btns, dict):
                 controller.forza_buttons = {int(k): bool(v) for k, v in forza_btns.items() if str(k).isdigit()}
+            ctrl_btns = data.get("Controller_Buttons", {})
+            if isinstance(ctrl_btns, dict):
+                controller.xbox_buttons = {
+                    str(k).strip().lower(): bool(v)
+                    for k, v in ctrl_btns.items()
+                    if str(k).strip().lower() in XUSB_BUTTON_BITS
+                }
+            elif controller.controller_mode:
+                controller.xbox_buttons = {}
             controller.connected_addr = addr
             controller.last_update = time.time()
 
@@ -1950,18 +2620,32 @@ async def handle_client(websocket):
                 status = f" PAUSED — press {PAUSE_HOTKEY_NAME} to engage"
 
             active_keys = ",".join(k.upper() for k, v in custom_keys.items() if v) or "-"
-            if controller.forza_mode:
+            if controller.controller_mode:
+                mask = _buttons_to_mask(controller.xbox_buttons)
+                if controller.controller_clutch_lb and controller.out_clutch >= 0.5:
+                    mask |= XUSB_BUTTON_BITS["lb"]
+                active_x = ",".join(_mask_to_names(mask)) or "-"
+                btn_display = f"X360 [{active_x}]"
+                compact_btn = f"X[{active_x}]"
+                if active_keys != "-":
+                    btn_display += f" KEYS [{active_keys}]"
+                    compact_btn += f"K[{active_keys}]"
+                ffb_text = controller.rumble_text
+                compact_ffb = controller.rumble_short
+            elif controller.forza_mode:
                 active_forza = ",".join(f"B{k}" for k, v in controller.forza_buttons.items() if v) or "-"
                 btn_display = f"FORZA [{active_forza}]"
                 compact_btn = f"FZ[{active_forza}]"
                 if active_keys != "-":
                     btn_display += f" KEYS [{active_keys}]"
                     compact_btn += f"K[{active_keys}]"
+                ffb_text = controller.ffb_text if controller.ffb_enabled else ""
+                compact_ffb = controller.ffb_short if controller.ffb_enabled else ""
             else:
                 btn_display = f"KEYS [{active_keys}]"
                 compact_btn = f"[{active_keys}]"
-            ffb_text = controller.ffb_text if controller.ffb_enabled else ""
-            compact_ffb = controller.ffb_short if controller.ffb_enabled else ""
+                ffb_text = controller.ffb_text if controller.ffb_enabled else ""
+                compact_ffb = controller.ffb_short if controller.ffb_enabled else ""
             compact_status = "" if controller.injection_enabled else " PAUSED"
             _write_status_line(
                 steer, controller.out_steer,
@@ -1977,6 +2661,7 @@ async def handle_client(websocket):
         if controller.ws is websocket:
             release_all_keys()
             release_all_forza_buttons()
+            release_all_xbox_buttons()
             controller.connected_addr = None
             controller.ws = None
             controller.ffb_enabled = False
@@ -1984,6 +2669,8 @@ async def handle_client(websocket):
             controller.ffb_effect_intensities = {}
             controller.ffb_text = ""
             controller.ffb_short = ""
+            controller.rumble_text = ""
+            controller.rumble_short = ""
             controller.current_user = None
             # Reset Forza state
             controller.handbrake = 0.0
@@ -2030,6 +2717,8 @@ def _make_http_handler(directory: Path, tls_enabled: bool = False):
                     "ws_port": WS_PORT,
                     "tls": tls_enabled,
                     "users": settings_db.list_usernames(),
+                    "vjoy_available": vjoy is not None,
+                    "vigem_available": bool(xbox_pad and (xbox_pad.available or xbox_pad.attached)),
                 }).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -2066,6 +2755,15 @@ def format_startup_banner(local_ip: str, tls: bool, ffb_ready: bool, ffb_reason:
         if tls else
         "Disabled (HTTP/WS — add cert.pem & key.pem for gyro)"
     )
+    if vjoy is not None:
+        vjoy_status = f"Device {VJOY_DEVICE_ID} (Steer={STEER_AXIS}, Throttle={THROTTLE_AXIS}, Brake={BRAKE_AXIS}, Clutch={CLUTCH_AXIS})"
+    else:
+        vjoy_status = f"Unavailable ({vjoy_reason or 'not installed'})"
+    if xbox_pad is not None and (xbox_pad.available or xbox_pad.attached):
+        state_note = "attached" if xbox_pad.attached else "ready — enable Controller Mode in app"
+        vigem_status = f"{xbox_pad.backend} ({state_note})"
+    else:
+        vigem_status = f"Unavailable ({xbox_pad.reason if xbox_pad else 'not initialized'})"
     ffb_status = (
         "Ready (enable in app settings)"
         if ffb_ready else
@@ -2075,7 +2773,7 @@ def format_startup_banner(local_ip: str, tls: bool, ffb_ready: bool, ffb_reason:
     rule = "-" * 64
     lines = [
         divider,
-        "  KyberLink — vJoy Server",
+        "  KyberLink — Steering & Xbox 360 Controller Server",
         divider,
         "",
         "  Direct Link (auto-connect):",
@@ -2086,7 +2784,8 @@ def format_startup_banner(local_ip: str, tls: bool, ffb_ready: bool, ffb_reason:
         f"    Host: {local_ip}  |  Port: {WS_PORT}",
         "",
         rule,
-        f"  vJoy:     Device {VJOY_DEVICE_ID} (Steer={STEER_AXIS}, Throttle={THROTTLE_AXIS}, Brake={BRAKE_AXIS}, Clutch={CLUTCH_AXIS})",
+        f"  vJoy:     {vjoy_status}",
+        f"  X360:     {vigem_status}",
         f"  FFB:      {ffb_status}",
         f"  TLS:      {tls_status}",
         f"  Profiles: {SETTINGS_FILE}",
@@ -2098,7 +2797,7 @@ def format_startup_banner(local_ip: str, tls: bool, ffb_ready: bool, ffb_reason:
 
 
 async def main():
-    global vjoy, ffb_bridge
+    global vjoy, xbox_pad, ffb_bridge, vjoy_reason
     script_dir = Path(__file__).resolve().parent
     if not (script_dir / "index.html").exists():
         print(f"WARNING: index.html not found in {script_dir} — the phone won't have anything to load.")
@@ -2106,6 +2805,7 @@ async def main():
 
     try:
         vjoy = VJoy(VJOY_DEVICE_ID)
+        vjoy_reason = ""
         for axis in {STEER_AXIS, THROTTLE_AXIS, BRAKE_AXIS, CLUTCH_AXIS,
                      FORZA_THROTTLE_AXIS, FORZA_BRAKE_AXIS, FORZA_CLUTCH_AXIS, FORZA_HANDBRAKE_AXIS}:
             try:
@@ -2113,8 +2813,24 @@ async def main():
             except VJoyError as e:
                 print(f"  [!] Axis {axis}: {e}")
     except VJoyError as e:
-        print(f"ERROR: {e}")
+        vjoy = None
+        vjoy_reason = str(e)
+        print(f"  [!] vJoy unavailable: {vjoy_reason}")
+
+    xbox_pad = VirtualXbox360()
+    if not xbox_pad.available:
+        print(f"  [!] Controller Mode (ViGEm) unavailable: {xbox_pad.reason}")
+
+    if vjoy is None and not xbox_pad.available:
+        print("ERROR: Neither vJoy nor ViGEm (ViGEmClient.dll / vgamepad) is available.")
         sys.exit(1)
+
+    if vjoy is None and xbox_pad.available:
+        controller.controller_mode = True
+        controller.forza_mode = False
+        xbox_pad.connect(force=True)
+    elif controller.controller_mode and xbox_pad.available:
+        xbox_pad.connect(force=True)
 
     # Windows timers default to ~15.6ms; ask for 1ms so the 120Hz loop is real.
     try:
@@ -2124,35 +2840,41 @@ async def main():
 
     # Start with a centered wheel and released pedals.
     # Initialise Forza axes first so normal mode defaults aren't overwritten when FORZA_MODE_DEFAULT is False.
-    try:
-        vjoy.set_axis(FORZA_THROTTLE_AXIS, 1.0)
-        vjoy.set_axis(FORZA_BRAKE_AXIS, 1.0)
-        vjoy.set_axis(FORZA_CLUTCH_AXIS, 1.0)
-        vjoy.set_axis(FORZA_HANDBRAKE_AXIS, 0.0)
-    except Exception:
-        pass
-    if not FORZA_MODE_DEFAULT:
-        vjoy.set_axis(STEER_AXIS, 0.5)
-        vjoy.set_axis(THROTTLE_AXIS, 0.0)
-        vjoy.set_axis(BRAKE_AXIS, 0.0)
-        vjoy.set_axis(CLUTCH_AXIS, 0.0)
-    else:
-        vjoy.set_axis(FORZA_STEER_AXIS, 0.5)
+    if vjoy is not None:
+        try:
+            vjoy.set_axis(FORZA_THROTTLE_AXIS, 1.0)
+            vjoy.set_axis(FORZA_BRAKE_AXIS, 1.0)
+            vjoy.set_axis(FORZA_CLUTCH_AXIS, 1.0)
+            vjoy.set_axis(FORZA_HANDBRAKE_AXIS, 0.0)
+        except Exception:
+            pass
+        if not FORZA_MODE_DEFAULT:
+            vjoy.set_axis(STEER_AXIS, 0.5)
+            vjoy.set_axis(THROTTLE_AXIS, 0.0)
+            vjoy.set_axis(BRAKE_AXIS, 0.0)
+            vjoy.set_axis(CLUTCH_AXIS, 0.0)
+        else:
+            vjoy.set_axis(FORZA_STEER_AXIS, 0.5)
 
-    # Force feedback is optional: if it can't start, steering and pedals still work.
-    ffb_bridge = VJoyFfb(vjoy, ffb_engine)
-    try:
-        ffb_ready = ffb_bridge.start()
-    except Exception as e:
-        ffb_bridge.ok, ffb_bridge.reason = False, f"could not start force feedback ({e})"
+        # Force feedback is optional: if it can't start, steering and pedals still work.
+        ffb_bridge = VJoyFfb(vjoy, ffb_engine)
+        try:
+            ffb_ready = ffb_bridge.start()
+        except Exception as e:
+            ffb_bridge.ok, ffb_bridge.reason = False, f"could not start force feedback ({e})"
+            ffb_ready = False
+        ffb_reason = ffb_bridge.reason
+    else:
+        ffb_bridge = None
         ffb_ready = False
+        ffb_reason = "vJoy unavailable (Controller Mode uses XInput rumble)"
 
     tls = load_tls()
     start_http_server(script_dir, tls)
     start_hotkey_listener()
     local_ip = get_local_ip()
 
-    print(format_startup_banner(local_ip, bool(tls), ffb_ready, ffb_bridge.reason))
+    print(format_startup_banner(local_ip, bool(tls), ffb_ready, ffb_reason))
 
     asyncio.create_task(output_loop())
     asyncio.create_task(watchdog())
@@ -2169,5 +2891,8 @@ if __name__ == "__main__":
     finally:
         release_all_keys()
         release_all_forza_buttons()
+        release_all_xbox_buttons()
+        if xbox_pad:
+            xbox_pad.close()
         if vjoy:
             vjoy.close()

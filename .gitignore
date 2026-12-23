@@ -21,3 +21,6 @@ temp.md
 # Local TLS certificates
 cert.pem
 key.pem
+
+# Local reference binaries
+x360ce.exe
