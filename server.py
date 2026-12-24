@@ -1586,17 +1586,17 @@ def _utc_now_iso() -> str:
 def _default_pedal_curve(press: bool) -> dict:
     if press:
         return {
-            "duration": 0.5,
+            "duration": 0.2,
             "keyframes": [
-                {"t": 0.0, "val": 0.0, "handleIn": {"dt": -0.1, "dval": -20.0}, "handleOut": {"dt": 0.167, "dval": 33.333}},
-                {"t": 0.5, "val": 100.0, "handleIn": {"dt": -0.167, "dval": -33.333}, "handleOut": {"dt": 0.1, "dval": 20.0}},
+                {"t": 0.0, "val": 0.0, "handleIn": {"dt": -0.04, "dval": -20.0}, "handleOut": {"dt": 0.067, "dval": 33.333}},
+                {"t": 0.2, "val": 100.0, "handleIn": {"dt": -0.067, "dval": -33.333}, "handleOut": {"dt": 0.04, "dval": 20.0}},
             ],
         }
     return {
-        "duration": 0.5,
+        "duration": 0.2,
         "keyframes": [
-            {"t": 0.0, "val": 100.0, "handleIn": {"dt": -0.1, "dval": 20.0}, "handleOut": {"dt": 0.167, "dval": -33.333}},
-            {"t": 0.5, "val": 0.0, "handleIn": {"dt": -0.167, "dval": 33.333}, "handleOut": {"dt": 0.1, "dval": -20.0}},
+            {"t": 0.0, "val": 100.0, "handleIn": {"dt": -0.04, "dval": 20.0}, "handleOut": {"dt": 0.067, "dval": -33.333}},
+            {"t": 0.2, "val": 0.0, "handleIn": {"dt": -0.067, "dval": 33.333}, "handleOut": {"dt": 0.04, "dval": -20.0}},
         ],
     }
 
@@ -1609,14 +1609,14 @@ DEFAULT_USER_SETTINGS: dict = {
     "ffbInvert": False,
     "ffbStrength": 1.0,
     "ffbEffects": {
-        "1": True, "2": True, "3": True, "4": True, "5": True,
-        "6": True, "7": True, "8": True, "9": True, "10": True,
+        "1": True, "2": False, "3": True, "4": True, "5": True,
+        "6": True, "7": True, "8": False, "9": False, "10": False,
         "11": True, "texture": True,
     },
     "ffbEffectIntensities": {
-        "1": 1.0, "2": 1.0, "3": 1.0, "4": 1.0, "5": 1.0,
-        "6": 1.0, "7": 1.0, "8": 1.0, "9": 1.0, "10": 1.0,
-        "11": 1.0, "texture": 1.0,
+        "1": 0.3, "2": 1.0, "3": 1.2, "4": 0.8, "5": 0.7,
+        "6": 0.7, "7": 0.7, "8": 1.0, "9": 1.0, "10": 1.0,
+        "11": 0.3, "texture": 1.3,
     },
     "forzaMode": False,
     "controllerMode": False,
@@ -1625,7 +1625,7 @@ DEFAULT_USER_SETTINGS: dict = {
     "controllerRumbleStrength": 1.0,
     "flipUI": False,
     "gyroMode": False,
-    "gyroRange": 75,
+    "gyroRange": 180,
     "gyroExpo": 1.3,
     "gridLock": False,
     "throttleMode": "click",

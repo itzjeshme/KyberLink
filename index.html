@@ -1158,6 +1158,53 @@
     min-width:170px; cursor:pointer;
   }
   .mode-select:focus{ outline:none; border-color:var(--amber); }
+  .setting-reset-btn{
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-1);
+    font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.04em;
+    padding:3px 7px; border-radius:4px; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:3px;
+    flex:0 0 auto; line-height:1.15; white-space:nowrap;
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .setting-reset-btn:hover,
+  .setting-reset-btn:active{
+    border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.1);
+  }
+  .setting-reset-btn:disabled{
+    opacity:.4; cursor:not-allowed; border-color:var(--line); color:var(--text-1); background:var(--bg-2);
+  }
+  .setting-reset-btn.icon-only{
+    width:24px; height:24px; padding:0; font-size:12px; border-radius:4px;
+  }
+  .slider-head-right{
+    display:inline-flex; align-items:center; gap:6px; flex:0 0 auto;
+  }
+  .mode-select-wrap{
+    display:inline-flex; align-items:center; gap:6px; flex:0 0 auto;
+  }
+  .drawer-label-row{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;
+  }
+  .drawer-label-row .drawer-label{
+    margin-bottom:0;
+  }
+  .custom-cfg-row .setting-reset-btn.icon-only{
+    width:30px; height:32px; flex:0 0 30px;
+  }
+  .ffb-effect-slider-row .setting-reset-btn.icon-only{
+    width:24px; height:22px; flex:0 0 24px; font-size:11px;
+  }
+  .duration-reset-btn{
+    background:none; border:none; border-left:1px solid var(--line); color:var(--text-1);
+    font-family:var(--mono); font-size:11px; font-weight:700;
+    width:20px; height:18px; margin-left:2px; padding-left:4px;
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+    border-radius:0 3px 3px 0;
+  }
+  .duration-reset-btn:hover,
+  .duration-reset-btn:active{
+    color:var(--amber); background:rgba(255,106,0,.15);
+  }
 
   /* ---------- Force feedback ---------- */
   #ffb-badge{
@@ -1896,11 +1943,14 @@
               <span class="drawer-label">Game Mode</span>
               <div class="mode-toggle-row">
                 <label class="mode-label" for="game-mode-select">MODE</label>
-                <select id="game-mode-select" class="mode-select" aria-label="Game Mode">
-                  <option value="normal">Normal (Wheel)</option>
-                  <option value="forza">Forza Horizon</option>
-                  <option value="controller">Controller (Xbox 360)</option>
-                </select>
+                <div class="mode-select-wrap">
+                  <select id="game-mode-select" class="mode-select" aria-label="Game Mode">
+                    <option value="normal">Normal (Wheel)</option>
+                    <option value="forza">Forza Horizon</option>
+                    <option value="controller">Controller (Xbox 360)</option>
+                  </select>
+                  <button type="button" class="setting-reset-btn icon-only" id="game-mode-reset-btn" title="Reset Game Mode to Normal (Wheel)" aria-label="Reset Game Mode to default">↺</button>
+                </div>
               </div>
               <div id="controller-options" class="hidden">
                 <div class="mode-toggle-row">
@@ -1919,7 +1969,10 @@
                 </div>
                 <div class="slider-head" style="margin-top:8px;">
                   <span class="drawer-label">Rumble strength</span>
-                  <span id="controller-rumble-readout">100%</span>
+                  <div class="slider-head-right">
+                    <span id="controller-rumble-readout">100%</span>
+                    <button type="button" class="setting-reset-btn icon-only" id="controller-rumble-reset-btn" title="Reset Rumble Strength to 100%" aria-label="Reset Rumble Strength to default">↺</button>
+                  </div>
                 </div>
                 <input type="range" id="controller-rumble-slider" min="0" max="200" step="5" value="100">
               </div>
@@ -1961,14 +2014,20 @@
                 </div>
                 <div class="slider-head">
                   <span class="drawer-label">Phone tilt for full lock</span>
-                  <span id="gyro-range-readout">75°</span>
+                  <div class="slider-head-right">
+                    <span id="gyro-range-readout">180°</span>
+                    <button type="button" class="setting-reset-btn icon-only" id="gyro-range-reset-btn" title="Reset Phone Tilt Range to 180°" aria-label="Reset Phone Tilt Range to default">↺</button>
+                  </div>
                 </div>
-                <input type="range" id="gyro-range-slider" min="30" max="180" step="5" value="75">
+                <input type="range" id="gyro-range-slider" min="30" max="180" step="5" value="180">
                 <div class="hint-text">Phone roll degrees from center to full steering lock (both sides).</div>
 
                 <div class="slider-head ffb-gap">
                   <span class="drawer-label">Steering expo</span>
-                  <span id="gyro-expo-readout">1.30</span>
+                  <div class="slider-head-right">
+                    <span id="gyro-expo-readout">1.30</span>
+                    <button type="button" class="setting-reset-btn icon-only" id="gyro-expo-reset-btn" title="Reset Steering Expo to 1.30" aria-label="Reset Steering Expo to default">↺</button>
+                  </div>
                 </div>
                 <input type="range" id="gyro-expo-slider" min="1.0" max="2.5" step="0.05" value="1.3">
                 <div class="hint-text">1.00 = linear; higher values give finer precision near straight-ahead.</div>
@@ -2004,7 +2063,10 @@
               <div id="ffb-options" class="hidden">
                 <div class="slider-head">
                   <span class="drawer-label">Wheel force</span>
-                  <span id="ffbf-readout">100%</span>
+                  <div class="slider-head-right">
+                    <span id="ffbf-readout">100%</span>
+                    <button type="button" class="setting-reset-btn icon-only" id="ffbf-reset-btn" title="Reset Wheel Force to 100%" aria-label="Reset Wheel Force to default">↺</button>
+                  </div>
                 </div>
                 <input type="range" id="ffbf-slider" min="25" max="300" step="5" value="100">
                 <div class="hint-text">How hard the game's force pulls the wheel. Lower it if the wheel shakes or never settles, raise it if it feels weak.</div>
@@ -2020,7 +2082,10 @@
 
                 <div class="slider-head ffb-gap">
                   <span class="drawer-label">Vibration strength</span>
-                  <span id="ffb-readout">100%</span>
+                  <div class="slider-head-right">
+                    <span id="ffb-readout">100%</span>
+                    <button type="button" class="setting-reset-btn icon-only" id="ffb-reset-btn" title="Reset Vibration Strength to 100%" aria-label="Reset Vibration Strength to default">↺</button>
+                  </div>
                 </div>
                 <input type="range" id="ffb-slider" min="25" max="300" step="5" value="100">
                 <div class="hint-text">Let go of the slider to feel a test buzz.</div>
@@ -2031,6 +2096,7 @@
                     <div class="ffb-effects-actions">
                       <button type="button" class="ffb-action-btn" id="ffb-all-on">ALL ON</button>
                       <button type="button" class="ffb-action-btn" id="ffb-all-off">ALL OFF</button>
+                      <button type="button" class="ffb-action-btn" id="ffb-effects-reset" title="Reset all vibration effects and intensities to defaults" aria-label="Reset all vibration effects to defaults">↺ RESET</button>
                     </div>
                   </div>
                   <div class="hint-text" style="margin-top:2px; margin-bottom:8px;">Choose which force feedback effects trigger phone vibration and adjust each effect's intensity:</div>
@@ -2044,7 +2110,10 @@
             </div>
 
             <div class="drawer-row">
-              <span class="drawer-label">Steering sensitivity</span>
+              <div class="drawer-label-row">
+                <span class="drawer-label">Steering sensitivity</span>
+                <button type="button" class="setting-reset-btn" id="sens-reset-btn" title="Reset Steering Sensitivity to 1.00" aria-label="Reset Steering Sensitivity to default">↺ RESET</button>
+              </div>
               <div class="sens-row">
                 <button type="button" class="sens-step-btn" id="sens-dec-btn" aria-label="Decrease steering sensitivity">−</button>
                 <input type="number" id="sens-input" min="0.1" max="10" step="any" value="1" inputmode="decimal" aria-label="Steering sensitivity">
@@ -2055,7 +2124,10 @@
             </div>
 
             <div class="drawer-row">
-              <span class="drawer-label">Max steering angle (lock-to-lock)</span>
+              <div class="drawer-label-row">
+                <span class="drawer-label">Max steering angle (lock-to-lock)</span>
+                <button type="button" class="setting-reset-btn" id="angle-reset-btn" title="Reset Max Steering Angle to 900°" aria-label="Reset Max Steering Angle to default">↺ RESET</button>
+              </div>
               <div class="preset-row" id="preset-row">
                 <button class="preset-btn" data-angle="360">360°</button>
                 <button class="preset-btn" data-angle="540">540°</button>
@@ -2202,9 +2274,10 @@
       <div class="curve-tool-group duration-ctrl">
         <span class="duration-label">DURATION:</span>
         <button type="button" class="duration-step-btn" id="curve-dur-minus">−</button>
-        <input type="number" id="curve-duration-input" min="0.1" max="10.0" step="0.1" value="0.5">
+        <input type="number" id="curve-duration-input" min="0.1" max="10.0" step="0.1" value="0.2">
         <span class="duration-unit">s</span>
         <button type="button" class="duration-step-btn" id="curve-dur-plus">+</button>
+        <button type="button" class="duration-reset-btn" id="curve-dur-reset-btn" title="Reset duration to 0.2s" aria-label="Reset curve duration to 0.2 seconds">↺</button>
       </div>
 
       <div class="curve-tool-group actions">
@@ -2261,18 +2334,18 @@
   function createDefaultPedalCurve(press){
     if(press){
       return {
-        duration: 0.5,
+        duration: 0.2,
         keyframes: [
-          { t: 0.0, val: 0.0, handleIn: { dt: -0.1, dval: -20.0 }, handleOut: { dt: 0.167, dval: 33.333 } },
-          { t: 0.5, val: 100.0, handleIn: { dt: -0.167, dval: -33.333 }, handleOut: { dt: 0.1, dval: 20.0 } }
+          { t: 0.0, val: 0.0, handleIn: { dt: -0.04, dval: -20.0 }, handleOut: { dt: 0.067, dval: 33.333 } },
+          { t: 0.2, val: 100.0, handleIn: { dt: -0.067, dval: -33.333 }, handleOut: { dt: 0.04, dval: 20.0 } }
         ]
       };
     }
     return {
-      duration: 0.5,
+      duration: 0.2,
       keyframes: [
-        { t: 0.0, val: 100.0, handleIn: { dt: -0.1, dval: 20.0 }, handleOut: { dt: 0.167, dval: -33.333 } },
-        { t: 0.5, val: 0.0, handleIn: { dt: -0.167, dval: 33.333 }, handleOut: { dt: 0.1, dval: -20.0 } }
+        { t: 0.0, val: 100.0, handleIn: { dt: -0.04, dval: 20.0 }, handleOut: { dt: 0.067, dval: -33.333 } },
+        { t: 0.2, val: 0.0, handleIn: { dt: -0.067, dval: 33.333 }, handleOut: { dt: 0.04, dval: -20.0 } }
       ]
     };
   }
@@ -2351,15 +2424,15 @@
   function createDefaultFfbEffects(){
     return {
       "1": true,       // Constant Force
-      "2": true,       // Ramp Force
+      "2": false,      // Ramp Force
       "4": true,       // Sine Wave
       "3": true,       // Square Wave
       "5": true,       // Triangle Wave
       "6": true,       // Sawtooth Up
       "7": true,       // Sawtooth Down
-      "8": true,       // Spring
-      "9": true,       // Damper
-      "10": true,      // Inertia
+      "8": false,      // Spring
+      "9": false,      // Damper
+      "10": false,     // Inertia
       "11": true,      // Friction
       "texture": true  // Road Texture / Bumps
     };
@@ -2367,18 +2440,18 @@
 
   function createDefaultFfbEffectIntensities(){
     return {
-      "1": 1.0,
+      "1": 0.3,
       "2": 1.0,
-      "4": 1.0,
-      "3": 1.0,
-      "5": 1.0,
-      "6": 1.0,
-      "7": 1.0,
+      "4": 0.8,
+      "3": 1.2,
+      "5": 0.7,
+      "6": 0.7,
+      "7": 0.7,
       "8": 1.0,
       "9": 1.0,
       "10": 1.0,
-      "11": 1.0,
-      "texture": 1.0
+      "11": 0.3,
+      "texture": 1.3
     };
   }
 
@@ -2399,7 +2472,7 @@
       controllerRumbleStrength: 1.0,
       flipUI: false,
       gyroMode: false,
-      gyroRange: 75,
+      gyroRange: 180,
       gyroExpo: 1.3,
       gridLock: false,
       throttleMode: "click",
@@ -2520,7 +2593,7 @@
     controllerAux: createDefaultControllerAux(),
     flipUI: false,         // false = wheel left / pedals right, true = pedals left / wheel right (clutch>brake>throttle preserved)
     gyroMode: false,       // false = touch wheel, true = phone tilt steering with split pedals
-    gyroRange: 75,         // phone tilt degrees for full steering lock
+    gyroRange: 180,        // phone tilt degrees for full steering lock
     gyroExpo: 1.3,         // expo curve around center
     gridLock: false,       // true = fit center buttons inside a horizon-locked circle in gyro mode
     gyroNeedsTap: false,   // iOS requires tap to grant DeviceOrientationEvent permission
@@ -2594,6 +2667,7 @@
   const clutchEnabledBtns = [...document.querySelectorAll("#clutch-enabled-group .mode-toggle-btn")];
   const customBtnEls = [...document.querySelectorAll(".custom-btn")];
   const gameModeSelect = $("game-mode-select");
+  const gameModeResetBtn = $("game-mode-reset-btn");
   const gameModeHintEl = $("game-mode-hint");
   const forzaBadge     = $("forza-badge");
   const forzaNavGroup  = $("forza-nav-group");
@@ -2612,6 +2686,7 @@
   const controllerRumbleBtns   = [...document.querySelectorAll("#controller-rumble-group .mode-toggle-btn")];
   const controllerRumbleSlider = $("controller-rumble-slider");
   const controllerRumbleReadout = $("controller-rumble-readout");
+  const controllerRumbleResetBtn = $("controller-rumble-reset-btn");
   const controllerStatusEl  = $("controller-status");
   const appEl          = $("app");
   const flipUiBtns     = [...document.querySelectorAll("#flip-ui-group .mode-toggle-btn")];
@@ -2653,8 +2728,10 @@
   const gyroSettingsEnableBtn = $("gyro-settings-enable-btn");
   const gyroRangeSlider  = $("gyro-range-slider");
   const gyroRangeReadout = $("gyro-range-readout");
+  const gyroRangeResetBtn = $("gyro-range-reset-btn");
   const gyroExpoSlider   = $("gyro-expo-slider");
   const gyroExpoReadout  = $("gyro-expo-readout");
+  const gyroExpoResetBtn = $("gyro-expo-reset-btn");
   const gyroSettingsCenterBtn = $("gyro-settings-center-btn");
   const gyroStatus     = $("gyro-status");
   const gyroLive       = $("gyro-live");
@@ -2670,10 +2747,12 @@
   const calPhaseBadge  = $("cal-phase-badge");
   const calStatusEl    = $("cal-status");
   const angleReadoutEl = $("angle-readout");
+  const angleResetBtn  = $("angle-reset-btn");
   const sensInputEl    = $("sens-input");
   const sensDecBtn     = $("sens-dec-btn");
   const sensIncBtn     = $("sens-inc-btn");
   const sensReadoutEl  = $("sens-readout");
+  const sensResetBtn   = $("sens-reset-btn");
 
   /* ---------------- helpers ---------------- */
   function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
@@ -3860,7 +3939,7 @@
 
   function applyCurvePreset(name) {
     const curveObj = getCurrentCurveObj();
-    const dur = curveObj.duration || 0.5;
+    const dur = curveObj.duration || 0.2;
     const bdt = Math.max(0.05, Math.min(0.2, dur * 0.2));
     const isPress = state.currentEditingTab === "press";
 
@@ -4184,7 +4263,23 @@
   if (curveAddKeyBtn) curveAddKeyBtn.addEventListener("click", addModalKeyAtMidpoint);
   if (curveDelKeyBtn) curveDelKeyBtn.addEventListener("click", deleteModalSelectedKey);
   if (curvePlayBtn) curvePlayBtn.addEventListener("click", toggleModalPlay);
-  if (curveResetBtn) curveResetBtn.addEventListener("click", () => applyCurvePreset("linear"));
+  if (curveResetBtn) curveResetBtn.addEventListener("click", () => {
+    const isPress = state.currentEditingTab === "press";
+    const fresh = createDefaultPedalCurve(isPress);
+    const p = state.currentEditingPedal;
+    state.pedalCurves[p][state.currentEditingTab] = fresh;
+    initEditorForCurrentCurve();
+    savePedalCurves();
+    vibrate(15);
+  });
+
+  const curveDurResetBtn = $("curve-dur-reset-btn");
+  if (curveDurResetBtn) {
+    curveDurResetBtn.addEventListener("click", () => {
+      setCurveDuration(0.2);
+      vibrate(15);
+    });
+  }
 
   document.querySelectorAll("#curve-toolbar .curve-tool-btn[data-preset]").forEach(btn => {
     btn.addEventListener("click", (e) => {
@@ -4910,17 +5005,21 @@
   /* ---- drawer config rows for the 6 custom buttons ---- */
   function buildCustomConfigUI(){
     const list = $("custom-cfg-list");
+    const defaults = createDefaultCustomButtons();
     list.innerHTML = "";
     state.customButtons.slice(0, 6).forEach((cfg, i)=>{
+      const def = defaults[i] || { label: `BUTTON ${i+1}`, key: "" };
       const row = document.createElement("div");
       row.className = "custom-cfg-row";
       row.innerHTML = `
         <span class="cfg-num">${i+1}</span>
         <input class="cfg-label" type="text" maxlength="14" autocomplete="off" value="${cfg.label.replace(/"/g,'&quot;')}">
         <input class="cfg-key" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" value="${cfg.key.replace(/"/g,'&quot;')}">
+        <button type="button" class="setting-reset-btn icon-only" title="Reset button ${i+1} to ${def.label} / ${def.key}" aria-label="Reset custom button ${i+1} to default">↺</button>
       `;
       const labelInput = row.querySelector(".cfg-label");
       const keyInput = row.querySelector(".cfg-key");
+      const resetBtn = row.querySelector(".setting-reset-btn");
       labelInput.addEventListener("input", ()=>{
         cfg.label = labelInput.value.trim().toUpperCase().slice(0,14);
         renderCustomButton(i);
@@ -4933,6 +5032,16 @@
         scheduleSaveUserSettings(false);
       });
       keyInput.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+      resetBtn.addEventListener("click", ()=>{
+        cfg.label = def.label;
+        cfg.key = def.key;
+        labelInput.value = def.label;
+        keyInput.value = def.key;
+        renderCustomButton(i);
+        scheduleSaveUserSettings(true);
+        sendState();
+        vibrate(15);
+      });
       list.appendChild(row);
     });
   }
@@ -4941,8 +5050,11 @@
   function buildControllerConfigUI(){
     const list = $("controller-cfg-list");
     if(list){
+      const defaults = createDefaultControllerButtons();
       list.innerHTML = "";
       state.controllerButtons.slice(0, 6).forEach((cfg, i)=>{
+        const def = defaults[i] || { label: `BUTTON ${i+1}`, xboxBtn: "" };
+        const defOpt = XBOX_BTN_MAP[def.xboxBtn];
         const row = document.createElement("div");
         row.className = "custom-cfg-row";
         const optionsHtml = XBOX_BTN_OPTIONS.map(opt =>
@@ -4952,9 +5064,11 @@
           <span class="cfg-num">${i+1}</span>
           <input class="cfg-label" type="text" maxlength="14" autocomplete="off" value="${(cfg.label || "").replace(/"/g,'&quot;')}">
           <select class="cfg-select" aria-label="Xbox button ${i+1}">${optionsHtml}</select>
+          <button type="button" class="setting-reset-btn icon-only" title="Reset button ${i+1} to ${def.label} / ${defOpt ? defOpt.label : def.xboxBtn}" aria-label="Reset controller button ${i+1} to default">↺</button>
         `;
         const labelInput = row.querySelector(".cfg-label");
         const sel = row.querySelector(".cfg-select");
+        const resetBtn = row.querySelector(".setting-reset-btn");
         labelInput.addEventListener("input", ()=>{
           cfg.label = labelInput.value.trim().toUpperCase().slice(0,14);
           renderCustomButton(i);
@@ -4967,16 +5081,28 @@
           scheduleSaveUserSettings(true);
           sendState();
         });
+        resetBtn.addEventListener("click", ()=>{
+          cfg.label = def.label;
+          cfg.xboxBtn = sanitizeXboxBtn(def.xboxBtn);
+          labelInput.value = def.label;
+          sel.value = cfg.xboxBtn;
+          renderCustomButton(i);
+          scheduleSaveUserSettings(true);
+          sendState();
+          vibrate(15);
+        });
         list.appendChild(row);
       });
     }
 
     const auxList = $("controller-aux-cfg-list");
     if(auxList){
+      const defaultAux = createDefaultControllerAux();
       auxList.innerHTML = "";
       if(!isPlainObject(state.controllerAux)) state.controllerAux = createDefaultControllerAux();
       CONTROLLER_AUX_DEFS.forEach(def => {
         const cur = sanitizeControllerAuxBinding(state.controllerAux[def.id], def.keyDefault);
+        const defBinding = sanitizeControllerAuxBinding(defaultAux[def.id], def.keyDefault);
         state.controllerAux[def.id] = cur;
         const row = document.createElement("div");
         row.className = "custom-cfg-row";
@@ -4990,13 +5116,23 @@
         row.innerHTML = `
           <span class="aux-cfg-label">${def.label}</span>
           <select class="cfg-select" aria-label="${def.label} binding">${opts}</select>
+          <button type="button" class="setting-reset-btn icon-only" title="Reset ${def.label} to default" aria-label="Reset ${def.label} binding to default">↺</button>
         `;
         const sel = row.querySelector(".cfg-select");
+        const resetBtn = row.querySelector(".setting-reset-btn");
         sel.addEventListener("change", ()=>{
           state.controllerAux[def.id] = sanitizeControllerAuxBinding(sel.value, def.keyDefault);
           updateAuxTooltips();
           scheduleSaveUserSettings(true);
           sendState();
+        });
+        resetBtn.addEventListener("click", ()=>{
+          state.controllerAux[def.id] = defBinding;
+          sel.value = defBinding;
+          updateAuxTooltips();
+          scheduleSaveUserSettings(true);
+          sendState();
+          vibrate(15);
         });
         auxList.appendChild(row);
       });
@@ -5224,11 +5360,12 @@
   const FFB_CURVE     = 0.75;   // < 1 boosts weak vibration so small forces can still be felt
 
   const ffbBadge   = $("ffb-badge"),   ffbOptions  = $("ffb-options"), ffbDrawer = $("drawer"),
-        ffbSlider  = $("ffb-slider"),  ffbReadout  = $("ffb-readout"),
-        ffbfSlider = $("ffbf-slider"), ffbfReadout = $("ffbf-readout"),
+        ffbSlider  = $("ffb-slider"),  ffbReadout  = $("ffb-readout"), ffbResetBtn = $("ffb-reset-btn"),
+        ffbfSlider = $("ffbf-slider"), ffbfReadout = $("ffbf-readout"), ffbfResetBtn = $("ffbf-reset-btn"),
         ffbStatus  = $("ffb-status"),  ffbLive     = $("ffb-live"),
         ffbEffectsContainer = $("ffb-effects-container"),
-        ffbAllOnBtn = $("ffb-all-on"), ffbAllOffBtn = $("ffb-all-off");
+        ffbAllOnBtn = $("ffb-all-on"), ffbAllOffBtn = $("ffb-all-off"),
+        ffbEffectsResetBtn = $("ffb-effects-reset");
   const ffbModeBtns = [...document.querySelectorAll("#ffb-mode-group .mode-toggle-btn")];
   const ffbDirBtns  = [...document.querySelectorAll("#ffb-dir-group .mode-toggle-btn")];
 
@@ -5255,11 +5392,14 @@
 
   function renderFfbEffectsUI(){
     if(!ffbEffectsContainer) return;
+    const defaultIntensities = createDefaultFfbEffectIntensities();
     ffbEffectsContainer.innerHTML = "";
     FFB_EFFECT_DEFINITIONS.forEach(def => {
       const isOn = state.ffbEffects[def.id] !== false;
+      const defIntensity = sanitizeEffectIntensity(defaultIntensities[def.id]);
+      const defPct = Math.round(defIntensity * 100);
       const intensity = sanitizeEffectIntensity(
-        state.ffbEffectIntensities ? state.ffbEffectIntensities[def.id] : 1.0
+        state.ffbEffectIntensities ? state.ffbEffectIntensities[def.id] : defIntensity
       );
       const pct = Math.round(intensity * 100);
       const row = document.createElement("div");
@@ -5283,12 +5423,14 @@
           <span class="ffb-effect-slider-label">INTENSITY</span>
           <input type="range" class="ffb-effect-slider" min="0" max="200" step="5" value="${pct}" aria-label="${def.name} intensity">
           <span class="ffb-effect-readout">${pct}%</span>
+          <button type="button" class="setting-reset-btn icon-only ffb-effect-reset-btn" title="Reset ${def.name} intensity to ${defPct}%" aria-label="Reset ${def.name} intensity to default">↺</button>
         </div>
       `;
       const offBtn = row.querySelector('.ffb-effect-toggle-btn[data-val="0"]');
       const onBtn = row.querySelector('.ffb-effect-toggle-btn[data-val="1"]');
       const sliderEl = row.querySelector(".ffb-effect-slider");
       const readoutEl = row.querySelector(".ffb-effect-readout");
+      const resetEl = row.querySelector(".ffb-effect-reset-btn");
 
       offBtn.addEventListener("click", (e)=>{
         e.preventDefault();
@@ -5335,6 +5477,16 @@
         }
       });
 
+      resetEl.addEventListener("click", (e)=>{
+        e.preventDefault();
+        state.ffbEffectIntensities[def.id] = defIntensity;
+        sliderEl.value = defPct;
+        readoutEl.textContent = defPct + "%";
+        scheduleSaveUserSettings(true);
+        sendConfig();
+        vibrate(15);
+      });
+
       ffbEffectsContainer.appendChild(row);
     });
   }
@@ -5365,7 +5517,17 @@
     else haptics.silence();
   }
 
+  function resetAllFfbEffects(){
+    state.ffbEffects = createDefaultFfbEffects();
+    state.ffbEffectIntensities = createDefaultFfbEffectIntensities();
+    renderFfbEffectsUI();
+    saveFfbEffects();
+    sendConfig();
+    vibrate(20);
+  }
+
   if(ffbAllOnBtn) ffbAllOnBtn.addEventListener("click", () => setAllFfbEffects(true));
+  if(ffbEffectsResetBtn) ffbEffectsResetBtn.addEventListener("click", resetAllFfbEffects);
   if(ffbAllOffBtn) ffbAllOffBtn.addEventListener("click", () => setAllFfbEffects(false));
 
   const NO_CONDS = [];
@@ -5685,6 +5847,9 @@
   if(gameModeSelect){
     gameModeSelect.addEventListener("change", ()=> setGameMode(gameModeSelect.value, true));
   }
+  if(gameModeResetBtn){
+    gameModeResetBtn.addEventListener("click", ()=> setGameMode("normal", true));
+  }
 
   function setForzaMode(on, fromTap){
     const next = !!on;
@@ -5820,6 +5985,15 @@
       }
     });
   }
+  if(controllerRumbleResetBtn){
+    controllerRumbleResetBtn.addEventListener("click", ()=>{
+      state.controllerRumbleStrength = 1.0;
+      if(controllerRumbleSlider) controllerRumbleSlider.value = 100;
+      if(controllerRumbleReadout) controllerRumbleReadout.textContent = "100%";
+      scheduleSaveUserSettings(true);
+      vibrate(15);
+    });
+  }
 
   /* ====================================================
      STEERING WHEEL CALIBRATION — sweep ±max with FFB spike detection
@@ -5836,14 +6010,14 @@
   const CAL_EXCLUDED_COND_KINDS = new Set([2, 3, 4]); // 2 = Damper, 3 = Friction, 4 = Inertia
 
   function createCalibrationFfbEffects(){
-    const fx = createDefaultFfbEffects();
-    CAL_EXCLUDED_EFFECTS.forEach(id => { fx[id] = false; });
+    const fx = {};
+    FFB_EFFECT_DEFINITIONS.forEach(def => { fx[def.id] = !CAL_EXCLUDED_EFFECTS.has(def.id); });
     return fx;
   }
 
   function createCalibrationFfbEffectIntensities(){
-    const intensities = createDefaultFfbEffectIntensities();
-    CAL_EXCLUDED_EFFECTS.forEach(id => { intensities[id] = 0.0; });
+    const intensities = {};
+    FFB_EFFECT_DEFINITIONS.forEach(def => { intensities[def.id] = CAL_EXCLUDED_EFFECTS.has(def.id) ? 0.0 : 1.0; });
     return intensities;
   }
 
@@ -5896,6 +6070,7 @@
     if(calCancelBtn) calCancelBtn.classList.toggle("hidden", !busy);
     if(calPhaseBadge) calPhaseBadge.classList.toggle("hidden", !busy);
     if(typeof slider !== "undefined" && slider) slider.disabled = !!busy;
+    if(angleResetBtn) angleResetBtn.disabled = !!busy;
     if(typeof presetRow !== "undefined" && presetRow){
       presetRow.querySelectorAll(".preset-btn").forEach(b => { b.disabled = !!busy; });
     }
@@ -6702,7 +6877,7 @@
 
   function applyGyroRangeUI(val){
     const raw = parseInt(val, 10);
-    const range = !isNaN(raw) ? clamp(raw, 30, 180) : 75;
+    const range = !isNaN(raw) ? clamp(raw, 30, 180) : 180;
     state.gyroRange = range;
     if(gyroRangeSlider) gyroRangeSlider.value = range;
     if(gyroRangeReadout) gyroRangeReadout.textContent = range + "°";
@@ -6863,12 +7038,26 @@
     });
     gyroRangeSlider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
   }
+  if(gyroRangeResetBtn){
+    gyroRangeResetBtn.addEventListener("click", ()=>{
+      applyGyroRangeUI(180);
+      scheduleSaveUserSettings(true);
+      vibrate(15);
+    });
+  }
   if(gyroExpoSlider){
     gyroExpoSlider.addEventListener("input", ()=>{
       applyGyroExpoUI(gyroExpoSlider.value);
       scheduleSaveUserSettings(false);
     });
     gyroExpoSlider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+  }
+  if(gyroExpoResetBtn){
+    gyroExpoResetBtn.addEventListener("click", ()=>{
+      applyGyroExpoUI(1.3);
+      scheduleSaveUserSettings(true);
+      vibrate(15);
+    });
   }
   if(gyroCenterBtn){
     gyroCenterBtn.addEventListener("click", ()=>{
@@ -7766,6 +7955,15 @@
     scheduleSaveUserSettings(false);
   });
   ffbfSlider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
+  if(ffbfResetBtn){
+    ffbfResetBtn.addEventListener("click", ()=>{
+      state.ffbForce = 1.0;
+      ffbfSlider.value = 100;
+      ffbfReadout.textContent = "100%";
+      scheduleSaveUserSettings(true);
+      vibrate(15);
+    });
+  }
 
   ffbSlider.addEventListener("input", ()=>{
     state.ffbStrength = parseInt(ffbSlider.value, 10) / 100;
@@ -7776,6 +7974,15 @@
     scheduleSaveUserSettings(true);
     haptics.preview(Math.pow(clamp(0.5 * state.ffbStrength, 0, 1), FFB_CURVE), 600);   // what a 50% shake feels like at this strength
   });
+  if(ffbResetBtn){
+    ffbResetBtn.addEventListener("click", ()=>{
+      state.ffbStrength = 1.0;
+      ffbSlider.value = 100;
+      ffbReadout.textContent = "100%";
+      scheduleSaveUserSettings(true);
+      vibrate(15);
+    });
+  }
 
   document.addEventListener("visibilitychange", ()=>{
     if(document.hidden){
@@ -7938,6 +8145,22 @@
     if(cal.active) return;
     scheduleSaveUserSettings(true);
   });
+  if(angleResetBtn){
+    angleResetBtn.addEventListener("click", ()=>{
+      if(cal.active) return;
+      applyMaxAngleUI(900);
+      scheduleSaveUserSettings(true);
+      vibrate(15);
+    });
+  }
+
+  if(sensResetBtn){
+    sensResetBtn.addEventListener("click", ()=>{
+      applySteeringSensitivityUI(STEER_SENS_DEFAULT, true);
+      scheduleSaveUserSettings(true);
+      vibrate(15);
+    });
+  }
 
   if(sensDecBtn){
     sensDecBtn.addEventListener("click", ()=>{
