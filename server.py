@@ -191,6 +191,22 @@ class VJoy:
         d.SetAxis.restype = wintypes.BOOL
         d.SetBtn.argtypes = [wintypes.BOOL, wintypes.UINT, ctypes.c_ubyte]
         d.SetBtn.restype = wintypes.BOOL
+        self._get_cont_pov_num = getattr(d, "GetVJDContPovNumber", None)
+        if self._get_cont_pov_num is not None:
+            self._get_cont_pov_num.argtypes = [wintypes.UINT]
+            self._get_cont_pov_num.restype = ctypes.c_int
+        self._get_disc_pov_num = getattr(d, "GetVJDDiscPovNumber", None)
+        if self._get_disc_pov_num is not None:
+            self._get_disc_pov_num.argtypes = [wintypes.UINT]
+            self._get_disc_pov_num.restype = ctypes.c_int
+        self._set_cont_pov = getattr(d, "SetContPov", None)
+        if self._set_cont_pov is not None:
+            self._set_cont_pov.argtypes = [wintypes.DWORD, wintypes.UINT, ctypes.c_ubyte]
+            self._set_cont_pov.restype = wintypes.BOOL
+        self._set_disc_pov = getattr(d, "SetDiscPov", None)
+        if self._set_disc_pov is not None:
+            self._set_disc_pov.argtypes = [ctypes.c_int, wintypes.UINT, ctypes.c_ubyte]
+            self._set_disc_pov.restype = wintypes.BOOL
 
         if not d.vJoyEnabled():
             raise VJoyError("vJoy driver is not installed or not enabled.")
@@ -204,8 +220,10 @@ class VJoy:
         d.ResetVJD(self.id)
 
         self.max = {}
+        self.pov_mode = {}
         self._last = {}
         self._btn_last = {}
+        self._pov_last = {}
 
     @staticmethod
     def _load_dll():
@@ -250,6 +268,49 @@ class VJoy:
         if self._btn_last.get(button_id) != val:
             self.dll.SetBtn(val, self.id, button_id)
             self._btn_last[button_id] = val
+
+    def init_pov(self, pov_id: int = 1) -> str:
+        """Detect continuous (preferred) or discrete POV switch support for 1-based pov_id."""
+        cont_n = self._get_cont_pov_num(self.id) if self._get_cont_pov_num is not None else 0
+        if cont_n >= pov_id and self._set_cont_pov is not None:
+            self.pov_mode[pov_id] = "cont"
+            self.set_pov(pov_id, -1)
+            return "cont"
+        disc_n = self._get_disc_pov_num(self.id) if self._get_disc_pov_num is not None else 0
+        if disc_n >= pov_id and self._set_disc_pov is not None:
+            self.pov_mode[pov_id] = "disc"
+            self.set_pov(pov_id, -1)
+            return "disc"
+        raise VJoyError(
+            f"vJoy device {self.id} has no POV hat switch {pov_id}. "
+            "Enable a Continuous (recommended) or Discrete POV switch in 'Configure vJoy' for D-pad."
+        )
+
+    def set_pov(self, pov_id: int, cont_value: int) -> None:
+        """Set 1-based POV hat switch from hundredths of a degree (0..35999) or -1 for neutral."""
+        mode = self.pov_mode.get(pov_id)
+        if not mode:
+            return
+        val = -1 if cont_value < 0 else int(cont_value) % 36000
+        if mode == "cont":
+            if self._pov_last.get(pov_id) != val:
+                raw = 0xFFFFFFFF if val < 0 else val
+                self._set_cont_pov(raw, self.id, pov_id)
+                self._pov_last[pov_id] = val
+        elif mode == "disc":
+            if val < 0:
+                disc = -1
+            elif val <= 4500 or val >= 31500:
+                disc = 0  # Up / North
+            elif val < 13500:
+                disc = 1  # Right / East
+            elif val <= 22500:
+                disc = 2  # Down / South
+            else:
+                disc = 3  # Left / West
+            if self._pov_last.get(pov_id) != disc:
+                self._set_disc_pov(disc, self.id, pov_id)
+                self._pov_last[pov_id] = disc
 
     def close(self) -> None:
         try:
@@ -1874,6 +1935,7 @@ class ControllerState:
         self.forza_mode = FORZA_MODE_DEFAULT
         self.handbrake = 0.0
         self.forza_buttons = {}   # button_id (1-based) -> bool
+        self.dpad = {"up": False, "down": False, "left": False, "right": False}
         # Controller mode (virtual Xbox 360 via ViGEm)
         self.controller_mode = CONTROLLER_MODE_DEFAULT and not FORZA_MODE_DEFAULT
         self.controller_clutch_lb = True
@@ -1909,6 +1971,25 @@ def shape_steering(v: float) -> float:
     if STEER_EXPO != 1.0:
         a = a ** STEER_EXPO
     return sign * a
+
+
+def _dpad_to_pov(dpad: dict) -> tuple[int, str]:
+    """Convert dpad dict {up, down, left, right} to (continuous POV hundredths-deg or -1, short label)."""
+    if not isinstance(dpad, dict):
+        return -1, ""
+    dx = (1 if dpad.get("right") else 0) - (1 if dpad.get("left") else 0)
+    dy = (1 if dpad.get("up") else 0) - (1 if dpad.get("down") else 0)
+    return {
+        (0, 0): (-1, ""),
+        (0, 1): (0, "U"),
+        (1, 1): (4500, "UR"),
+        (1, 0): (9000, "R"),
+        (1, -1): (13500, "DR"),
+        (0, -1): (18000, "D"),
+        (-1, -1): (22500, "DL"),
+        (-1, 0): (27000, "L"),
+        (-1, 1): (31500, "UL"),
+    }[(dx, dy)]
 
 
 def approach(cur: float, target: float, rise: float, fall: float, dt: float) -> float:
@@ -1967,6 +2048,9 @@ async def output_loop():
                         lt = _encode_trigger_u8(controller.out_brake)
                         if live:
                             mask = _buttons_to_mask(controller.xbox_buttons)
+                            for d_key in ("up", "down", "left", "right"):
+                                if controller.dpad.get(d_key):
+                                    mask |= XUSB_BUTTON_BITS[d_key]
                             if controller.controller_clutch_lb and controller.out_clutch >= 0.5:
                                 mask |= XUSB_BUTTON_BITS["lb"]
                         else:
@@ -1987,11 +2071,23 @@ async def output_loop():
                             vjoy.set_btn(btn_id, pressed)
                         except Exception:
                             pass
+                    # Forza D-pad -> vJoy POV Switch 0 (1-based index 1)
+                    pov_val, _ = _dpad_to_pov(controller.dpad) if live else (-1, "")
+                    try:
+                        vjoy.set_pov(1, pov_val)
+                    except Exception:
+                        pass
                 else:
                     vjoy.set_axis(STEER_AXIS, (controller.out_steer + 1.0) / 2.0)
                     vjoy.set_axis(THROTTLE_AXIS, controller.out_throttle)
                     vjoy.set_axis(BRAKE_AXIS, controller.out_brake)
                     vjoy.set_axis(CLUTCH_AXIS, controller.out_clutch)
+                    # Normal D-pad -> vJoy POV Switch 0 (1-based index 1)
+                    pov_val, _ = _dpad_to_pov(controller.dpad) if live else (-1, "")
+                    try:
+                        vjoy.set_pov(1, pov_val)
+                    except Exception:
+                        pass
         except Exception:
             traceback.print_exc()
 
@@ -2185,6 +2281,10 @@ def release_all_forza_buttons() -> None:
                 vjoy.set_btn(btn_id, False)
             except Exception:
                 pass
+        try:
+            vjoy.set_pov(1, -1)
+        except Exception:
+            pass
     controller.forza_buttons = {}
 
 
@@ -2195,6 +2295,10 @@ def release_all_xbox_buttons() -> None:
             xbox_pad.reset()
         except Exception:
             pass
+
+
+def reset_dpad_state() -> None:
+    controller.dpad = {"up": False, "down": False, "left": False, "right": False}
 
 
 def neutralize_vjoy() -> None:
@@ -2228,6 +2332,7 @@ def toggle_injection() -> None:
         target = "virtual Xbox 360 controller" if controller.controller_mode else "vJoy device"
         print(f"\n[{PAUSE_HOTKEY_NAME}] ENGAGED — phone controls the {target}")
     else:
+        reset_dpad_state()
         release_all_keys()
         release_all_forza_buttons()
         release_all_xbox_buttons()
@@ -2274,6 +2379,7 @@ async def watchdog():
         await asyncio.sleep(0.1)
         if controller.connected_addr and (time.time() - controller.last_update) > WATCHDOG_TIMEOUT:
             print("\n[!] No signal for {:.1f}s — centering wheel and releasing inputs".format(WATCHDOG_TIMEOUT))
+            reset_dpad_state()
             release_all_keys()
             release_all_forza_buttons()
             release_all_xbox_buttons()
@@ -2589,10 +2695,19 @@ async def handle_client(websocket):
                 elif "8" not in custom_keys and controller.custom_key_states.get("8", False):
                     custom_keys["8"] = False
 
+            dpad_raw = data.get("Dpad_State")
+            if isinstance(dpad_raw, dict):
+                controller.dpad = {
+                    "up": bool(dpad_raw.get("up", False)),
+                    "down": bool(dpad_raw.get("down", False)),
+                    "left": bool(dpad_raw.get("left", False)),
+                    "right": bool(dpad_raw.get("right", False)),
+                }
+
             controller.steering = steer
-            controller.throttle = float(data.get("Throttle_Value", 1.0 if data.get("Throttle_State", False) else 0.0))
-            controller.brake = float(data.get("Brake_Value", 1.0 if data.get("Brake_State", False) else 0.0))
-            controller.clutch = float(data.get("Clutch_Value", 1.0 if data.get("Clutch_State", False) else 0.0))
+            controller.throttle = _clamp(float(data.get("Throttle_Value", 1.0 if data.get("Throttle_State", False) else 0.0)), 0.0, 1.0)
+            controller.brake = _clamp(float(data.get("Brake_Value", 1.0 if data.get("Brake_State", False) else 0.0)), 0.0, 1.0)
+            controller.clutch = _clamp(float(data.get("Clutch_Value", 1.0 if data.get("Clutch_State", False) else 0.0)), 0.0, 1.0)
             controller.handbrake = float(data.get("Handbrake_Value", 1.0 if data.get("Handbrake_State", False) else 0.0))
             controller.pedal_direct = bool(data.get("Pedal_Direct", False))
             forza_btns = data.get("Forza_Buttons", {})
@@ -2622,6 +2737,9 @@ async def handle_client(websocket):
             active_keys = ",".join(k.upper() for k, v in custom_keys.items() if v) or "-"
             if controller.controller_mode:
                 mask = _buttons_to_mask(controller.xbox_buttons)
+                for d_key in ("up", "down", "left", "right"):
+                    if controller.dpad.get(d_key):
+                        mask |= XUSB_BUTTON_BITS[d_key]
                 if controller.controller_clutch_lb and controller.out_clutch >= 0.5:
                     mask |= XUSB_BUTTON_BITS["lb"]
                 active_x = ",".join(_mask_to_names(mask)) or "-"
@@ -2633,7 +2751,11 @@ async def handle_client(websocket):
                 ffb_text = controller.rumble_text
                 compact_ffb = controller.rumble_short
             elif controller.forza_mode:
-                active_forza = ",".join(f"B{k}" for k, v in controller.forza_buttons.items() if v) or "-"
+                forza_parts = [f"B{k}" for k, v in controller.forza_buttons.items() if v]
+                _, pov_label = _dpad_to_pov(controller.dpad)
+                if pov_label:
+                    forza_parts.append(f"DPAD:{pov_label}")
+                active_forza = ",".join(forza_parts) or "-"
                 btn_display = f"FORZA [{active_forza}]"
                 compact_btn = f"FZ[{active_forza}]"
                 if active_keys != "-":
@@ -2642,8 +2764,13 @@ async def handle_client(websocket):
                 ffb_text = controller.ffb_text if controller.ffb_enabled else ""
                 compact_ffb = controller.ffb_short if controller.ffb_enabled else ""
             else:
-                btn_display = f"KEYS [{active_keys}]"
-                compact_btn = f"[{active_keys}]"
+                _, pov_label = _dpad_to_pov(controller.dpad)
+                if pov_label:
+                    btn_display = f"KEYS [{active_keys}] DPAD:{pov_label}"
+                    compact_btn = f"[{active_keys}] D:{pov_label}"
+                else:
+                    btn_display = f"KEYS [{active_keys}]"
+                    compact_btn = f"[{active_keys}]"
                 ffb_text = controller.ffb_text if controller.ffb_enabled else ""
                 compact_ffb = controller.ffb_short if controller.ffb_enabled else ""
             compact_status = "" if controller.injection_enabled else " PAUSED"
@@ -2659,6 +2786,7 @@ async def handle_client(websocket):
         print(f"\n[-] Phone disconnected: {addr}")
         _last_status_len = 0
         if controller.ws is websocket:
+            reset_dpad_state()
             release_all_keys()
             release_all_forza_buttons()
             release_all_xbox_buttons()
@@ -2756,7 +2884,8 @@ def format_startup_banner(local_ip: str, tls: bool, ffb_ready: bool, ffb_reason:
         "Disabled (HTTP/WS — add cert.pem & key.pem for gyro)"
     )
     if vjoy is not None:
-        vjoy_status = f"Device {VJOY_DEVICE_ID} (Steer={STEER_AXIS}, Throttle={THROTTLE_AXIS}, Brake={BRAKE_AXIS}, Clutch={CLUTCH_AXIS})"
+        pov_mode = vjoy.pov_mode.get(1, "none")
+        vjoy_status = f"Device {VJOY_DEVICE_ID} (Steer={STEER_AXIS}, Throttle={THROTTLE_AXIS}, Brake={BRAKE_AXIS}, Clutch={CLUTCH_AXIS}, POV1={pov_mode})"
     else:
         vjoy_status = f"Unavailable ({vjoy_reason or 'not installed'})"
     if xbox_pad is not None and (xbox_pad.available or xbox_pad.attached):
@@ -2812,6 +2941,10 @@ async def main():
                 vjoy.init_axis(axis)
             except VJoyError as e:
                 print(f"  [!] Axis {axis}: {e}")
+        try:
+            vjoy.init_pov(1)
+        except VJoyError as e:
+            print(f"  [!] POV 1: {e}")
     except VJoyError as e:
         vjoy = None
         vjoy_reason = str(e)
@@ -2889,6 +3022,7 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nShutting down...")
     finally:
+        reset_dpad_state()
         release_all_keys()
         release_all_forza_buttons()
         release_all_xbox_buttons()

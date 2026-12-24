@@ -433,13 +433,123 @@
     animation: indicator-arrow-blink 0.75s infinite;
   }
 
-  /* ----- Pedal zone: custom buttons on top, pedals below ----- */
+  /* ----- Pedal zone: D-pad + custom buttons on top, pedals below ----- */
   #pedal-zone{ flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
+
+  #controls-top-row{
+    flex:0 0 40%;
+    display:flex; align-items:stretch; min-height:0;
+    background:var(--bg-1);
+    border-bottom:1px solid var(--line);
+  }
+  #dpad-zone{
+    flex:1 1 auto; min-width:0; min-height:0;
+    display:flex; align-items:center; justify-content:center;
+    padding:5px;
+    background:var(--bg-1);
+    border-right:1px solid var(--line);
+  }
+  #dpad{
+    position:relative;
+    width:112px; height:112px;
+    max-width:100%; max-height:100%;
+    aspect-ratio:1 / 1;
+    border-radius:50%;
+    background:radial-gradient(circle at 50% 42%, #1b1f25 0%, #101317 78%, #0c0e11 100%);
+    border:1.5px solid var(--line);
+    box-shadow:inset 0 2px 10px rgba(0,0,0,.65), 0 1px 0 rgba(255,255,255,.04);
+    padding:9%;
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    grid-template-rows:repeat(3, 1fr);
+    gap:0;
+    touch-action:none;
+    cursor:pointer;
+    flex:0 0 auto;
+  }
+  .dpad-btn{
+    position:relative; appearance:none; border:1px solid var(--rim-light); outline:none;
+    background:linear-gradient(180deg, #272c33 0%, #1c2026 100%);
+    color:var(--text-1);
+    display:flex; align-items:center; justify-content:center;
+    padding:0; margin:0;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.45);
+    transition:background .07s ease, border-color .07s ease, box-shadow .07s ease;
+  }
+  .dpad-btn svg{
+    width:56%; height:56%; display:block; pointer-events:none;
+  }
+  .dpad-btn svg path{
+    fill:var(--text-1);
+    transition:fill .07s ease, filter .07s ease;
+  }
+  .dpad-up{
+    grid-column:2; grid-row:1;
+    border-bottom:none;
+    border-radius:6px 6px 0 0;
+  }
+  .dpad-left{
+    grid-column:1; grid-row:2;
+    border-right:none;
+    border-radius:6px 0 0 6px;
+  }
+  .dpad-right{
+    grid-column:3; grid-row:2;
+    border-left:none;
+    border-radius:0 6px 6px 0;
+  }
+  .dpad-down{
+    grid-column:2; grid-row:3;
+    border-top:none;
+    border-radius:0 0 6px 6px;
+  }
+  .dpad-center{
+    grid-column:2; grid-row:2;
+    background:radial-gradient(circle at 50% 45%, #16191e 0%, #23272e 65%, #1c2026 100%);
+    pointer-events:none;
+    position:relative;
+  }
+  .dpad-center::after{
+    content:"";
+    position:absolute; inset:26%;
+    border-radius:50%;
+    background:radial-gradient(circle at 50% 35%, #14171b 0%, #252a31 100%);
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.7);
+  }
+  .dpad-btn.active{
+    background:rgba(255,106,0,.22);
+    border-color:var(--amber);
+    box-shadow:0 0 10px rgba(255,106,0,.45), inset 0 0 6px rgba(255,106,0,.35);
+    z-index:2;
+  }
+  .dpad-btn.active svg path{
+    fill:var(--amber);
+    filter:drop-shadow(0 0 4px rgba(255,106,0,.7));
+  }
 
   #custom-buttons-row{
     flex:0 0 40%;
     display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,1fr);
     gap:1px; background:var(--line); border-bottom:1px solid var(--line);
+  }
+  #controls-top-row #custom-buttons-row{
+    flex:0 0 64%;
+    min-width:0;
+    border-bottom:none;
+  }
+  #controls-top-row #custom-buttons-row .custom-btn{
+    gap:2px;
+    padding:2px;
+  }
+  #controls-top-row #custom-buttons-row .custom-btn .glyph{
+    font-size:8.5px;
+    letter-spacing:.05em;
+  }
+  #controls-top-row #custom-buttons-row .custom-btn .label{
+    font-size:9.5px;
+    letter-spacing:.04em;
+    padding:0 2px;
+    line-height:1.15;
   }
   .custom-btn{
     position:relative; appearance:none; border:none; outline:none;
@@ -500,6 +610,13 @@
   }
   #app.flipped #main{
     flex-direction:row-reverse;
+  }
+  #app.flipped #controls-top-row{
+    flex-direction:row-reverse;
+  }
+  #app.flipped #dpad-zone{
+    border-right:none;
+    border-left:1px solid var(--line);
   }
   #app.flipped #custom-buttons-row{
     direction:rtl;
@@ -1564,13 +1681,32 @@
     </div>
 
     <div id="pedal-zone">
-      <div id="custom-buttons-row">
-        <button class="custom-btn" data-index="0"><span class="glyph">[L]</span><span class="label">KERS</span></button>
-        <button class="custom-btn" data-index="1"><span class="glyph">[I]</span><span class="label">DRS</span></button>
-        <button class="custom-btn" data-index="2"><span class="glyph">[E]</span><span class="label">GEAR UP</span></button>
-        <button class="custom-btn" data-index="3"><span class="glyph">[K]</span><span class="label">LOOK BACK</span></button>
-        <button class="custom-btn" data-index="4"><span class="glyph">[SPACE]</span><span class="label">HANDBRAKE</span></button>
-        <button class="custom-btn" data-index="5"><span class="glyph">[Q]</span><span class="label">GEAR DOWN</span></button>
+      <div id="controls-top-row">
+        <div id="dpad-zone">
+          <div id="dpad" role="group" aria-label="D-Pad">
+            <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="D-Pad Up" title="D-Pad Up (POV Up)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6 L19 16 L5 16 Z"/></svg>
+            </button>
+            <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="D-Pad Left" title="D-Pad Left (POV Left)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12 L16 5 L16 19 Z"/></svg>
+            </button>
+            <div class="dpad-center" aria-hidden="true"></div>
+            <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="D-Pad Right" title="D-Pad Right (POV Right)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12 L8 5 L8 19 Z"/></svg>
+            </button>
+            <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="D-Pad Down" title="D-Pad Down (POV Down)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18 L19 8 L5 8 Z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="custom-buttons-row">
+          <button class="custom-btn" data-index="0"><span class="glyph">[L]</span><span class="label">KERS</span></button>
+          <button class="custom-btn" data-index="1"><span class="glyph">[I]</span><span class="label">DRS</span></button>
+          <button class="custom-btn" data-index="2"><span class="glyph">[E]</span><span class="label">GEAR UP</span></button>
+          <button class="custom-btn" data-index="3"><span class="glyph">[K]</span><span class="label">LOOK BACK</span></button>
+          <button class="custom-btn" data-index="4"><span class="glyph">[SPACE]</span><span class="label">HANDBRAKE</span></button>
+          <button class="custom-btn" data-index="5"><span class="glyph">[Q]</span><span class="label">GEAR DOWN</span></button>
+        </div>
       </div>
       <div id="pedals-row">
         <div class="pedal" id="clutch">
@@ -2363,6 +2499,7 @@
     gyroPermissionDenied: false,
     handbrake: 0,          // Forza analog handbrake (0..1)
     forzaButtons: {},      // button_id (1-based) -> bool for vJoy buttons
+    dpad: { up: false, down: false, left: false, right: false },
     customButtons: createDefaultCustomButtons().map(b => ({ ...b, pressed: false })),
     currentUsername: null,
     knownUsers: [],
@@ -2450,6 +2587,15 @@
   const appEl          = $("app");
   const flipUiBtns     = [...document.querySelectorAll("#flip-ui-group .mode-toggle-btn")];
   const pedalZone      = $("pedal-zone");
+  const controlsTopRow = $("controls-top-row");
+  const dpadZone       = $("dpad-zone");
+  const dpadEl         = $("dpad");
+  const dpadBtnEls     = {
+    up: dpadEl ? dpadEl.querySelector(".dpad-up") : null,
+    down: dpadEl ? dpadEl.querySelector(".dpad-down") : null,
+    left: dpadEl ? dpadEl.querySelector(".dpad-left") : null,
+    right: dpadEl ? dpadEl.querySelector(".dpad-right") : null,
+  };
   const pedalsRow      = $("pedals-row");
   const customButtonsRow = $("custom-buttons-row");
   const gyroLeftCol    = $("gyro-left-col");
@@ -2516,6 +2662,15 @@
     wheelRim.setAttribute("width", size);
     wheelRim.setAttribute("height", size);
   }
+  function sizeDpad(){
+    if(!dpadZone || !dpadEl || !pedalZone || pedalZone.classList.contains("hidden")) return;
+    const w = dpadZone.clientWidth, h = dpadZone.clientHeight;
+    if(w < 10 || h < 10) return;
+    const size = Math.min(180, Math.floor(Math.min(w - 10, h - 10)));
+    if(size < 40) return;
+    dpadEl.style.width = size + "px";
+    dpadEl.style.height = size + "px";
+  }
   function sizeGyroCircle(){
     if(!gyroGridStage || !gyroGridCircle || gyroGridStage.classList.contains("hidden")) return;
     const w = gyroGridStage.clientWidth, h = gyroGridStage.clientHeight;
@@ -2525,9 +2680,10 @@
     gyroGridCircle.style.height = size + "px";
     gyroGridCircle.style.setProperty("--circle-size", size + "px");
   }
-  window.addEventListener("resize", ()=>{ sizeWheel(); sizeGyroCircle(); });
-  window.addEventListener("orientationchange", ()=>setTimeout(()=>{ sizeWheel(); sizeGyroCircle(); }, 60));
+  window.addEventListener("resize", ()=>{ sizeWheel(); sizeDpad(); sizeGyroCircle(); });
+  window.addEventListener("orientationchange", ()=>setTimeout(()=>{ sizeWheel(); sizeDpad(); sizeGyroCircle(); }, 60));
   sizeWheel();
+  sizeDpad();
 
   /* ---------------- wheel tick marks (drawn once) ---------------- */
   (function drawTicks(){
@@ -4193,7 +4349,8 @@
 
     function getPosValue(e){
       const rect = el.getBoundingClientRect();
-      return 1.0 - ((e.clientY - rect.top) / rect.height);
+      if(!(rect.height > 0)) return 0;
+      return clamp(1.0 - ((e.clientY - rect.top) / rect.height), 0, 1);
     }
 
     function press(e){
@@ -4380,26 +4537,38 @@
   }
 
   function updateAuxTooltips(){
-    if(!hornBtn || !leftIndBtn || !rightIndBtn || !lightBtn || !wiperBtn) return;
-    if(state.controllerMode){
-      const ax = state.controllerAux || createDefaultControllerAux();
-      hornBtn.title = `Horn (${formatAuxBindingLabel(ax.horn)})`;
-      leftIndBtn.title = `Left Indicator (${formatAuxBindingLabel(ax.leftInd)})`;
-      rightIndBtn.title = `Right Indicator (${formatAuxBindingLabel(ax.rightInd)})`;
-      lightBtn.title = `Lights (Tap: ${formatAuxBindingLabel(ax.lightFlash)}, Hold: ${formatAuxBindingLabel(ax.light)})`;
-      wiperBtn.title = `Wiper (${formatAuxBindingLabel(ax.wiper)})`;
-    } else if(state.forzaMode){
-      hornBtn.title = "Horn (Button 9)";
-      leftIndBtn.title = "Left Indicator (Button 10)";
-      rightIndBtn.title = "Right Indicator (Button 11)";
-      lightBtn.title = "Lights (Tap: Button 14, Hold: Button 12)";
-      wiperBtn.title = "Wiper (Button 13)";
-    } else {
-      hornBtn.title = "Horn (H)";
-      leftIndBtn.title = "Left Indicator (9)";
-      rightIndBtn.title = "Right Indicator (0)";
-      lightBtn.title = "Lights (Tap: 6, Hold: 7)";
-      wiperBtn.title = "Wiper (8)";
+    if(hornBtn && leftIndBtn && rightIndBtn && lightBtn && wiperBtn){
+      if(state.controllerMode){
+        const ax = state.controllerAux || createDefaultControllerAux();
+        hornBtn.title = `Horn (${formatAuxBindingLabel(ax.horn)})`;
+        leftIndBtn.title = `Left Indicator (${formatAuxBindingLabel(ax.leftInd)})`;
+        rightIndBtn.title = `Right Indicator (${formatAuxBindingLabel(ax.rightInd)})`;
+        lightBtn.title = `Lights (Tap: ${formatAuxBindingLabel(ax.lightFlash)}, Hold: ${formatAuxBindingLabel(ax.light)})`;
+        wiperBtn.title = `Wiper (${formatAuxBindingLabel(ax.wiper)})`;
+      } else if(state.forzaMode){
+        hornBtn.title = "Horn (Button 9)";
+        leftIndBtn.title = "Left Indicator (Button 10)";
+        rightIndBtn.title = "Right Indicator (Button 11)";
+        lightBtn.title = "Lights (Tap: Button 14, Hold: Button 12)";
+        wiperBtn.title = "Wiper (Button 13)";
+      } else {
+        hornBtn.title = "Horn (H)";
+        leftIndBtn.title = "Left Indicator (9)";
+        rightIndBtn.title = "Right Indicator (0)";
+        lightBtn.title = "Lights (Tap: 6, Hold: 7)";
+        wiperBtn.title = "Wiper (8)";
+      }
+    }
+    if(dpadBtnEls){
+      const dLabels = state.controllerMode
+        ? { up: "Xbox D-Pad Up", down: "Xbox D-Pad Down", left: "Xbox D-Pad Left", right: "Xbox D-Pad Right" }
+        : { up: "POV Up", down: "POV Down", left: "POV Left", right: "POV Right" };
+      for(const dir of ["up", "down", "left", "right"]){
+        if(dpadBtnEls[dir]){
+          const cap = dir.charAt(0).toUpperCase() + dir.slice(1);
+          dpadBtnEls[dir].title = `D-Pad ${cap} (${dLabels[dir]})`;
+        }
+      }
     }
   }
 
@@ -4462,6 +4631,101 @@
     });
   }
   customBtnEls.forEach((el, i)=>setupCustomButton(el, i));
+
+  /* ====================================================
+     D-PAD — 8-way touch/slide pad active in all modes
+     Normal & Forza: vJoy POV | Controller: X360 D-Pad
+     ==================================================== */
+  const dpadPointers = new Map();
+  const DPAD_DIRS = ["up", "down", "left", "right"];
+
+  function syncDpadState(){
+    const next = { up: false, down: false, left: false, right: false };
+    for(const dirs of dpadPointers.values()){
+      for(const dir of DPAD_DIRS){
+        if(dirs[dir]) next[dir] = true;
+      }
+    }
+    let changed = false;
+    let newlyPressed = false;
+    for(const dir of DPAD_DIRS){
+      if(state.dpad[dir] !== next[dir]){
+        changed = true;
+        if(next[dir]) newlyPressed = true;
+        state.dpad[dir] = next[dir];
+      }
+      if(dpadBtnEls[dir]){
+        dpadBtnEls[dir].classList.toggle("active", next[dir]);
+      }
+    }
+    if(changed){
+      if(newlyPressed) vibrate(10);
+      sendState();
+    }
+  }
+
+  function resetDpad(){
+    dpadPointers.clear();
+    syncDpadState();
+  }
+
+  function getDpadDirsFromPointer(e, useTargetBtn){
+    if(useTargetBtn && e.target && e.target.closest){
+      const hitBtn = e.target.closest(".dpad-btn");
+      if(hitBtn && hitBtn.dataset.dir){
+        const out = { up: false, down: false, left: false, right: false };
+        out[hitBtn.dataset.dir] = true;
+        return out;
+      }
+    }
+    if(!dpadEl) return { up: false, down: false, left: false, right: false };
+    const rect = dpadEl.getBoundingClientRect();
+    if(rect.width <= 0 || rect.height <= 0){
+      return { up: false, down: false, left: false, right: false };
+    }
+    const screenDx = e.clientX - (rect.left + rect.width / 2);
+    const screenDy = e.clientY - (rect.top + rect.height / 2);
+    const isPortraitRotated = !!(window.matchMedia && window.matchMedia("(orientation:portrait)").matches);
+    const localDx = isPortraitRotated ? screenDy : screenDx;
+    const localDy = isPortraitRotated ? -screenDx : screenDy;
+    const half = Math.min(rect.width, rect.height) / 2;
+    const nx = localDx / half;
+    const ny = localDy / half;
+    if(Math.hypot(nx, ny) < 0.20){
+      return { up: false, down: false, left: false, right: false };
+    }
+    const angle = Math.atan2(ny, nx) * 180 / Math.PI;
+    return {
+      right: Math.abs(angle) <= 60,
+      down:  angle >= 30 && angle <= 150,
+      left:  Math.abs(angle) >= 120,
+      up:    angle <= -30 && angle >= -150,
+    };
+  }
+
+  if(dpadEl){
+    dpadEl.addEventListener("pointerdown", (e)=>{
+      try{ dpadEl.setPointerCapture(e.pointerId); }catch(err){}
+      dpadPointers.set(e.pointerId, getDpadDirsFromPointer(e, true));
+      syncDpadState();
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    dpadEl.addEventListener("pointermove", (e)=>{
+      if(!dpadPointers.has(e.pointerId)) return;
+      dpadPointers.set(e.pointerId, getDpadDirsFromPointer(e, false));
+      syncDpadState();
+      e.preventDefault();
+    });
+    const endDpadPointer = (e)=>{
+      if(!dpadPointers.has(e.pointerId)) return;
+      dpadPointers.delete(e.pointerId);
+      syncDpadState();
+    };
+    dpadEl.addEventListener("pointerup", endDpadPointer);
+    dpadEl.addEventListener("pointercancel", endDpadPointer);
+    dpadEl.addEventListener("lostpointercapture", endDpadPointer);
+  }
 
   function setupNavBtn(el, btnId){
     if(!el) return;
@@ -4812,6 +5076,12 @@
     if(state.ws && state.ws.readyState === WebSocket.OPEN){
       const customKeys = {};
       const controllerBtns = {};
+      const dpadState = {
+        up: !!state.dpad.up,
+        down: !!state.dpad.down,
+        left: !!state.dpad.left,
+        right: !!state.dpad.right,
+      };
       if(state.controllerMode){
         state.controllerButtons.forEach(cfg => {
           const xb = sanitizeXboxBtn(cfg.xboxBtn);
@@ -4820,6 +5090,10 @@
         for(const [xb, pressed] of Object.entries(state.controllerNavButtons || {})){
           if(pressed && VALID_XBOX_BTNS.has(xb)) controllerBtns[xb] = true;
         }
+        if(dpadState.up) controllerBtns["dpad_up"] = true;
+        if(dpadState.down) controllerBtns["dpad_down"] = true;
+        if(dpadState.left) controllerBtns["dpad_left"] = true;
+        if(dpadState.right) controllerBtns["dpad_right"] = true;
         const auxStates = {
           horn: !!state.horn,
           leftInd: !!state.leftIndicatorPulse,
@@ -4864,6 +5138,7 @@
         Brake_State: !!state.brake,
         Clutch_State: state.clutchEnabled ? !!state.clutch : false,
         Custom_Keys: customKeys,
+        Dpad_State: dpadState,
         Horn_State: !state.forzaMode && !state.controllerMode && !!state.horn,
         Left_Indicator_State: !state.forzaMode && !state.controllerMode && !!state.leftIndicatorPulse,
         Right_Indicator_State: !state.forzaMode && !state.controllerMode && !!state.rightIndicatorPulse,
@@ -5998,6 +6273,7 @@
     flipUiBtns.forEach(b => b.classList.toggle("selected", (b.dataset.flip === "1") === state.flipUI));
     placeGyroPedals();
     sizeWheel();
+    sizeDpad();
     if(fromTap) vibrate(20);
     if(!state.isApplyingProfile){
       scheduleSaveUserSettings(true);
@@ -6119,8 +6395,12 @@
       if(customButtonsRow){
         customBtnEls.forEach(btn => customButtonsRow.appendChild(btn));
       }
+      if(controlsTopRow){
+        if(dpadZone) controlsTopRow.appendChild(dpadZone);
+        if(customButtonsRow) controlsTopRow.appendChild(customButtonsRow);
+      }
       if(pedalZone){
-        if(customButtonsRow) pedalZone.appendChild(customButtonsRow);
+        if(controlsTopRow) pedalZone.appendChild(controlsTopRow);
         if(pedalsRow) pedalZone.appendChild(pedalsRow);
       }
       if(pedalsRow){
@@ -6129,7 +6409,7 @@
         if(throttleEl) pedalsRow.appendChild(throttleEl);
       }
       updateGyroCircleTransform();
-      setTimeout(sizeWheel, 0);
+      setTimeout(()=>{ sizeWheel(); sizeDpad(); }, 0);
       return;
     }
 
@@ -6630,6 +6910,7 @@
     state.controllerButtons.forEach(b => { b.pressed = false; });
     state.controllerNavButtons = {};
     state.forzaButtons = {};
+    resetDpad();
   }
 
   function sanitizePedalMode(val){
@@ -7356,7 +7637,7 @@
       updateUsernameHint();
       if(wasPending && startOverlay){
         startOverlay.classList.add("hidden");
-        setTimeout(()=>{ sizeWheel(); sizeGyroCircle(); }, 80);
+        setTimeout(()=>{ sizeWheel(); sizeDpad(); sizeGyroCircle(); }, 80);
       }
     } else if(m.type === "user_settings_saved"){
       if(m.ok && profileSyncStatus && state.wsConnected && !saveDebounceTimer){
@@ -7814,7 +8095,7 @@
       primeGyroPermissionFromTap();
       if(startOverlay) startOverlay.classList.add("hidden");
       updateUserUI();
-      setTimeout(()=>{ sizeWheel(); sizeGyroCircle(); }, 80);
+      setTimeout(()=>{ sizeWheel(); sizeDpad(); sizeGyroCircle(); }, 80);
     });
   }
 
