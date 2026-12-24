@@ -624,9 +624,9 @@
   .pedal{
     flex:1 1 50%;
     position:relative;
-    display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    display:flex; flex-direction:row; align-items:stretch;
     overflow:hidden;
-    background:var(--bg-1);
+    background:var(--bg-0);
     border-left:1px solid var(--line);
   }
   .pedal:first-child{ border-left:none; }
@@ -634,6 +634,14 @@
     display:flex !important;
     visibility:hidden;
     pointer-events:none;
+  }
+  .pedal-body{
+    flex:1 1 auto; min-width:0; height:100%;
+    position:relative;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    overflow:hidden;
+    background:var(--bg-1);
+    transition:transform .08s ease;
   }
   .pedal .fill{
     position:absolute; left:0; right:0; bottom:0; height:0%;
@@ -650,11 +658,80 @@
     position:relative; z-index:2; margin-bottom:5px;
     font-family:var(--mono); font-size:10px; color:var(--text-1); opacity:.6;
   }
-  .pedal.active{ transform:scale(.985); }
+  .pedal.active .pedal-body{ transform:scale(.985); }
   .pedal.active .label{ color:var(--bg-0); }
-  #brake.active{ box-shadow:inset 0 0 40px rgba(226,58,58,.25); }
-  #throttle.active{ box-shadow:inset 0 0 40px rgba(31,174,92,.25); }
-  #clutch.active{ box-shadow:inset 0 0 40px rgba(255,235,59,.25); }
+  #brake.active .pedal-body{ box-shadow:inset 0 0 40px rgba(226,58,58,.25); }
+  #throttle.active .pedal-body{ box-shadow:inset 0 0 40px rgba(31,174,92,.25); }
+  #clutch.active .pedal-body{ box-shadow:inset 0 0 40px rgba(255,235,59,.25); }
+  .pedal-shift-zone{
+    flex:0 0 0%;
+    display:flex; align-items:stretch;
+    min-width:0; height:100%;
+    overflow:hidden;
+    opacity:0;
+    pointer-events:none;
+    background:var(--bg-0);
+    transition:flex-basis .22s cubic-bezier(.22,1,.36,1), opacity .16s ease;
+  }
+  .pedal-shift-btn{
+    flex:1 1 100%; min-width:0; width:100%; height:100%;
+    overflow:hidden;
+    border:1.5px solid var(--amber);
+    background:linear-gradient(90deg, rgba(255,106,0,.40) 0%, rgba(255,140,26,.22) 100%);
+    color:#ffd2a6;
+    font-family:var(--sans); font-weight:800; font-size:10px; letter-spacing:.12em;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 0 18px rgba(255,106,0,.65), inset 0 0 16px rgba(255,106,0,.35);
+    text-shadow:0 0 8px rgba(255,106,0,.85);
+    transition:transform .22s cubic-bezier(.22,1,.36,1), box-shadow .2s ease;
+    pointer-events:none;
+  }
+  .pedal-shift-zone.shift-down .pedal-shift-btn{
+    border-left:none;
+    border-radius:0 6px 6px 0;
+    transform:translateX(-8px) scale(.97);
+  }
+  .pedal-shift-zone.shift-up .pedal-shift-btn{
+    border-right:none;
+    border-radius:6px 0 0 6px;
+    background:linear-gradient(270deg, rgba(255,106,0,.40) 0%, rgba(255,140,26,.22) 100%);
+    transform:translateX(8px) scale(.97);
+  }
+  .shift-zone-label{
+    writing-mode:vertical-rl;
+    text-orientation:mixed;
+    white-space:nowrap;
+    line-height:1;
+    pointer-events:none;
+  }
+  .pedal-shift-zone.shift-down .shift-zone-label{
+    transform:rotate(180deg);
+  }
+  .pedal.shift-down-open .pedal-shift-zone.shift-down,
+  .pedal.shift-up-open .pedal-shift-zone.shift-up{
+    flex:0 0 20%;
+    opacity:1;
+  }
+  .pedal.shift-down-open .pedal-shift-zone.shift-down .pedal-shift-btn,
+  .pedal.shift-up-open .pedal-shift-zone.shift-up .pedal-shift-btn{
+    transform:translateX(0) scale(1);
+    animation:shift-pulse 0.9s ease-in-out infinite alternate;
+  }
+  #app.gyro-mode .pedal-shift-btn{
+    font-size:8.5px; letter-spacing:.09em;
+  }
+  #app.gyro-mode .pedal.shift-down-open .label,
+  #app.gyro-mode .pedal.shift-up-open .label{
+    font-size:10.5px; letter-spacing:.06em;
+  }
+  @keyframes shift-pulse{
+    from{
+      box-shadow:0 0 12px rgba(255,106,0,.55), inset 0 0 10px rgba(255,106,0,.28);
+    }
+    to{
+      box-shadow:0 0 24px rgba(255,130,20,.95), inset 0 0 20px rgba(255,106,0,.52);
+    }
+  }
 
   #app.flipped #status-bar,
   #app.flipped #status-left,
@@ -1884,19 +1961,43 @@
       </div>
       <div id="pedals-row">
         <div class="pedal" id="clutch">
-          <div class="fill"></div>
-          <div class="glyph">RMB</div>
-          <div class="label">CLUTCH</div>
+          <div class="pedal-shift-zone shift-down" aria-hidden="true">
+            <div class="pedal-shift-btn"><span class="shift-zone-label">DOWN SHIFT</span></div>
+          </div>
+          <div class="pedal-body">
+            <div class="fill"></div>
+            <div class="glyph">RMB</div>
+            <div class="label">CLUTCH</div>
+          </div>
+          <div class="pedal-shift-zone shift-up" aria-hidden="true">
+            <div class="pedal-shift-btn"><span class="shift-zone-label">UP SHIFT</span></div>
+          </div>
         </div>
         <div class="pedal" id="brake">
-          <div class="fill"></div>
-          <div class="glyph">RMB</div>
-          <div class="label">BRAKE</div>
+          <div class="pedal-shift-zone shift-down" aria-hidden="true">
+            <div class="pedal-shift-btn"><span class="shift-zone-label">DOWN SHIFT</span></div>
+          </div>
+          <div class="pedal-body">
+            <div class="fill"></div>
+            <div class="glyph">RMB</div>
+            <div class="label">BRAKE</div>
+          </div>
+          <div class="pedal-shift-zone shift-up" aria-hidden="true">
+            <div class="pedal-shift-btn"><span class="shift-zone-label">UP SHIFT</span></div>
+          </div>
         </div>
         <div class="pedal" id="throttle">
-          <div class="fill"></div>
-          <div class="glyph">LMB</div>
-          <div class="label">THROTTLE</div>
+          <div class="pedal-shift-zone shift-down" aria-hidden="true">
+            <div class="pedal-shift-btn"><span class="shift-zone-label">DOWN SHIFT</span></div>
+          </div>
+          <div class="pedal-body">
+            <div class="fill"></div>
+            <div class="glyph">LMB</div>
+            <div class="label">THROTTLE</div>
+          </div>
+          <div class="pedal-shift-zone shift-up" aria-hidden="true">
+            <div class="pedal-shift-btn"><span class="shift-zone-label">UP SHIFT</span></div>
+          </div>
         </div>
       </div>
     </div>
@@ -2302,6 +2403,32 @@
             </div>
 
             <div class="drawer-row">
+              <span class="drawer-label">Slide to shift</span>
+              <div class="mode-toggle-row" id="slide-shift-clutch-row">
+                <span class="mode-label">CLUTCH</span>
+                <div class="mode-toggle-group" data-slideshift-group="clutch">
+                  <button type="button" class="mode-toggle-btn selected" data-slideshift-pedal="clutch" data-slideshift="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-slideshift-pedal="clutch" data-slideshift="1">ON</button>
+                </div>
+              </div>
+              <div class="mode-toggle-row" id="slide-shift-brake-row">
+                <span class="mode-label">BRAKE</span>
+                <div class="mode-toggle-group" data-slideshift-group="brake">
+                  <button type="button" class="mode-toggle-btn selected" data-slideshift-pedal="brake" data-slideshift="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-slideshift-pedal="brake" data-slideshift="1">ON</button>
+                </div>
+              </div>
+              <div class="mode-toggle-row" id="slide-shift-throttle-row">
+                <span class="mode-label">THROTTLE</span>
+                <div class="mode-toggle-group" data-slideshift-group="throttle">
+                  <button type="button" class="mode-toggle-btn selected" data-slideshift-pedal="throttle" data-slideshift="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-slideshift-pedal="throttle" data-slideshift="1">ON</button>
+                </div>
+              </div>
+              <div class="hint-text" id="slide-shift-hint">When ON for a pedal, sliding your finger into the left or right 20% edge of that pedal smoothly shrinks the pedal to reveal a glowing orange vertical DOWN SHIFT (left) or UP SHIFT (right) button and shifts gears using your Gear Down / Gear Up binding.</div>
+            </div>
+
+            <div class="drawer-row">
               <span class="drawer-label">Pedal modes</span>
               <div id="pedal-modes-container"></div>
             </div>
@@ -2636,6 +2763,11 @@
       clutchMode: "click",
       clutchEnabled: true,
       slideToKers: false,
+      slideToShift: {
+        throttle: false,
+        brake: false,
+        clutch: false
+      },
       pedalCurveSlideMode: {
         throttle: false,
         brake: false,
@@ -2716,6 +2848,16 @@
     clutchEnabled: true,
     slideToKers: false,
     slideKers: false,
+    slideToShift: {
+      throttle: false,
+      brake: false,
+      clutch: false
+    },
+    slideShiftActive: {
+      throttle: null,
+      brake: null,
+      clutch: null
+    },
     currentEditingPedal: 'throttle',
     currentEditingTab: 'press',
     pedalCurveSlideMode: {
@@ -2833,6 +2975,17 @@
   const slideKersToggleRow = $("slide-kers-toggle-row");
   const slideKersHintEl = $("slide-kers-hint");
   const slideKersSlot = $("slide-kers-slot");
+  const slideShiftRows = {
+    clutch: $("slide-shift-clutch-row"),
+    brake: $("slide-shift-brake-row"),
+    throttle: $("slide-shift-throttle-row"),
+  };
+  const slideShiftBtns = [...document.querySelectorAll("[data-slideshift-pedal]")];
+  const slideShiftPedalEls = {
+    clutch: clutchEl,
+    brake: brakeEl,
+    throttle: throttleEl,
+  };
   const customBtnEls = [...document.querySelectorAll(".custom-btn")];
   const gameModeSelect = $("game-mode-select");
   const gameModeResetBtn = $("game-mode-reset-btn");
@@ -4696,9 +4849,22 @@
 
     function move(e){
       if(pid !== null && e.pointerId === pid){
-        if(key === "throttle" && isSlideKersActiveSetting()){
+        const needKers = (key === "throttle" && isSlideKersActiveSetting());
+        const needShift = isSlideShiftActiveSetting(key);
+        if(needKers || needShift){
           const rect = el.getBoundingClientRect();
-          setSlideKersActive(isPointerAboveThrottle(e, rect));
+          let kersActiveNow = false;
+          if(needKers){
+            kersActiveNow = isPointerAboveThrottle(e, rect);
+            setSlideKersActive(kersActiveNow);
+          }
+          if(needShift){
+            if(key === "throttle" && kersActiveNow){
+              setSlideShiftActive(key, null);
+            } else {
+              setSlideShiftActive(key, getSlideShiftZone(e, rect, key));
+            }
+          }
         }
         const mode = state[modeKey];
         if(mode === 'slide'){
@@ -4733,6 +4899,7 @@
       if(e.pointerId !== pid) return;
       pid = null;
       if(key === "throttle") setSlideKersActive(false);
+      setSlideShiftActive(key, null);
       const mode = state[modeKey];
       if(mode === 'curve'){
         curvePhase = 'release';
@@ -4757,6 +4924,7 @@
       if(pid!==null){
         pid=null;
         if(key === "throttle") setSlideKersActive(false);
+        setSlideShiftActive(key, null);
         const mode = state[modeKey];
         if(mode === 'curve'){
           curvePhase = 'release';
@@ -4777,6 +4945,7 @@
     function reset(){
       pid = null;
       if(key === "throttle") setSlideKersActive(false);
+      setSlideShiftActive(key, null);
       targetVal = 0;
       currentVal = 0;
       curvePhase = 'idle';
@@ -5198,6 +5367,7 @@
     if(!active){
       resetClutchPedal();
     }
+    applySlideShiftUI();
   }
 
   function setClutchEnabled(on, fromTap){
@@ -5280,6 +5450,83 @@
     }
   }
   slideKersBtns.forEach(b => b.addEventListener("click", ()=> setSlideToKers(b.dataset.slidekers === "1", true)));
+
+  const SLIDE_SHIFT_PEDALS = ["clutch", "brake", "throttle"];
+
+  function isSlideShiftActiveSetting(pedalKey){
+    if(pedalKey === "clutch" && !isClutchActive()) return false;
+    return !!(state.slideToShift && state.slideToShift[pedalKey]);
+  }
+
+  function getSlideShiftZone(e, rect, pedalKey){
+    if(!(rect.width > 0) || !(rect.height > 0)) return null;
+    const isPortraitRot = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
+    const relX = isPortraitRot
+      ? (e.clientY - rect.top) / rect.height
+      : (e.clientX - rect.left) / rect.width;
+    const cur = (state.slideShiftActive && state.slideShiftActive[pedalKey]) || null;
+    // Small 3% hysteresis prevents flicker/double-shifts on the 20% boundary.
+    const leftEnter = 0.20, leftExit = 0.23;
+    const rightEnter = 0.80, rightExit = 0.77;
+    if(cur === "down"){
+      if(relX >= rightEnter) return "up";
+      return relX <= leftExit ? "down" : null;
+    }
+    if(cur === "up"){
+      if(relX <= leftEnter) return "down";
+      return relX >= rightExit ? "up" : null;
+    }
+    if(relX <= leftEnter) return "down";
+    if(relX >= rightEnter) return "up";
+    return null;
+  }
+
+  function setSlideShiftActive(pedalKey, zone){
+    const raw = (zone === "up" || zone === "down") ? zone : null;
+    const next = (raw && isSlideShiftActiveSetting(pedalKey)) ? raw : null;
+    if(!state.slideShiftActive) state.slideShiftActive = { throttle: null, brake: null, clutch: null };
+    if(state.slideShiftActive[pedalKey] === next) return;
+    state.slideShiftActive[pedalKey] = next;
+    const pedalEl = slideShiftPedalEls[pedalKey];
+    if(pedalEl){
+      pedalEl.classList.toggle("shift-down-open", next === "down");
+      pedalEl.classList.toggle("shift-up-open", next === "up");
+    }
+    if(next) vibrate(18);
+    sendState();
+  }
+
+  function applySlideShiftUI(){
+    const clutchAvail = isClutchActive();
+    SLIDE_SHIFT_PEDALS.forEach(pk => {
+      const avail = (pk !== "clutch") || clutchAvail;
+      const active = avail && !!(state.slideToShift && state.slideToShift[pk]);
+      const row = slideShiftRows[pk];
+      if(row) row.classList.toggle("setting-disabled", !avail);
+      slideShiftBtns.forEach(b => {
+        if(b.dataset.slideshiftPedal !== pk) return;
+        b.classList.toggle("selected", (b.dataset.slideshift === "1") === active);
+        b.disabled = !avail;
+      });
+      if(!active) setSlideShiftActive(pk, null);
+    });
+  }
+
+  function setSlideToShift(pedalKey, on, fromTap){
+    if(!SLIDE_SHIFT_PEDALS.includes(pedalKey)) return;
+    if(fromTap && pedalKey === "clutch" && !isClutchActive()) return;
+    if(!state.slideToShift) state.slideToShift = { throttle: false, brake: false, clutch: false };
+    state.slideToShift[pedalKey] = !!on;
+    applySlideShiftUI();
+    if(fromTap) vibrate(20);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+    }
+  }
+  slideShiftBtns.forEach(b => b.addEventListener("click", ()=> {
+    setSlideToShift(b.dataset.slideshiftPedal, b.dataset.slideshift === "1", true);
+  }));
+  applySlideShiftUI();
 
   function renderNormalVjoyMap(){
     if(!normalVjoyMapGrid) return;
@@ -5603,6 +5850,12 @@
      from every pedal/button press or release — discrete on/off changes
      don't need to wait for the next scheduled tick (up to ~16ms) before
      reaching the PC, so this shaves that off for a snappier feel. */
+  function findButtonIndexByLabel(list, targetUpper, fallbackIdx){
+    if(!Array.isArray(list)) return fallbackIdx;
+    const idx = list.findIndex(b => ((b && b.label) || "").trim().toUpperCase() === targetUpper);
+    return idx >= 0 ? idx : fallbackIdx;
+  }
+
   function sendState(){
     if(state.ws && state.ws.readyState === WebSocket.OPEN){
       const customKeys = {};
@@ -5614,6 +5867,17 @@
         right: !!state.dpad.right,
       };
       const normalVjoyBtns = {};
+      let shiftUpActive = false;
+      let shiftDownActive = false;
+      if(state.slideShiftActive){
+        const shiftPedals = isClutchActive() ? ["clutch", "brake", "throttle"] : ["brake", "throttle"];
+        for(const pk of shiftPedals){
+          if(!isSlideShiftActiveSetting(pk)) continue;
+          if(state.slideShiftActive[pk] === "up") shiftUpActive = true;
+          else if(state.slideShiftActive[pk] === "down") shiftDownActive = true;
+        }
+      }
+      const forzaBtns = state.forzaMode ? { ...(state.forzaButtons || {}) } : null;
       if(state.controllerMode){
         state.controllerButtons.forEach(cfg => {
           const xb = sanitizeXboxBtn(cfg.xboxBtn);
@@ -5646,9 +5910,29 @@
             if(k) customKeys[k] = !!customKeys[k] || active;
           }
         });
+        if(shiftUpActive){
+          const idx = findButtonIndexByLabel(state.controllerButtons, "GEAR UP", 2);
+          const xb = sanitizeXboxBtn((state.controllerButtons[idx] || {}).xboxBtn);
+          if(xb) controllerBtns[xb] = true;
+        }
+        if(shiftDownActive){
+          const idx = findButtonIndexByLabel(state.controllerButtons, "GEAR DOWN", 5);
+          const xb = sanitizeXboxBtn((state.controllerButtons[idx] || {}).xboxBtn);
+          if(xb) controllerBtns[xb] = true;
+        }
       } else {
         if(state.forzaMode){
           state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
+          if(shiftUpActive){
+            const idx = findButtonIndexByLabel(FORZA_PRESET_BUTTONS, "GEAR UP", 2);
+            const f = FORZA_PRESET_BUTTONS[idx] || FORZA_PRESET_BUTTONS[2];
+            if(f && f.vjoyBtn) forzaBtns[f.vjoyBtn] = true;
+          }
+          if(shiftDownActive){
+            const idx = findButtonIndexByLabel(FORZA_PRESET_BUTTONS, "GEAR DOWN", 5);
+            const f = FORZA_PRESET_BUTTONS[idx] || FORZA_PRESET_BUTTONS[5];
+            if(f && f.vjoyBtn) forzaBtns[f.vjoyBtn] = true;
+          }
         } else if(state.keyboardBindings){
           state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
           customKeys["h"] = !!customKeys["h"] || !!state.horn;
@@ -5670,6 +5954,18 @@
             const k = (kCfg && kCfg.key) ? kCfg.key.trim().toLowerCase() : "l";
             if(k) customKeys[k] = true;
           }
+          if(shiftUpActive){
+            const idx = findButtonIndexByLabel(state.customButtons, "GEAR UP", 2);
+            const cfg = state.customButtons[idx];
+            const k = (cfg && cfg.key) ? cfg.key.trim().toLowerCase() : "e";
+            if(k) customKeys[k] = true;
+          }
+          if(shiftDownActive){
+            const idx = findButtonIndexByLabel(state.customButtons, "GEAR DOWN", 5);
+            const cfg = state.customButtons[idx];
+            const k = (cfg && cfg.key) ? cfg.key.trim().toLowerCase() : "q";
+            if(k) customKeys[k] = true;
+          }
         } else {
           state.customButtons.slice(0, 6).forEach((cfg, i) => {
             const bid = NORMAL_GRID_VJOY_BTNS[i];
@@ -5678,6 +5974,16 @@
           if(state.slideKers){
             const kIdx = findKersButtonIndex();
             const bid = NORMAL_GRID_VJOY_BTNS[kIdx] || NORMAL_GRID_VJOY_BTNS[0];
+            if(bid) normalVjoyBtns[bid] = true;
+          }
+          if(shiftUpActive){
+            const idx = findButtonIndexByLabel(state.customButtons, "GEAR UP", 2);
+            const bid = NORMAL_GRID_VJOY_BTNS[idx] || NORMAL_GRID_VJOY_BTNS[2];
+            if(bid) normalVjoyBtns[bid] = true;
+          }
+          if(shiftDownActive){
+            const idx = findButtonIndexByLabel(state.customButtons, "GEAR DOWN", 5);
+            const bid = NORMAL_GRID_VJOY_BTNS[idx] || NORMAL_GRID_VJOY_BTNS[5];
             if(bid) normalVjoyBtns[bid] = true;
           }
           normalVjoyBtns[NORMAL_AUX_VJOY_BTNS.horn] = !!state.horn;
@@ -5715,7 +6021,7 @@
       } else if(state.forzaMode){
         payload.Handbrake_Value = state.handbrake || 0.0;
         payload.Handbrake_State = !!state.handbrake;
-        payload.Forza_Buttons = state.forzaButtons || {};
+        payload.Forza_Buttons = forzaBtns;
       } else if(!state.keyboardBindings){
         payload.VJoy_Buttons = normalVjoyBtns;
       }
@@ -7562,6 +7868,7 @@
     base.clutchMode = state.clutchMode;
     base.clutchEnabled = !!state.clutchEnabled;
     base.slideToKers = !!state.slideToKers;
+    base.slideToShift = deepClone(state.slideToShift);
     base.pedalCurveSlideMode = deepClone(state.pedalCurveSlideMode);
     base.pedalCurves = deepClone(state.pedalCurves);
     base.customButtons = state.customButtons.map(btn => {
@@ -7587,6 +7894,7 @@
     if(lightPulseTimer){ clearTimeout(lightPulseTimer); lightPulseTimer = null; state.lightPulse = false; }
     if(state.wiper) releaseWiper();
     setSlideKersActive(false);
+    SLIDE_SHIFT_PEDALS.forEach(pk => setSlideShiftActive(pk, null));
     state.customButtons.forEach((b, i)=>{
       b.pressed = false;
       if(customBtnEls[i]) customBtnEls[i].classList.remove("active");
@@ -7699,6 +8007,13 @@
       renderPedalModes();
       setClutchEnabled(typeof merged.clutchEnabled === "boolean" ? merged.clutchEnabled : true, false);
       setSlideToKers(!!merged.slideToKers, false);
+      const rawSlideShift = isPlainObject(merged.slideToShift) ? merged.slideToShift : {};
+      state.slideToShift = {
+        throttle: !!rawSlideShift.throttle,
+        brake: !!rawSlideShift.brake,
+        clutch: !!rawSlideShift.clutch,
+      };
+      applySlideShiftUI();
 
       if(curveModal && !curveModal.classList.contains("hidden")){
         updateModalSlideBtn();

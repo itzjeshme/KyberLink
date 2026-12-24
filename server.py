@@ -1633,6 +1633,11 @@ DEFAULT_USER_SETTINGS: dict = {
     "clutchMode": "click",
     "clutchEnabled": True,
     "slideToKers": False,
+    "slideToShift": {
+        "throttle": False,
+        "brake": False,
+        "clutch": False,
+    },
     "pedalCurveSlideMode": {
         "throttle": False,
         "brake": False,
