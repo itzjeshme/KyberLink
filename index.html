@@ -1090,6 +1090,25 @@
   .preset-btn.selected{ border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.08); }
   #angle-slider{ width:100%; accent-color:var(--amber); }
   #angle-readout{ font-family:var(--mono); font-size:12px; color:var(--amber); text-align:right; }
+  .sens-row{ display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .sens-step-btn{
+    width:38px; height:36px; flex:0 0 auto;
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:18px; font-weight:700; line-height:1;
+    border-radius:5px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .sens-step-btn:active{ border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.08); }
+  .sens-step-btn:disabled{ opacity:.45; cursor:not-allowed; }
+  #sens-input{
+    flex:1; min-width:0; height:36px; text-align:center;
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:14px; font-weight:700; padding:0 10px; border-radius:5px;
+    -moz-appearance:textfield;
+  }
+  #sens-input::-webkit-outer-spin-button,
+  #sens-input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  #sens-input:focus{ outline:none; border-color:var(--amber); }
+  #sens-readout{ font-family:var(--mono); font-size:12px; color:var(--amber); text-align:right; }
   .conn-row{ display:flex; gap:6px; }
   .conn-row input{
     flex:1; min-width:0; background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
@@ -1133,6 +1152,12 @@
     font-family:var(--mono); font-size:10px; padding:4px 8px; border-radius:3px; cursor:pointer;
   }
   .mode-toggle-btn.selected{ background:var(--bg-1); color:var(--amber); box-shadow:0 0 0 1px var(--amber-dim); }
+  .mode-select{
+    background:var(--bg-0); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:11px; padding:6px 10px; border-radius:4px;
+    min-width:170px; cursor:pointer;
+  }
+  .mode-select:focus{ outline:none; border-color:var(--amber); }
 
   /* ---------- Force feedback ---------- */
   #ffb-badge{
@@ -1834,7 +1859,7 @@
           <section id="settings-panel-general" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-panel="general">
             <div class="settings-panel-head">
               <h2 class="settings-panel-title">General</h2>
-              <span class="settings-panel-sub">Profile, server connection, Forza compatibility, and UI layout</span>
+              <span class="settings-panel-sub">Profile, server connection, game mode, and UI layout</span>
             </div>
 
             <div class="drawer-row">
@@ -1868,25 +1893,14 @@
             </div>
 
             <div class="drawer-row">
-              <span class="drawer-label">Forza Mode</span>
+              <span class="drawer-label">Game Mode</span>
               <div class="mode-toggle-row">
-                <span class="mode-label">FORZA HORIZON</span>
-                <div class="mode-toggle-group" id="forza-mode-group">
-                  <button class="mode-toggle-btn selected" data-forza="0">OFF</button>
-                  <button class="mode-toggle-btn" data-forza="1">ON</button>
-                </div>
-              </div>
-              <div class="hint-text">Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and configures Forza wheel buttons (Cancel, Accept, Gear Up/Down). Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark to start in Forza mode.</div>
-            </div>
-
-            <div class="drawer-row">
-              <span class="drawer-label">Controller Mode (Xbox 360)</span>
-              <div class="mode-toggle-row">
-                <span class="mode-label">CONTROLLER (X360)</span>
-                <div class="mode-toggle-group" id="controller-mode-group">
-                  <button type="button" class="mode-toggle-btn selected" data-ctrl="0">OFF</button>
-                  <button type="button" class="mode-toggle-btn" data-ctrl="1">ON</button>
-                </div>
+                <label class="mode-label" for="game-mode-select">MODE</label>
+                <select id="game-mode-select" class="mode-select" aria-label="Game Mode">
+                  <option value="normal">Normal (Wheel)</option>
+                  <option value="forza">Forza Horizon</option>
+                  <option value="controller">Controller (Xbox 360)</option>
+                </select>
               </div>
               <div id="controller-options" class="hidden">
                 <div class="mode-toggle-row">
@@ -1910,7 +1924,7 @@
                 <input type="range" id="controller-rumble-slider" min="0" max="200" step="5" value="100">
               </div>
               <div id="controller-status" class="hint-text"></div>
-              <div class="hint-text">Emulates a virtual Xbox 360 controller via ViGEmBus (<span style="color:#c4b5fd">ViGEmClient.dll</span> or <span style="color:#c4b5fd">vgamepad</span>) for games that don't support steering wheels. Steering maps to Left Stick X, Throttle to RT, Brake to LT, and Clutch optionally to LB. Mutually exclusive with Forza Mode; neutralizes vJoy while active and adds Xbox View/Menu/A/B controls. Customize Xbox buttons under <span style="color:var(--amber)">Buttons Grid</span>. Tip: add <span style="color:var(--amber)">&amp;controller=1</span> to the bookmark.</div>
+              <div id="game-mode-hint" class="hint-text">Standard vJoy wheel mode using custom PC key bindings under <span style="color:var(--amber)">Buttons Grid</span>.</div>
             </div>
 
             <div class="drawer-row">
@@ -1929,7 +1943,7 @@
           <section id="settings-panel-steering" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-steering" data-settings-panel="steering">
             <div class="settings-panel-head">
               <h2 class="settings-panel-title">Steering</h2>
-              <span class="settings-panel-sub">Input source, force feedback, and steering lock angle</span>
+              <span class="settings-panel-sub">Input source, force feedback, sensitivity, and steering lock angle</span>
             </div>
 
             <div class="drawer-row">
@@ -2030,6 +2044,17 @@
             </div>
 
             <div class="drawer-row">
+              <span class="drawer-label">Steering sensitivity</span>
+              <div class="sens-row">
+                <button type="button" class="sens-step-btn" id="sens-dec-btn" aria-label="Decrease steering sensitivity">−</button>
+                <input type="number" id="sens-input" min="0.1" max="10" step="any" value="1" inputmode="decimal" aria-label="Steering sensitivity">
+                <button type="button" class="sens-step-btn" id="sens-inc-btn" aria-label="Increase steering sensitivity">+</button>
+              </div>
+              <div id="sens-readout">1.00× (900° equiv.)</div>
+              <div class="hint-text">Default 1.00 matches a 900° wheel (±450° = ±1.00). Scales the steering value sent to the server across all modes (Normal, Forza, and Controller) without changing wheel drag movement (e.g., 2.00 sends ±1.00 at ±225°). Must be positive (0.1–10).</div>
+            </div>
+
+            <div class="drawer-row">
               <span class="drawer-label">Max steering angle (lock-to-lock)</span>
               <div class="preset-row" id="preset-row">
                 <button class="preset-btn" data-angle="360">360°</button>
@@ -2039,7 +2064,7 @@
               </div>
               <input type="range" id="angle-slider" min="90" max="1800" step="10" value="900">
               <div id="angle-readout">900°</div>
-              <div id="angle-hint" class="hint-text">Sensitivity always matches a 900° wheel (±450° = ±1.00); this setting only limits the maximum lock-to-lock wheel rotation. Values above 900° rotate further visually while vJoy output saturates at ±1.00.</div>
+              <div id="angle-hint" class="hint-text">Limits the maximum lock-to-lock wheel rotation across all modes (Normal, Forza, and Controller). Output always uses the 900° reference (±450° = ±1.00); values above 900° rotate further visually while output saturates at ±1.00.</div>
             </div>
 
             <div class="drawer-row">
@@ -2360,6 +2385,7 @@
   function createDefaultUserSettings(){
     return {
       maxAngle: 900,
+      steeringSensitivity: 1,
       ffbMode: false,
       ffbForce: 1.0,
       ffbInvert: false,
@@ -2424,13 +2450,16 @@
   const KNOWN_USER_SETTING_KEYS = new Set(Object.keys(createDefaultUserSettings()));
   const STEER_REF_MAX_ANGLE = 900;
   const STEER_REF_HALF_RANGE = STEER_REF_MAX_ANGLE / 2; // fixed 900° sensitivity (±450° = ±1.00)
-  const CONTROLLER_REF_MAX_ANGLE = 360;
-  const CONTROLLER_REF_HALF_RANGE = CONTROLLER_REF_MAX_ANGLE / 2; // 360° = sensitivity 1.00 in Controller Mode
+  const STEER_SENS_DEFAULT = 1;
+  const STEER_SENS_MIN = 0.1;
+  const STEER_SENS_MAX = 10;
+  const STEER_SENS_STEP = 0.1;
 
   /* ---------------- state ---------------- */
   const state = {
     maxAngle: 900,
     halfRange: 450,
+    steeringSensitivity: STEER_SENS_DEFAULT,
     rotation: 0,          // accumulated degrees, unwrapped (supports multi-turn)
     dragging: false,
     pointerId: null,
@@ -2564,20 +2593,20 @@
   const clutchFill = clutchEl.querySelector(".fill");
   const clutchEnabledBtns = [...document.querySelectorAll("#clutch-enabled-group .mode-toggle-btn")];
   const customBtnEls = [...document.querySelectorAll(".custom-btn")];
+  const gameModeSelect = $("game-mode-select");
+  const gameModeHintEl = $("game-mode-hint");
   const forzaBadge     = $("forza-badge");
   const forzaNavGroup  = $("forza-nav-group");
   const forzaMapBtn    = $("forza-map-btn");
   const forzaRewindBtn = $("forza-rewind-btn");
   const forzaViewBtn   = $("forza-view-btn");
   const forzaMenuBtn   = $("forza-menu-btn");
-  const forzaModeBtns  = [...document.querySelectorAll("#forza-mode-group .mode-toggle-btn")];
   const controllerBadge     = $("controller-badge");
   const controllerNavGroup  = $("controller-nav-group");
   const ctrlViewBtn         = $("ctrl-view-btn");
   const ctrlMenuBtn         = $("ctrl-menu-btn");
   const ctrlABtn            = $("ctrl-a-btn");
   const ctrlBBtn            = $("ctrl-b-btn");
-  const controllerModeBtns  = [...document.querySelectorAll("#controller-mode-group .mode-toggle-btn")];
   const controllerOptions   = $("controller-options");
   const controllerClutchLBBtns = [...document.querySelectorAll("#controller-clutch-lb-group .mode-toggle-btn")];
   const controllerRumbleBtns   = [...document.querySelectorAll("#controller-rumble-group .mode-toggle-btn")];
@@ -2641,7 +2670,10 @@
   const calPhaseBadge  = $("cal-phase-badge");
   const calStatusEl    = $("cal-status");
   const angleReadoutEl = $("angle-readout");
-  const angleHintEl    = $("angle-hint");
+  const sensInputEl    = $("sens-input");
+  const sensDecBtn     = $("sens-dec-btn");
+  const sensIncBtn     = $("sens-inc-btn");
+  const sensReadoutEl  = $("sens-readout");
 
   /* ---------------- helpers ---------------- */
   function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
@@ -2712,35 +2744,31 @@
     if(state.returnRaf){ cancelAnimationFrame(state.returnRaf); state.returnRaf = null; }
   }
 
-  function getControllerSensitivity(angle){
-    const maxA = Number(angle) > 0 ? Number(angle) : CONTROLLER_REF_MAX_ANGLE;
-    return CONTROLLER_REF_MAX_ANGLE / maxA;
+  function sanitizeSteeringSensitivity(val){
+    const n = parseFloat(val);
+    if(!Number.isFinite(n)) return STEER_SENS_DEFAULT;
+    return Math.round(clamp(n, STEER_SENS_MIN, STEER_SENS_MAX) * 100) / 100;
+  }
+
+  function updateSteeringSensitivityUI(){
+    const sens = state.steeringSensitivity;
+    if(sensReadoutEl){
+      const equivDeg = Math.round(STEER_REF_MAX_ANGLE / sens);
+      sensReadoutEl.textContent = `${sens.toFixed(2)}× (${equivDeg}° equiv.)`;
+    }
+    if(sensDecBtn) sensDecBtn.disabled = sens <= STEER_SENS_MIN + 1e-9;
+    if(sensIncBtn) sensIncBtn.disabled = sens >= STEER_SENS_MAX - 1e-9;
   }
 
   function updateAngleReadout(){
     if(!angleReadoutEl) return;
-    if(state.controllerMode){
-      const sens = getControllerSensitivity(state.maxAngle);
-      angleReadoutEl.textContent = `${state.maxAngle}° · ${sens.toFixed(2)}× sensitivity`;
-    } else {
-      angleReadoutEl.textContent = `${state.maxAngle}°`;
-    }
-  }
-
-  function updateAngleHint(){
-    if(!angleHintEl) return;
-    if(state.controllerMode){
-      angleHintEl.textContent = "Controller Mode (X360): 360° = 1.00× sensitivity. Sensitivity scales inversely with this angle (360 / angle), so higher angles decrease sensitivity while full lock (±half angle) always maps to ±1.00 on the left stick.";
-    } else {
-      angleHintEl.textContent = "Sensitivity always matches a 900° wheel (±450° = ±1.00); this setting only limits the maximum lock-to-lock wheel rotation. Values above 900° rotate further visually while vJoy output saturates at ±1.00.";
-    }
+    angleReadoutEl.textContent = `${state.maxAngle}°`;
   }
 
   function updateWheelVisual(){
     wheelRim.style.transform = `rotate(${state.rotation}deg)`;
-    const normalized = state.controllerMode
-      ? (state.rotation / CONTROLLER_REF_HALF_RANGE) * getControllerSensitivity(state.maxAngle)
-      : state.rotation / STEER_REF_HALF_RANGE;
+    const sens = cal.active ? 1 : state.steeringSensitivity;
+    const normalized = (state.rotation / STEER_REF_HALF_RANGE) * sens;
     const clampedNorm = clamp(normalized, -1, 1);
     const curDeg = Math.round(state.rotation) || 0;
     telemetry.textContent = `${clampedNorm.toFixed(2)} (${curDeg} / ${state.halfRange}) degrees`;
@@ -5621,13 +5649,49 @@
   }
   ffbDirBtns.forEach(b => b.addEventListener("click", ()=> setFfbInvert(b.dataset.inv === "1")));
 
+  function getGameMode(){
+    if(state.controllerMode) return "controller";
+    if(state.forzaMode) return "forza";
+    return "normal";
+  }
+
+  function updateGameModeUI(){
+    const mode = getGameMode();
+    if(gameModeSelect && gameModeSelect.value !== mode){
+      gameModeSelect.value = mode;
+    }
+    if(gameModeHintEl){
+      if(mode === "forza"){
+        gameModeHintEl.innerHTML = 'Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and configures Forza wheel buttons (Cancel, Accept, Gear Up/Down). Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark.';
+      } else if(mode === "controller"){
+        gameModeHintEl.innerHTML = 'Emulates a virtual Xbox 360 controller via ViGEmBus (<span style="color:#c4b5fd">ViGEmClient.dll</span> or <span style="color:#c4b5fd">vgamepad</span>) for games that don\'t support steering wheels. Steering maps to Left Stick X, Throttle to RT, Brake to LT, and Clutch optionally to LB. Neutralizes vJoy while active and adds Xbox View/Menu/A/B controls. Customize Xbox buttons under <span style="color:var(--amber)">Buttons Grid</span>. Tip: add <span style="color:var(--amber)">&amp;controller=1</span> to the bookmark.';
+      } else {
+        gameModeHintEl.innerHTML = 'Standard vJoy wheel mode using custom PC key bindings under <span style="color:var(--amber)">Buttons Grid</span>.';
+      }
+    }
+  }
+
+  function setGameMode(mode, fromTap){
+    if(mode === "controller"){
+      setControllerMode(true, fromTap);
+    } else if(mode === "forza"){
+      setForzaMode(true, fromTap);
+    } else {
+      setControllerMode(false, false);
+      setForzaMode(false, fromTap);
+    }
+    updateGameModeUI();
+  }
+  if(gameModeSelect){
+    gameModeSelect.addEventListener("change", ()=> setGameMode(gameModeSelect.value, true));
+  }
+
   function setForzaMode(on, fromTap){
     const next = !!on;
     if(next && state.controllerMode){
       state.controllerMode = false;
       state.controllerNavButtons = {};
       state.controllerButtons.forEach(b => { b.pressed = false; });
-      controllerModeBtns.forEach(b => b.classList.toggle("selected", b.dataset.ctrl === "0"));
       if(controllerOptions) controllerOptions.classList.add("hidden");
       if(controllerBadge) controllerBadge.classList.add("hidden");
       if(controllerNavGroup) controllerNavGroup.classList.add("hidden");
@@ -5640,13 +5704,10 @@
       }
       renderControllerStatus();
       renderFfbStatus();
-      updateAngleReadout();
-      updateAngleHint();
       if(state.gyroMode) applyGyroRotation();
       else updateWheelVisual();
     }
     state.forzaMode = next;
-    forzaModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.forza === "1") === state.forzaMode));
     if(forzaBadge) forzaBadge.classList.toggle("hidden", !state.forzaMode);
     if(forzaNavGroup) forzaNavGroup.classList.toggle("hidden", !state.forzaMode);
     if(!state.forzaMode){
@@ -5660,6 +5721,7 @@
       if(state.lightFlash) state.forzaButtons[FORZA_LIGHT_FLASH_BTN] = true;
       if(state.wiper) state.forzaButtons[FORZA_WIPER_BTN] = true;
     }
+    updateGameModeUI();
     updateAuxTooltips();
     renderAllCustomButtons();
     if(fromTap) vibrate(30);
@@ -5669,7 +5731,6 @@
       sendState();
     }
   }
-  forzaModeBtns.forEach(b => b.addEventListener("click", ()=> setForzaMode(b.dataset.forza === "1", true)));
 
   function setControllerMode(on, fromTap){
     const next = !!on;
@@ -5680,12 +5741,10 @@
       state.forzaMode = false;
       state.handbrake = 0.0;
       state.forzaButtons = {};
-      forzaModeBtns.forEach(b => b.classList.toggle("selected", b.dataset.forza === "0"));
       if(forzaBadge) forzaBadge.classList.add("hidden");
       if(forzaNavGroup) forzaNavGroup.classList.add("hidden");
     }
     state.controllerMode = next;
-    controllerModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.ctrl === "1") === state.controllerMode));
     if(controllerOptions) controllerOptions.classList.toggle("hidden", !state.controllerMode);
     if(controllerBadge){
       controllerBadge.classList.toggle("hidden", !state.controllerMode);
@@ -5707,12 +5766,11 @@
       if(!state.gyroMode && !state.dragging && Math.abs(state.rotation) > 0.01) animateReturnToCenter();
     }
     haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
+    updateGameModeUI();
     updateAuxTooltips();
     renderAllCustomButtons();
     renderControllerStatus();
     renderFfbStatus();
-    updateAngleReadout();
-    updateAngleHint();
     if(state.gyroMode) applyGyroRotation();
     else updateWheelVisual();
     if(fromTap) vibrate(30);
@@ -5722,7 +5780,6 @@
       sendState();
     }
   }
-  controllerModeBtns.forEach(b => b.addEventListener("click", ()=> setControllerMode(b.dataset.ctrl === "1", true)));
 
   function setControllerClutchLB(on, fromTap){
     state.controllerClutchLB = !!on;
@@ -6470,9 +6527,7 @@
     const a = wrap180(gyro.roll - gyro.zero);
     let n = clamp(a / state.gyroRange, -1, 1);
     n = Math.sign(n) * Math.pow(Math.abs(n), state.gyroExpo);
-    state.rotation = state.controllerMode
-      ? n * state.halfRange
-      : clamp(n * STEER_REF_HALF_RANGE, -state.halfRange, state.halfRange);
+    state.rotation = clamp(n * STEER_REF_HALF_RANGE, -state.halfRange, state.halfRange);
     updateWheelVisual();
     updateGyroCircleTransform();
   }
@@ -6861,6 +6916,7 @@
   function extractUserSettings(){
     const base = deepClone(state.extraUserSettings || {});
     base.maxAngle = state.maxAngle;
+    base.steeringSensitivity = sanitizeSteeringSensitivity(state.steeringSensitivity);
     base.ffbMode = !!state.ffbMode;
     base.ffbForce = Math.round(state.ffbForce * 100) / 100;
     base.ffbInvert = !!state.ffbInvert;
@@ -6917,6 +6973,14 @@
     return (val === "click" || val === "slide" || val === "curve") ? val : "click";
   }
 
+  function applySteeringSensitivityUI(sensVal, syncInput = true){
+    const sens = sanitizeSteeringSensitivity(sensVal);
+    state.steeringSensitivity = sens;
+    if(syncInput && sensInputEl) sensInputEl.value = String(sens);
+    updateSteeringSensitivityUI();
+    updateWheelVisual();
+  }
+
   function applyMaxAngleUI(angleVal){
     const raw = parseInt(angleVal, 10);
     const angle = (!isNaN(raw)) ? clamp(raw, 90, 1800) : 900;
@@ -6947,6 +7011,7 @@
       state.extraUserSettings = extra;
 
       applyMaxAngleUI(merged.maxAngle);
+      applySteeringSensitivityUI(merged.steeringSensitivity, true);
       applyGyroRangeUI(merged.gyroRange);
       applyGyroExpoUI(merged.gyroExpo);
 
@@ -7874,6 +7939,46 @@
     scheduleSaveUserSettings(true);
   });
 
+  if(sensDecBtn){
+    sensDecBtn.addEventListener("click", ()=>{
+      const next = Math.round((state.steeringSensitivity - STEER_SENS_STEP) * 100) / 100;
+      applySteeringSensitivityUI(next, true);
+      scheduleSaveUserSettings(true);
+    });
+  }
+  if(sensIncBtn){
+    sensIncBtn.addEventListener("click", ()=>{
+      const next = Math.round((state.steeringSensitivity + STEER_SENS_STEP) * 100) / 100;
+      applySteeringSensitivityUI(next, true);
+      scheduleSaveUserSettings(true);
+    });
+  }
+  if(sensInputEl){
+    sensInputEl.addEventListener("input", ()=>{
+      const raw = sensInputEl.value.trim();
+      if(raw === "") return;
+      const parsed = Number(raw);
+      if(!Number.isFinite(parsed) || parsed < STEER_SENS_MIN || parsed > STEER_SENS_MAX) return;
+      applySteeringSensitivityUI(parsed, false);
+      scheduleSaveUserSettings(false);
+    });
+    const commitSensInput = (alwaysSave)=>{
+      const prev = state.steeringSensitivity;
+      applySteeringSensitivityUI(sensInputEl.value, true);
+      if(alwaysSave || state.steeringSensitivity !== prev){
+        scheduleSaveUserSettings(true);
+      }
+    };
+    sensInputEl.addEventListener("change", ()=> commitSensInput(true));
+    sensInputEl.addEventListener("blur", ()=> commitSensInput(false));
+    sensInputEl.addEventListener("keydown", (e)=>{
+      if(e.key === "Enter"){
+        e.preventDefault();
+        sensInputEl.blur();
+      }
+    });
+  }
+
   function connectFromInputs(hostVal, portVal){
     const host = (hostVal || "").trim();
     const port = (portVal || "").trim() || "8765";
@@ -7922,6 +8027,9 @@
     // Apply URL query overrides as initial pre-login defaults (useful offline or via bookmark)
     const angle = parseInt(params.get("maxAngle"), 10);
     if(!isNaN(angle) && angle >= 90 && angle <= 1800) applyMaxAngleUI(angle);
+    const sensParam = params.get("sensitivity") ?? params.get("steerSensitivity");
+    if(sensParam !== null) applySteeringSensitivityUI(sensParam, true);
+    else updateSteeringSensitivityUI();
 
     let customChanged = false;
     state.customButtons.forEach((cfg, i)=>{

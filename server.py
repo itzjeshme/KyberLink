@@ -1603,6 +1603,7 @@ def _default_pedal_curve(press: bool) -> dict:
 
 DEFAULT_USER_SETTINGS: dict = {
     "maxAngle": 900,
+    "steeringSensitivity": 1.0,
     "ffbMode": False,
     "ffbForce": 1.0,
     "ffbInvert": False,
