@@ -441,7 +441,56 @@
     display:flex; align-items:stretch; min-height:0;
     background:var(--bg-1);
     border-bottom:1px solid var(--line);
+    transition:flex-basis .24s cubic-bezier(.22,1,.36,1);
   }
+  #slide-kers-slot{
+    flex:0 0 0%;
+    display:flex; align-items:stretch; min-height:0;
+    overflow:hidden;
+    opacity:0;
+    pointer-events:none;
+    background:var(--bg-0);
+    transition:flex-basis .24s cubic-bezier(.22,1,.36,1), opacity .18s ease;
+  }
+  .slide-kers-spacer{
+    flex:1 1 50%; min-width:0; pointer-events:none;
+  }
+  #slide-kers-btn{
+    flex:1 1 50%; min-width:0; height:100%;
+    appearance:none; outline:none;
+    border:1.5px solid var(--yellow);
+    border-bottom:none;
+    background:linear-gradient(180deg, rgba(255,255,0,.38) 0%, rgba(255,235,59,.22) 100%);
+    color:var(--yellow-glow);
+    font-family:var(--sans); font-weight:800; font-size:13px; letter-spacing:.14em;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    border-radius:6px 6px 0 0;
+    box-shadow:0 0 18px rgba(255,235,59,.65), inset 0 0 18px rgba(255,235,59,.35);
+    text-shadow:0 0 8px rgba(255,255,0,.75);
+    transform:translateY(8px) scale(.97);
+    transition:transform .24s cubic-bezier(.22,1,.36,1), box-shadow .2s ease;
+    pointer-events:none;
+  }
+  .slide-kers-glyph{ font-size:13px; line-height:1; }
+  #app.slide-kers-open #slide-kers-btn{
+    transform:translateY(0) scale(1);
+    animation:kers-pulse 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes kers-pulse{
+    from{
+      box-shadow:0 0 14px rgba(255,235,59,.55), inset 0 0 12px rgba(255,235,59,.28);
+    }
+    to{
+      box-shadow:0 0 26px rgba(255,255,0,.95), inset 0 0 22px rgba(255,235,59,.52);
+    }
+  }
+  #app:not(.gyro-mode).slide-kers-open #controls-top-row{ flex:0 0 26%; }
+  #app:not(.gyro-mode).slide-kers-open #slide-kers-slot{ flex:0 0 14%; opacity:1; }
+  #app.gyro-mode .slide-kers-spacer{ display:none; }
+  #app.gyro-mode #slide-kers-btn{ flex:1 1 100%; border-radius:4px 4px 0 0; }
+  #app.gyro-mode.slide-kers-open #slide-kers-slot{ flex:0 0 12%; opacity:1; }
+  #app.gyro-mode:not(.flipped).slide-kers-open #gyro-right-gear{ flex:0 0 18%; }
+  #app.gyro-mode.flipped.slide-kers-open #gyro-left-gear{ flex:0 0 18%; }
   #dpad-zone{
     flex:1 1 auto; min-width:0; min-height:0;
     display:flex; align-items:center; justify-content:center;
@@ -466,6 +515,8 @@
     touch-action:none;
     cursor:pointer;
     flex:0 0 auto;
+    transition:transform .24s cubic-bezier(.22,1,.36,1);
+    transform-origin:50% 50%;
   }
   .dpad-btn{
     position:relative; appearance:none; border:1px solid var(--rim-light); outline:none;
@@ -579,7 +630,11 @@
     border-left:1px solid var(--line);
   }
   .pedal:first-child{ border-left:none; }
-  #pedals-row #clutch.hidden + #brake{ border-left:none; }
+  #app:not(.gyro-mode) #pedals-row #clutch.hidden{
+    display:flex !important;
+    visibility:hidden;
+    pointer-events:none;
+  }
   .pedal .fill{
     position:absolute; left:0; right:0; bottom:0; height:0%;
   }
@@ -659,6 +714,7 @@
   #gyro-right-gear{
     flex:0 0 30%; display:flex; min-height:0;
     background:var(--line); border-bottom:1px solid var(--line);
+    transition:flex-basis .24s cubic-bezier(.22,1,.36,1);
   }
   #gyro-left-gear .custom-btn,
   #gyro-right-gear .custom-btn{
@@ -1133,6 +1189,7 @@
   .custom-cfg-row input:focus{ outline:none; border-color:var(--amber); }
   .custom-cfg-row .cfg-label{ flex:1 1 auto; }
   .custom-cfg-row .cfg-key{ flex:0 0 64px; text-align:center; text-transform:lowercase; }
+  #normal-aux-cfg-list .cfg-key{ flex:0 0 84px; }
   .custom-cfg-row .cfg-select{
     flex:0 0 112px; min-width:0;
     background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
@@ -1140,6 +1197,24 @@
   }
   .custom-cfg-row .cfg-select:focus{ outline:none; border-color:#a78bfa; }
   .aux-cfg-label{ flex:1 1 auto; font-family:var(--mono); font-size:11px; color:var(--text-0); }
+  .vjoy-map-grid{
+    display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; margin-bottom:4px;
+  }
+  .vjoy-map-item{
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+    background:var(--bg-2); border:1px solid var(--line); border-radius:4px;
+    padding:5px 8px; font-family:var(--mono); font-size:10.5px; color:var(--text-0);
+    min-width:0;
+  }
+  .vjoy-map-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .vjoy-map-pill{
+    flex:0 0 auto; font-size:9.5px; font-weight:700; letter-spacing:.04em;
+    color:var(--amber); background:rgba(255,106,0,.1); border:1px solid var(--amber-dim);
+    border-radius:3px; padding:1px 5px;
+  }
+  @media (max-width:480px){
+    .vjoy-map-grid{ grid-template-columns:1fr; }
+  }
 
   .mode-toggle-row{
     display:flex; align-items:center; justify-content:space-between;
@@ -1152,6 +1227,9 @@
     font-family:var(--mono); font-size:10px; padding:4px 8px; border-radius:3px; cursor:pointer;
   }
   .mode-toggle-btn.selected{ background:var(--bg-1); color:var(--amber); box-shadow:0 0 0 1px var(--amber-dim); }
+  .setting-disabled{ opacity:.45; }
+  .setting-disabled .mode-toggle-btn{ cursor:not-allowed; }
+  .setting-disabled .mode-toggle-btn:disabled{ pointer-events:none; }
   .mode-select{
     background:var(--bg-0); border:1px solid var(--line); color:var(--text-0);
     font-family:var(--mono); font-size:11px; padding:6px 10px; border-radius:4px;
@@ -1166,12 +1244,19 @@
     flex:0 0 auto; line-height:1.15; white-space:nowrap;
     transition:border-color .15s, color .15s, background .15s;
   }
-  .setting-reset-btn:hover,
-  .setting-reset-btn:active{
+  .setting-reset-btn:not(:disabled):active{
     border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.1);
+  }
+  @media (hover: hover) and (pointer: fine){
+    .setting-reset-btn:not(:disabled):hover{
+      border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.1);
+    }
   }
   .setting-reset-btn:disabled{
     opacity:.4; cursor:not-allowed; border-color:var(--line); color:var(--text-1); background:var(--bg-2);
+  }
+  .ffb-effect-item.effect-off .ffb-effect-slider-row .setting-reset-btn:disabled{
+    opacity:1;
   }
   .setting-reset-btn.icon-only{
     width:24px; height:24px; padding:0; font-size:12px; border-radius:4px;
@@ -1201,9 +1286,13 @@
     cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
     border-radius:0 3px 3px 0;
   }
-  .duration-reset-btn:hover,
-  .duration-reset-btn:active{
+  .duration-reset-btn:not(:disabled):active{
     color:var(--amber); background:rgba(255,106,0,.15);
+  }
+  @media (hover: hover) and (pointer: fine){
+    .duration-reset-btn:not(:disabled):hover{
+      color:var(--amber); background:rgba(255,106,0,.15);
+    }
   }
 
   /* ---------- Force feedback ---------- */
@@ -1506,8 +1595,13 @@
     cursor:pointer; display:inline-flex; align-items:center; gap:3px;
     transition:all .15s ease; user-select:none;
   }
-  .curve-tool-btn:hover, .curve-tool-btn:active{
+  .curve-tool-btn:not(:disabled):active{
     border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,0.08);
+  }
+  @media (hover: hover) and (pointer: fine){
+    .curve-tool-btn:not(:disabled):hover{
+      border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,0.08);
+    }
   }
   .curve-tool-btn.primary{
     background:var(--amber); border-color:var(--amber); color:var(--bg-0); font-weight:700;
@@ -1780,6 +1874,14 @@
           <button class="custom-btn" data-index="5"><span class="glyph">[Q]</span><span class="label">GEAR DOWN</span></button>
         </div>
       </div>
+      <div id="slide-kers-slot" aria-hidden="true">
+        <div class="slide-kers-spacer"></div>
+        <div class="slide-kers-spacer"></div>
+        <button type="button" id="slide-kers-btn" tabindex="-1">
+          <span class="slide-kers-glyph">⚡</span>
+          <span class="slide-kers-label">KERS</span>
+        </button>
+      </div>
       <div id="pedals-row">
         <div class="pedal" id="clutch">
           <div class="fill"></div>
@@ -1954,13 +2056,6 @@
               </div>
               <div id="controller-options" class="hidden">
                 <div class="mode-toggle-row">
-                  <span class="mode-label">CLUTCH AS LB</span>
-                  <div class="mode-toggle-group" id="controller-clutch-lb-group">
-                    <button type="button" class="mode-toggle-btn" data-clb="0">OFF</button>
-                    <button type="button" class="mode-toggle-btn selected" data-clb="1">ON</button>
-                  </div>
-                </div>
-                <div class="mode-toggle-row">
                   <span class="mode-label">RUMBLE HAPTICS</span>
                   <div class="mode-toggle-group" id="controller-rumble-group">
                     <button type="button" class="mode-toggle-btn" data-rmb="0">OFF</button>
@@ -2053,11 +2148,11 @@
 
             <div class="drawer-row">
               <span class="drawer-label">Steering mode</span>
-              <div class="mode-toggle-row">
+              <div class="mode-toggle-row" id="steering-mode-toggle-row">
                 <span class="mode-label">STEERING</span>
                 <div class="mode-toggle-group" id="ffb-mode-group">
-                  <button class="mode-toggle-btn selected" data-ffb="0">NORMAL</button>
-                  <button class="mode-toggle-btn" data-ffb="1">FFB</button>
+                  <button type="button" class="mode-toggle-btn selected" data-ffb="0">NORMAL</button>
+                  <button type="button" class="mode-toggle-btn" data-ffb="1">FFB</button>
                 </div>
               </div>
               <div id="ffb-options" class="hidden">
@@ -2106,7 +2201,7 @@
                 <div id="ffb-status" class="hint-text ffb-gap"></div>
                 <div id="ffb-live" class="hint-text"></div>
               </div>
-              <div class="hint-text">NORMAL: plain steering, the wheel springs back to centre when you let go. FFB: the game's force feedback turns the wheel (no auto-centring, as on a real wheel) and shakes the phone. Tip: add <span style="color:var(--amber)">&amp;ffb=1</span> to the bookmark to start in FFB mode.</div>
+              <div class="hint-text" id="steering-mode-hint">NORMAL: plain steering, the wheel springs back to centre when you let go. FFB: the game's force feedback turns the wheel (no auto-centring, as on a real wheel) and shakes the phone. Tip: add <span style="color:var(--amber)">&amp;ffb=1</span> to the bookmark to start in FFB mode.</div>
             </div>
 
             <div class="drawer-row">
@@ -2141,7 +2236,7 @@
 
             <div class="drawer-row">
               <span class="drawer-label">Steering wheel calibration</span>
-              <div class="hint-text" style="margin-top:-4px; margin-bottom:10px; color:var(--amber);">Note: Automatic calibration only works with games that have Force Feedback (FFB) support (with vJoy FFB enabled).</div>
+              <div class="hint-text" id="cal-note" style="margin-top:-4px; margin-bottom:10px; color:var(--amber);">Note: Automatic calibration only works with games that have Force Feedback (FFB) support (with vJoy FFB enabled).</div>
               <div class="cal-panel" id="cal-panel">
                 <div class="cal-visual-row">
                   <svg id="cal-wheel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2184,14 +2279,26 @@
 
             <div class="drawer-row">
               <span class="drawer-label">Clutch pedal</span>
-              <div class="mode-toggle-row">
+              <div class="mode-toggle-row" id="clutch-enabled-toggle-row">
                 <span class="mode-label">CLUTCH</span>
                 <div class="mode-toggle-group" id="clutch-enabled-group">
                   <button type="button" class="mode-toggle-btn" data-clutch="0">OFF</button>
                   <button type="button" class="mode-toggle-btn selected" data-clutch="1">ON</button>
                 </div>
               </div>
-              <div class="hint-text">Show or hide the clutch pedal. When OFF, Brake and Throttle split the space in Touch mode, and Brake occupies the Clutch space too in Gyro mode. Tip: add <span style="color:var(--amber)">&amp;clutch=0</span> to the bookmark to start without a clutch.</div>
+              <div class="hint-text" id="clutch-enabled-hint">Show or hide the clutch pedal. In Touch mode, Brake and Throttle keep their same size and position; in Gyro mode, Brake occupies the Clutch space too. Tip: add <span style="color:var(--amber)">&amp;clutch=0</span> to the bookmark to start without a clutch.</div>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Slide to KERS</span>
+              <div class="mode-toggle-row" id="slide-kers-toggle-row">
+                <span class="mode-label">SLIDE TO KERS</span>
+                <div class="mode-toggle-group" id="slide-kers-group">
+                  <button type="button" class="mode-toggle-btn selected" data-slidekers="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-slidekers="1">ON</button>
+                </div>
+              </div>
+              <div class="hint-text" id="slide-kers-hint">When ON, holding Throttle and sliding your finger above the Throttle pedal smoothly resizes the grid buttons above and reveals a glowing yellow KERS button (triggers your KERS binding — Button 1 in Normal vJoy mode, or your KERS PC key when Keyboard Bindings is ON).</div>
             </div>
 
             <div class="drawer-row">
@@ -2214,12 +2321,29 @@
               <div class="hint-text">Used when <span style="color:#c4b5fd">Controller Mode (X360)</span> is ON. Auxiliary buttons can trigger Xbox 360 buttons or fall back to their default PC keyboard keys.</div>
             </div>
 
-            <div class="drawer-row">
-              <span class="drawer-label">Custom buttons (label / PC key)</span>
-              <div id="custom-cfg-list"></div>
-              <div class="hint-text">Used in normal Wheel mode. Key field accepts a single character (e, q, 1, ...) or a name:
-                space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
-                backspace, delete, capslock.</div>
+            <div class="drawer-row" id="normal-cfg-section">
+              <span class="drawer-label">Normal mode buttons</span>
+              <div class="mode-toggle-row" id="keyboard-bindings-row">
+                <span class="mode-label">KEYBOARD BINDINGS</span>
+                <div class="mode-toggle-group" id="keyboard-bindings-group">
+                  <button type="button" class="mode-toggle-btn selected" data-kb="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-kb="1">ON</button>
+                </div>
+              </div>
+              <div id="keyboard-bindings-hint" class="hint-text" style="margin-bottom:10px;">OFF: Grid and wheel auxiliary buttons trigger vJoy wheel buttons (Buttons 1–12). Make sure at least 12 buttons are enabled for Device 1 in Configure vJoy. ON: Shows PC keyboard mappings below and sends key presses via pynput.</div>
+              <div id="normal-vjoy-map-info">
+                <span class="drawer-label">vJoy wheel button mapping (Normal mode)</span>
+                <div id="normal-vjoy-map-grid" class="vjoy-map-grid"></div>
+              </div>
+              <div id="normal-kb-cfg-wrap" class="hidden">
+                <span class="drawer-label">Custom buttons (label / PC key)</span>
+                <div id="custom-cfg-list"></div>
+                <span class="drawer-label" style="margin-top:12px;">Wheel auxiliary buttons (Normal mode PC key)</span>
+                <div id="normal-aux-cfg-list"></div>
+                <div class="hint-text">Used in normal Wheel mode when Keyboard Bindings is ON. Key field accepts a single character (e, q, 1, ...) or a name:
+                  space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
+                  backspace, delete, capslock. Leave empty to unbind.</div>
+              </div>
             </div>
           </section>
         </div>
@@ -2421,6 +2545,39 @@
     { id: "wiper",      label: "Wiper",             keyDefault: "8" },
   ];
 
+  const NORMAL_GRID_VJOY_BTNS = [1, 2, 3, 4, 5, 6];
+  const NORMAL_AUX_VJOY_BTNS = {
+    horn: 7,
+    leftInd: 8,
+    rightInd: 9,
+    lightFlash: 10,
+    light: 11,
+    wiper: 12,
+  };
+
+  function createDefaultNormalAux(){
+    return {
+      leftInd: "9",
+      rightInd: "0",
+      lightFlash: "6",
+      light: "7",
+      wiper: "8"
+    };
+  }
+
+  const NORMAL_AUX_DEFS = [
+    { id: "leftInd",    label: "Left Indicator",  keyDefault: "9" },
+    { id: "rightInd",   label: "Right Indicator", keyDefault: "0" },
+    { id: "lightFlash", label: "Lights (Tap)",    keyDefault: "6" },
+    { id: "light",      label: "Lights (Hold)",   keyDefault: "7" },
+    { id: "wiper",      label: "Wiper",           keyDefault: "8" },
+  ];
+
+  function sanitizeNormalAuxKey(val, fallback){
+    if(val === undefined || val === null) return String(fallback || "").trim().toLowerCase().slice(0, 10);
+    return String(val).trim().toLowerCase().slice(0, 10);
+  }
+
   function createDefaultFfbEffects(){
     return {
       "1": true,       // Constant Force
@@ -2467,7 +2624,6 @@
       ffbEffectIntensities: createDefaultFfbEffectIntensities(),
       forzaMode: false,
       controllerMode: false,
-      controllerClutchLB: true,
       controllerRumbleEnabled: true,
       controllerRumbleStrength: 1.0,
       flipUI: false,
@@ -2479,6 +2635,7 @@
       brakeMode: "click",
       clutchMode: "click",
       clutchEnabled: true,
+      slideToKers: false,
       pedalCurveSlideMode: {
         throttle: false,
         brake: false,
@@ -2487,7 +2644,9 @@
       pedalCurves: createDefaultPedalCurves(),
       customButtons: createDefaultCustomButtons(),
       controllerButtons: createDefaultControllerButtons(),
-      controllerAux: createDefaultControllerAux()
+      controllerAux: createDefaultControllerAux(),
+      normalAux: createDefaultNormalAux(),
+      keyboardBindings: false
     };
   }
 
@@ -2555,6 +2714,8 @@
     brakeMode: 'click',
     clutchMode: 'click',
     clutchEnabled: true,
+    slideToKers: false,
+    slideKers: false,
     currentEditingPedal: 'throttle',
     currentEditingTab: 'press',
     pedalCurveSlideMode: {
@@ -2579,7 +2740,6 @@
     reconnectTimer: null,
     forzaMode: false,      // false = normal mode, true = Forza Horizon GameInput compatibility
     controllerMode: false, // true = virtual Xbox 360 controller via ViGEmBus
-    controllerClutchLB: true,
     controllerRumbleEnabled: true,
     controllerRumbleStrength: 1.0,
     controllerAvailable: null,
@@ -2591,6 +2751,8 @@
     controllerNavButtons: {},
     controllerButtons: createDefaultControllerButtons().map(b => ({ ...b, pressed: false })),
     controllerAux: createDefaultControllerAux(),
+    normalAux: createDefaultNormalAux(),
+    keyboardBindings: false,
     flipUI: false,         // false = wheel left / pedals right, true = pedals left / wheel right (clutch>brake>throttle preserved)
     gyroMode: false,       // false = touch wheel, true = phone tilt steering with split pedals
     gyroRange: 180,        // phone tilt degrees for full steering lock
@@ -2665,6 +2827,12 @@
   const throttleFill = throttleEl.querySelector(".fill");
   const clutchFill = clutchEl.querySelector(".fill");
   const clutchEnabledBtns = [...document.querySelectorAll("#clutch-enabled-group .mode-toggle-btn")];
+  const clutchEnabledToggleRow = $("clutch-enabled-toggle-row");
+  const clutchEnabledHintEl = $("clutch-enabled-hint");
+  const slideKersBtns = [...document.querySelectorAll("#slide-kers-group .mode-toggle-btn")];
+  const slideKersToggleRow = $("slide-kers-toggle-row");
+  const slideKersHintEl = $("slide-kers-hint");
+  const slideKersSlot = $("slide-kers-slot");
   const customBtnEls = [...document.querySelectorAll(".custom-btn")];
   const gameModeSelect = $("game-mode-select");
   const gameModeResetBtn = $("game-mode-reset-btn");
@@ -2682,7 +2850,10 @@
   const ctrlABtn            = $("ctrl-a-btn");
   const ctrlBBtn            = $("ctrl-b-btn");
   const controllerOptions   = $("controller-options");
-  const controllerClutchLBBtns = [...document.querySelectorAll("#controller-clutch-lb-group .mode-toggle-btn")];
+  const keyboardBindingsBtns = [...document.querySelectorAll("#keyboard-bindings-group .mode-toggle-btn")];
+  const normalKbCfgWrap = $("normal-kb-cfg-wrap");
+  const normalVjoyMapInfo = $("normal-vjoy-map-info");
+  const normalVjoyMapGrid = $("normal-vjoy-map-grid");
   const controllerRumbleBtns   = [...document.querySelectorAll("#controller-rumble-group .mode-toggle-btn")];
   const controllerRumbleSlider = $("controller-rumble-slider");
   const controllerRumbleReadout = $("controller-rumble-readout");
@@ -2736,6 +2907,7 @@
   const gyroStatus     = $("gyro-status");
   const gyroLive       = $("gyro-live");
   const calPanel       = $("cal-panel");
+  const calNoteEl      = $("cal-note");
   const calWheelIcon   = $("cal-wheel-icon");
   const calGaugeFill   = $("cal-gauge-fill");
   const calPosMark     = $("cal-pos-mark");
@@ -4478,7 +4650,7 @@
 
     function press(e){
       if(pid !== null) return;
-      if(key === "clutch" && !state.clutchEnabled) return;
+      if(key === "clutch" && !isClutchActive()) return;
       pid = e.pointerId;
       try{ el.setPointerCapture(pid); }catch(err){}
       
@@ -4524,6 +4696,10 @@
 
     function move(e){
       if(pid !== null && e.pointerId === pid){
+        if(key === "throttle" && isSlideKersActiveSetting()){
+          const rect = el.getBoundingClientRect();
+          setSlideKersActive(isPointerAboveThrottle(e, rect));
+        }
         const mode = state[modeKey];
         if(mode === 'slide'){
           targetVal = getPosValue(e);
@@ -4556,6 +4732,7 @@
     function release(e){
       if(e.pointerId !== pid) return;
       pid = null;
+      if(key === "throttle") setSlideKersActive(false);
       const mode = state[modeKey];
       if(mode === 'curve'){
         curvePhase = 'release';
@@ -4579,6 +4756,7 @@
     el.addEventListener("lostpointercapture", (e)=>{
       if(pid!==null){
         pid=null;
+        if(key === "throttle") setSlideKersActive(false);
         const mode = state[modeKey];
         if(mode === 'curve'){
           curvePhase = 'release';
@@ -4598,6 +4776,7 @@
     });
     function reset(){
       pid = null;
+      if(key === "throttle") setSlideKersActive(false);
       targetVal = 0;
       currentVal = 0;
       curvePhase = 'idle';
@@ -4674,12 +4853,23 @@
         rightIndBtn.title = "Right Indicator (Button 11)";
         lightBtn.title = "Lights (Tap: Button 14, Hold: Button 12)";
         wiperBtn.title = "Wiper (Button 13)";
-      } else {
+      } else if(state.keyboardBindings){
+        const nax = state.normalAux || createDefaultNormalAux();
+        const kLbl = (id, fb) => {
+          const k = sanitizeNormalAuxKey(nax[id], fb);
+          return k ? k.toUpperCase() : "Unbound";
+        };
         hornBtn.title = "Horn (H)";
-        leftIndBtn.title = "Left Indicator (9)";
-        rightIndBtn.title = "Right Indicator (0)";
-        lightBtn.title = "Lights (Tap: 6, Hold: 7)";
-        wiperBtn.title = "Wiper (8)";
+        leftIndBtn.title = `Left Indicator (${kLbl("leftInd", "9")})`;
+        rightIndBtn.title = `Right Indicator (${kLbl("rightInd", "0")})`;
+        lightBtn.title = `Lights (Tap: ${kLbl("lightFlash", "6")}, Hold: ${kLbl("light", "7")})`;
+        wiperBtn.title = `Wiper (${kLbl("wiper", "8")})`;
+      } else {
+        hornBtn.title = `Horn (Button ${NORMAL_AUX_VJOY_BTNS.horn})`;
+        leftIndBtn.title = `Left Indicator (Button ${NORMAL_AUX_VJOY_BTNS.leftInd})`;
+        rightIndBtn.title = `Right Indicator (Button ${NORMAL_AUX_VJOY_BTNS.rightInd})`;
+        lightBtn.title = `Lights (Tap: Button ${NORMAL_AUX_VJOY_BTNS.lightFlash}, Hold: Button ${NORMAL_AUX_VJOY_BTNS.light})`;
+        wiperBtn.title = `Wiper (Button ${NORMAL_AUX_VJOY_BTNS.wiper})`;
       }
     }
     if(dpadBtnEls){
@@ -4709,7 +4899,9 @@
     } else {
       const cfg = state.customButtons[i];
       el.querySelector(".label").textContent = cfg.label || `BUTTON ${i+1}`;
-      el.querySelector(".glyph").textContent = cfg.key ? `[${cfg.key.toUpperCase()}]` : "[—]";
+      el.querySelector(".glyph").textContent = state.keyboardBindings
+        ? (cfg.key ? `[${cfg.key.toUpperCase()}]` : "[—]")
+        : `[BTN ${NORMAL_GRID_VJOY_BTNS[i] || i+1}]`;
     }
   }
   function renderAllCustomButtons(){
@@ -4938,7 +5130,7 @@
       const wrap = document.createElement("div");
       wrap.className = "pedal-mode-wrap";
       wrap.id = m.key + "-mode-wrap";
-      if(m.key === "clutch" && !state.clutchEnabled) wrap.classList.add("hidden");
+      if(m.key === "clutch" && !isClutchActive()) wrap.classList.add("hidden");
       wrap.innerHTML = `
         <div class="mode-toggle-row">
           <span class="mode-label">${m.label}</span>
@@ -4984,15 +5176,34 @@
   }
   renderPedalModes();
 
-  function setClutchEnabled(on, fromTap){
-    state.clutchEnabled = !!on;
-    clutchEnabledBtns.forEach(b => b.classList.toggle("selected", (b.dataset.clutch === "1") === state.clutchEnabled));
-    if(clutchEl) clutchEl.classList.toggle("hidden", !state.clutchEnabled);
+  const CLUTCH_HINT_DEFAULT = 'Show or hide the clutch pedal. In Touch mode, Brake and Throttle keep their same size and position; in Gyro mode, Brake occupies the Clutch space too. Tip: add <span style="color:var(--amber)">&amp;clutch=0</span> to the bookmark to start without a clutch.';
+  const CLUTCH_HINT_CONTROLLER = 'Clutch is turned off and disabled in Controller Mode (Xbox 360). Switch back to Normal or Forza mode to re-enable it.';
+
+  function isClutchActive(){
+    return !!state.clutchEnabled && !state.controllerMode;
+  }
+
+  function applyClutchUI(){
+    const disabled = !!state.controllerMode;
+    const active = isClutchActive();
+    clutchEnabledBtns.forEach(b => {
+      b.classList.toggle("selected", (b.dataset.clutch === "1") === active);
+      b.disabled = disabled;
+    });
+    if(clutchEnabledToggleRow) clutchEnabledToggleRow.classList.toggle("setting-disabled", disabled);
+    if(clutchEnabledHintEl) clutchEnabledHintEl.innerHTML = disabled ? CLUTCH_HINT_CONTROLLER : CLUTCH_HINT_DEFAULT;
+    if(clutchEl) clutchEl.classList.toggle("hidden", !active);
     const clutchModeWrap = $("clutch-mode-wrap");
-    if(clutchModeWrap) clutchModeWrap.classList.toggle("hidden", !state.clutchEnabled);
-    if(!state.clutchEnabled){
+    if(clutchModeWrap) clutchModeWrap.classList.toggle("hidden", !active);
+    if(!active){
       resetClutchPedal();
     }
+  }
+
+  function setClutchEnabled(on, fromTap){
+    if(fromTap && state.controllerMode) return;
+    state.clutchEnabled = !!on;
+    applyClutchUI();
     renderControllerStatus();
     if(fromTap) vibrate(20);
     if(!state.isApplyingProfile){
@@ -5001,6 +5212,116 @@
     }
   }
   clutchEnabledBtns.forEach(b => b.addEventListener("click", ()=> setClutchEnabled(b.dataset.clutch === "1", true)));
+
+  function findKersButtonIndex(){
+    const idx = state.customButtons.findIndex(b => (b.label || "").trim().toUpperCase() === "KERS");
+    return idx >= 0 ? idx : 0;
+  }
+
+  function isPointerAboveThrottle(e, rect){
+    if(!(rect.width > 0) || !(rect.height > 0)) return false;
+    const isPortraitRot = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
+    const span = isPortraitRot ? rect.width : rect.height;
+    const enterPx = Math.max(26, Math.min(48, Math.round(span * 0.16)));
+    if(isPortraitRot){
+      return state.slideKers ? (e.clientX >= rect.right - 4) : (e.clientX > rect.right + enterPx);
+    }
+    return state.slideKers ? (e.clientY <= rect.top + 4) : (e.clientY < rect.top - enterPx);
+  }
+
+  const SLIDE_KERS_HINT_DEFAULT = 'When ON, holding Throttle and sliding your finger above the Throttle pedal smoothly resizes the grid buttons above and reveals a glowing yellow KERS button (triggers your KERS binding — Button 1 in Normal vJoy mode, or your KERS PC key when Keyboard Bindings is ON).';
+  const SLIDE_KERS_HINT_DISABLED = 'Slide to KERS is only available in Normal mode. Switch back from Forza or Controller mode to re-enable it.';
+
+  function isSlideKersAvailable(){
+    return !state.forzaMode && !state.controllerMode;
+  }
+
+  function isSlideKersActiveSetting(){
+    return !!state.slideToKers && isSlideKersAvailable();
+  }
+
+  function setSlideKersActive(on){
+    const next = !!on && isSlideKersActiveSetting();
+    if(state.slideKers === next) return;
+    state.slideKers = next;
+    if(appEl) appEl.classList.toggle("slide-kers-open", next);
+    if(dpadEl && !state.gyroMode){
+      if(next && controlsTopRow && dpadEl.clientHeight > 0){
+        const targetH = Math.max(40, controlsTopRow.clientHeight * (26 / 40) - 10);
+        const scale = clamp(targetH / dpadEl.clientHeight, 0.45, 1);
+        dpadEl.style.transform = `scale(${scale.toFixed(3)})`;
+      } else {
+        dpadEl.style.transform = "";
+      }
+    }
+    if(next) vibrate(22);
+    sendState();
+  }
+
+  function applySlideKersUI(){
+    const available = isSlideKersAvailable();
+    const active = isSlideKersActiveSetting();
+    slideKersBtns.forEach(b => {
+      b.classList.toggle("selected", (b.dataset.slidekers === "1") === active);
+      b.disabled = !available;
+    });
+    if(slideKersToggleRow) slideKersToggleRow.classList.toggle("setting-disabled", !available);
+    if(slideKersHintEl) slideKersHintEl.textContent = available ? SLIDE_KERS_HINT_DEFAULT : SLIDE_KERS_HINT_DISABLED;
+    if(!active) setSlideKersActive(false);
+  }
+
+  function setSlideToKers(on, fromTap){
+    if(fromTap && !isSlideKersAvailable()) return;
+    state.slideToKers = !!on;
+    applySlideKersUI();
+    if(fromTap) vibrate(20);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+    }
+  }
+  slideKersBtns.forEach(b => b.addEventListener("click", ()=> setSlideToKers(b.dataset.slidekers === "1", true)));
+
+  function renderNormalVjoyMap(){
+    if(!normalVjoyMapGrid) return;
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const rows = [
+      ...state.customButtons.slice(0, 6).map((cfg, i) => ({
+        name: `${i+1}. ${cfg.label || `BUTTON ${i+1}`}`,
+        btn: NORMAL_GRID_VJOY_BTNS[i] || (i + 1)
+      })),
+      { name: "Horn", btn: NORMAL_AUX_VJOY_BTNS.horn },
+      { name: "Left Indicator", btn: NORMAL_AUX_VJOY_BTNS.leftInd },
+      { name: "Right Indicator", btn: NORMAL_AUX_VJOY_BTNS.rightInd },
+      { name: "Lights (Tap)", btn: NORMAL_AUX_VJOY_BTNS.lightFlash },
+      { name: "Lights (Hold)", btn: NORMAL_AUX_VJOY_BTNS.light },
+      { name: "Wiper", btn: NORMAL_AUX_VJOY_BTNS.wiper },
+    ];
+    normalVjoyMapGrid.innerHTML = rows.map(r =>
+      `<div class="vjoy-map-item"><span class="vjoy-map-name">${esc(r.name)}</span><span class="vjoy-map-pill">BTN ${r.btn}</span></div>`
+    ).join("");
+  }
+
+  function updateKeyboardBindingsUI(){
+    const kbOn = !!state.keyboardBindings;
+    keyboardBindingsBtns.forEach(b => b.classList.toggle("selected", (b.dataset.kb === "1") === kbOn));
+    if(normalKbCfgWrap) normalKbCfgWrap.classList.toggle("hidden", !kbOn);
+    if(normalVjoyMapInfo) normalVjoyMapInfo.classList.toggle("hidden", kbOn);
+    renderNormalVjoyMap();
+    renderAllCustomButtons();
+    updateAuxTooltips();
+  }
+
+  function setKeyboardBindings(on, fromTap){
+    state.keyboardBindings = !!on;
+    updateKeyboardBindingsUI();
+    if(fromTap) vibrate(20);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendConfig();
+      sendState();
+    }
+  }
+  keyboardBindingsBtns.forEach(b => b.addEventListener("click", ()=> setKeyboardBindings(b.dataset.kb === "1", true)));
 
   /* ---- drawer config rows for the 6 custom buttons ---- */
   function buildCustomConfigUI(){
@@ -5023,6 +5344,7 @@
       labelInput.addEventListener("input", ()=>{
         cfg.label = labelInput.value.trim().toUpperCase().slice(0,14);
         renderCustomButton(i);
+        renderNormalVjoyMap();
         scheduleSaveUserSettings(false);
       });
       labelInput.addEventListener("change", ()=> scheduleSaveUserSettings(true));
@@ -5038,14 +5360,59 @@
         labelInput.value = def.label;
         keyInput.value = def.key;
         renderCustomButton(i);
+        renderNormalVjoyMap();
         scheduleSaveUserSettings(true);
         sendState();
         vibrate(15);
       });
       list.appendChild(row);
     });
+
+    const auxList = $("normal-aux-cfg-list");
+    if(auxList){
+      const defaultAux = createDefaultNormalAux();
+      auxList.innerHTML = "";
+      if(!isPlainObject(state.normalAux)) state.normalAux = createDefaultNormalAux();
+      NORMAL_AUX_DEFS.forEach(def => {
+        const cur = sanitizeNormalAuxKey(state.normalAux[def.id], def.keyDefault);
+        const defKey = sanitizeNormalAuxKey(defaultAux[def.id], def.keyDefault);
+        state.normalAux[def.id] = cur;
+        const row = document.createElement("div");
+        row.className = "custom-cfg-row";
+        row.innerHTML = `
+          <span class="aux-cfg-label">${def.label}</span>
+          <input class="cfg-key" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="none" value="${cur.replace(/"/g,'&quot;')}" aria-label="${def.label} PC key">
+          <button type="button" class="setting-reset-btn icon-only" title="Reset ${def.label} to ${defKey.toUpperCase()}" aria-label="Reset ${def.label} key to default">↺</button>
+        `;
+        const keyInput = row.querySelector(".cfg-key");
+        const resetBtn = row.querySelector(".setting-reset-btn");
+        keyInput.addEventListener("input", ()=>{
+          state.normalAux[def.id] = sanitizeNormalAuxKey(keyInput.value, "");
+          updateAuxTooltips();
+          scheduleSaveUserSettings(false);
+          sendState();
+        });
+        keyInput.addEventListener("change", ()=>{
+          keyInput.value = sanitizeNormalAuxKey(keyInput.value, "");
+          state.normalAux[def.id] = keyInput.value;
+          updateAuxTooltips();
+          scheduleSaveUserSettings(true);
+          sendState();
+        });
+        resetBtn.addEventListener("click", ()=>{
+          state.normalAux[def.id] = defKey;
+          keyInput.value = defKey;
+          updateAuxTooltips();
+          scheduleSaveUserSettings(true);
+          sendState();
+          vibrate(15);
+        });
+        auxList.appendChild(row);
+      });
+    }
   }
   buildCustomConfigUI();
+  updateKeyboardBindingsUI();
 
   function buildControllerConfigUI(){
     const list = $("controller-cfg-list");
@@ -5246,6 +5613,7 @@
         left: !!state.dpad.left,
         right: !!state.dpad.right,
       };
+      const normalVjoyBtns = {};
       if(state.controllerMode){
         state.controllerButtons.forEach(cfg => {
           const xb = sanitizeXboxBtn(cfg.xboxBtn);
@@ -5279,36 +5647,68 @@
           }
         });
       } else {
-        state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
-        if(!state.forzaMode){
+        if(state.forzaMode){
+          state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
+        } else if(state.keyboardBindings){
+          state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
           customKeys["h"] = !!customKeys["h"] || !!state.horn;
-          customKeys["9"] = !!state.leftIndicatorPulse;
-          customKeys["0"] = !!state.rightIndicatorPulse;
-          customKeys["6"] = !!state.lightFlash;
-          customKeys["7"] = !!state.lightPulse;
-          customKeys["8"] = !!state.wiper;
+          const nax = state.normalAux || createDefaultNormalAux();
+          const auxStates = {
+            leftInd: !!state.leftIndicatorPulse,
+            rightInd: !!state.rightIndicatorPulse,
+            lightFlash: !!state.lightFlash,
+            light: !!state.lightPulse,
+            wiper: !!state.wiper,
+          };
+          NORMAL_AUX_DEFS.forEach(def => {
+            const k = sanitizeNormalAuxKey(nax[def.id], def.keyDefault);
+            if(k) customKeys[k] = !!customKeys[k] || !!auxStates[def.id];
+          });
+          if(state.slideKers){
+            const kIdx = findKersButtonIndex();
+            const kCfg = state.customButtons[kIdx];
+            const k = (kCfg && kCfg.key) ? kCfg.key.trim().toLowerCase() : "l";
+            if(k) customKeys[k] = true;
+          }
+        } else {
+          state.customButtons.slice(0, 6).forEach((cfg, i) => {
+            const bid = NORMAL_GRID_VJOY_BTNS[i];
+            if(bid) normalVjoyBtns[bid] = !!cfg.pressed;
+          });
+          if(state.slideKers){
+            const kIdx = findKersButtonIndex();
+            const bid = NORMAL_GRID_VJOY_BTNS[kIdx] || NORMAL_GRID_VJOY_BTNS[0];
+            if(bid) normalVjoyBtns[bid] = true;
+          }
+          normalVjoyBtns[NORMAL_AUX_VJOY_BTNS.horn] = !!state.horn;
+          normalVjoyBtns[NORMAL_AUX_VJOY_BTNS.leftInd] = !!state.leftIndicatorPulse;
+          normalVjoyBtns[NORMAL_AUX_VJOY_BTNS.rightInd] = !!state.rightIndicatorPulse;
+          normalVjoyBtns[NORMAL_AUX_VJOY_BTNS.lightFlash] = !!state.lightFlash;
+          normalVjoyBtns[NORMAL_AUX_VJOY_BTNS.light] = !!state.lightPulse;
+          normalVjoyBtns[NORMAL_AUX_VJOY_BTNS.wiper] = !!state.wiper;
         }
       }
+      const clutchActive = isClutchActive();
       const payload = {
         Normalized_Steering: Math.round((state.normalized||0)*1000)/1000,
         Throttle_Value: state.throttle,
         Brake_Value: state.brake,
-        Clutch_Value: state.clutchEnabled ? state.clutch : 0,
+        Clutch_Value: clutchActive ? state.clutch : 0,
         Throttle_Mode: state.throttleMode,
         Brake_Mode: state.brakeMode,
         Clutch_Mode: state.clutchMode,
-        Pedal_Direct: (state.throttleMode === 'curve' || state.brakeMode === 'curve' || (state.clutchEnabled && state.clutchMode === 'curve') || state.throttleMode === 'slide' || state.brakeMode === 'slide' || (state.clutchEnabled && state.clutchMode === 'slide')),
+        Pedal_Direct: (state.throttleMode === 'curve' || state.brakeMode === 'curve' || (clutchActive && state.clutchMode === 'curve') || state.throttleMode === 'slide' || state.brakeMode === 'slide' || (clutchActive && state.clutchMode === 'slide')),
         Throttle_State: !!state.throttle,
         Brake_State: !!state.brake,
-        Clutch_State: state.clutchEnabled ? !!state.clutch : false,
+        Clutch_State: clutchActive ? !!state.clutch : false,
         Custom_Keys: customKeys,
         Dpad_State: dpadState,
-        Horn_State: !state.forzaMode && !state.controllerMode && !!state.horn,
-        Left_Indicator_State: !state.forzaMode && !state.controllerMode && !!state.leftIndicatorPulse,
-        Right_Indicator_State: !state.forzaMode && !state.controllerMode && !!state.rightIndicatorPulse,
-        Light_Flash_State: !state.forzaMode && !state.controllerMode && !!state.lightFlash,
-        Light_State: !state.forzaMode && !state.controllerMode && !!state.lightPulse,
-        Wiper_State: !state.forzaMode && !state.controllerMode && !!state.wiper
+        Horn_State: !state.forzaMode && !state.controllerMode && !!state.keyboardBindings && !!state.horn,
+        Left_Indicator_State: false,
+        Right_Indicator_State: false,
+        Light_Flash_State: false,
+        Light_State: false,
+        Wiper_State: false
       };
       if(state.controllerMode){
         payload.Controller_Buttons = controllerBtns;
@@ -5316,6 +5716,8 @@
         payload.Handbrake_Value = state.handbrake || 0.0;
         payload.Handbrake_State = !!state.handbrake;
         payload.Forza_Buttons = state.forzaButtons || {};
+      } else if(!state.keyboardBindings){
+        payload.VJoy_Buttons = normalVjoyBtns;
       }
       try{ state.ws.send(JSON.stringify(payload)); }catch(e){}
     }
@@ -5368,6 +5770,8 @@
         ffbEffectsResetBtn = $("ffb-effects-reset");
   const ffbModeBtns = [...document.querySelectorAll("#ffb-mode-group .mode-toggle-btn")];
   const ffbDirBtns  = [...document.querySelectorAll("#ffb-dir-group .mode-toggle-btn")];
+  const steeringModeToggleRow = $("steering-mode-toggle-row");
+  const steeringModeHintEl = $("steering-mode-hint");
 
   const FFB_EFFECT_DEFINITIONS = [
     { id: "1", name: "CONSTANT FORCE", desc: "Cornering load & steady steering rack pull" },
@@ -5423,7 +5827,7 @@
           <span class="ffb-effect-slider-label">INTENSITY</span>
           <input type="range" class="ffb-effect-slider" min="0" max="200" step="5" value="${pct}" aria-label="${def.name} intensity">
           <span class="ffb-effect-readout">${pct}%</span>
-          <button type="button" class="setting-reset-btn icon-only ffb-effect-reset-btn" title="Reset ${def.name} intensity to ${defPct}%" aria-label="Reset ${def.name} intensity to default">↺</button>
+          <button type="button" class="setting-reset-btn icon-only ffb-effect-reset-btn" title="Reset ${def.name} intensity to ${defPct}%" aria-label="Reset ${def.name} intensity to default"${!isOn ? " disabled" : ""}>↺</button>
         </div>
       `;
       const offBtn = row.querySelector('.ffb-effect-toggle-btn[data-val="0"]');
@@ -5438,6 +5842,7 @@
         offBtn.classList.add("selected");
         onBtn.classList.remove("selected");
         row.classList.add("effect-off");
+        if(resetEl) resetEl.disabled = true;
         saveFfbEffects();
         sendConfig();
       });
@@ -5448,6 +5853,7 @@
         onBtn.classList.add("selected");
         offBtn.classList.remove("selected");
         row.classList.remove("effect-off");
+        if(resetEl) resetEl.disabled = false;
         saveFfbEffects();
         sendConfig();
         vibrate(15);
@@ -5463,6 +5869,7 @@
           onBtn.classList.add("selected");
           offBtn.classList.remove("selected");
           row.classList.remove("effect-off");
+          if(resetEl) resetEl.disabled = false;
         }
         scheduleSaveUserSettings(false);
         sendConfig();
@@ -5479,6 +5886,7 @@
 
       resetEl.addEventListener("click", (e)=>{
         e.preventDefault();
+        if(state.ffbEffects[def.id] === false) return;
         state.ffbEffectIntensities[def.id] = defIntensity;
         sliderEl.value = defPct;
         readoutEl.textContent = defPct + "%";
@@ -5504,7 +5912,9 @@
       items.forEach(item => {
         const offBtn = item.querySelector('.ffb-effect-toggle-btn[data-val="0"]');
         const onBtn = item.querySelector('.ffb-effect-toggle-btn[data-val="1"]');
+        const resetEl = item.querySelector(".ffb-effect-reset-btn");
         item.classList.toggle("effect-off", !val);
+        if(resetEl) resetEl.disabled = !val;
         if(offBtn && onBtn){
           offBtn.classList.toggle("selected", !val);
           onBtn.classList.toggle("selected", val);
@@ -5518,6 +5928,7 @@
   }
 
   function resetAllFfbEffects(){
+    if(state.controllerMode) return;
     state.ffbEffects = createDefaultFfbEffects();
     state.ffbEffectIntensities = createDefaultFfbEffectIntensities();
     renderFfbEffectsUI();
@@ -5710,8 +6121,8 @@
         ffb: state.ffbMode && !state.controllerMode,
         forza: state.forzaMode && !state.controllerMode,
         controller: state.controllerMode,
-        controller_clutch_lb: state.controllerClutchLB,
         controller_rumble: state.controllerRumbleEnabled,
+        keyboard_bindings: !!state.keyboardBindings,
         ffb_effects: state.ffbEffects,
         ffb_effect_intensities: state.ffbEffectIntensities
       };
@@ -5764,7 +6175,7 @@
       text = "Unavailable: " + (state.controllerReason || "ViGEmBus / ViGEmClient.dll not available.");
       cls = "bad";
     } else if(state.controllerAttached){
-      text = `Active (${state.controllerBackend || "ViGEm"}) — Steer=LS X, Throttle=RT, Brake=LT${state.controllerClutchLB && state.clutchEnabled ? ", Clutch=LB" : ""}.`;
+      text = `Active (${state.controllerBackend || "ViGEm"}) — Steer=LS X, Throttle=RT, Brake=LT (Clutch disabled).`;
       cls = "ok";
     } else {
       text = `Ready (${state.controllerBackend || "ViGEm"}) — connecting virtual Xbox 360 controller…`;
@@ -5776,14 +6187,37 @@
     controllerStatusEl.className = "hint-text ctrl-" + cls;
   }
 
+  const STEERING_MODE_HINT_DEFAULT = 'NORMAL: plain steering, the wheel springs back to centre when you let go. FFB: the game\'s force feedback turns the wheel (no auto-centring, as on a real wheel) and shakes the phone. Tip: add <span style="color:var(--amber)">&amp;ffb=1</span> to the bookmark to start in FFB mode.';
+  const STEERING_MODE_HINT_CONTROLLER = 'Steering mode (FFB) is disabled in Controller Mode (Xbox 360) — Xbox rumble replaces DirectInput FFB. Switch back to Normal or Forza mode to re-enable it.';
+  const CAL_NOTE_DEFAULT = 'Note: Automatic calibration only works with games that have Force Feedback (FFB) support (with vJoy FFB enabled).';
+  const CAL_NOTE_CONTROLLER = 'Calibration is disabled in Controller Mode (Xbox 360) because it requires vJoy Force Feedback. Switch back to Normal or Forza mode to re-enable it.';
+
+  function applySteeringModeUI(){
+    const disabled = !!state.controllerMode;
+    const active = !!state.ffbMode && !disabled;
+    ffbModeBtns.forEach(b => {
+      b.classList.toggle("selected", (b.dataset.ffb === "1") === active);
+      b.disabled = disabled;
+    });
+    if(steeringModeToggleRow) steeringModeToggleRow.classList.toggle("setting-disabled", disabled);
+    if(steeringModeHintEl) steeringModeHintEl.innerHTML = disabled ? STEERING_MODE_HINT_CONTROLLER : STEERING_MODE_HINT_DEFAULT;
+    if(ffbOptions) ffbOptions.classList.toggle("hidden", !active);
+    if(ffbBadge) ffbBadge.classList.toggle("hidden", !active);
+    if(calPanel) calPanel.classList.toggle("setting-disabled", disabled);
+    if(calStartBtn) calStartBtn.disabled = disabled || cal.active;
+    if(calNoteEl){
+      calNoteEl.textContent = disabled ? CAL_NOTE_CONTROLLER : CAL_NOTE_DEFAULT;
+      calNoteEl.style.color = disabled ? "var(--text-1)" : "var(--amber)";
+    }
+  }
+
   function setFfbMode(on, fromTap){
+    if(fromTap && state.controllerMode) return;
     if(cal.active && !state.isApplyingProfile){
       stopCalibration("Calibration cancelled (steering mode changed).", "warn");
     }
     state.ffbMode = !!on;
-    ffbModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.ffb === "1") === state.ffbMode));
-    ffbOptions.classList.toggle("hidden", !state.ffbMode);
-    ffbBadge.classList.toggle("hidden", !state.ffbMode || state.controllerMode);
+    applySteeringModeUI();
     haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
     if(state.ffbMode && !state.controllerMode){
       cancelReturn();
@@ -5826,7 +6260,7 @@
       if(mode === "forza"){
         gameModeHintEl.innerHTML = 'Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and configures Forza wheel buttons (Cancel, Accept, Gear Up/Down). Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark.';
       } else if(mode === "controller"){
-        gameModeHintEl.innerHTML = 'Emulates a virtual Xbox 360 controller via ViGEmBus (<span style="color:#c4b5fd">ViGEmClient.dll</span> or <span style="color:#c4b5fd">vgamepad</span>) for games that don\'t support steering wheels. Steering maps to Left Stick X, Throttle to RT, Brake to LT, and Clutch optionally to LB. Neutralizes vJoy while active and adds Xbox View/Menu/A/B controls. Customize Xbox buttons under <span style="color:var(--amber)">Buttons Grid</span>. Tip: add <span style="color:var(--amber)">&amp;controller=1</span> to the bookmark.';
+        gameModeHintEl.innerHTML = 'Emulates a virtual Xbox 360 controller via ViGEmBus (<span style="color:#c4b5fd">ViGEmClient.dll</span> or <span style="color:#c4b5fd">vgamepad</span>) for games that don\'t support steering wheels. Steering maps to Left Stick X, Throttle to RT, Brake to LT, and Clutch is disabled in Controller Mode. Neutralizes vJoy while active and adds Xbox View/Menu/A/B controls. Customize Xbox buttons under <span style="color:var(--amber)">Buttons Grid</span>. Tip: add <span style="color:var(--amber)">&amp;controller=1</span> to the bookmark.';
       } else {
         gameModeHintEl.innerHTML = 'Standard vJoy wheel mode using custom PC key bindings under <span style="color:var(--amber)">Buttons Grid</span>.';
       }
@@ -5869,6 +6303,8 @@
       }
       renderControllerStatus();
       renderFfbStatus();
+      applySteeringModeUI();
+      applyClutchUI();
       if(state.gyroMode) applyGyroRotation();
       else updateWheelVisual();
     }
@@ -5889,6 +6325,7 @@
     updateGameModeUI();
     updateAuxTooltips();
     renderAllCustomButtons();
+    applySlideKersUI();
     if(fromTap) vibrate(30);
     if(!state.isApplyingProfile){
       scheduleSaveUserSettings(true);
@@ -5936,6 +6373,9 @@
     renderAllCustomButtons();
     renderControllerStatus();
     renderFfbStatus();
+    applySteeringModeUI();
+    applyClutchUI();
+    applySlideKersUI();
     if(state.gyroMode) applyGyroRotation();
     else updateWheelVisual();
     if(fromTap) vibrate(30);
@@ -5946,21 +6386,10 @@
     }
   }
 
-  function setControllerClutchLB(on, fromTap){
-    state.controllerClutchLB = !!on;
-    controllerClutchLBBtns.forEach(b => b.classList.toggle("selected", (b.dataset.clb === "1") === state.controllerClutchLB));
-    renderControllerStatus();
-    if(fromTap) vibrate(20);
-    if(!state.isApplyingProfile){
-      scheduleSaveUserSettings(true);
-      sendConfig();
-    }
-  }
-  controllerClutchLBBtns.forEach(b => b.addEventListener("click", ()=> setControllerClutchLB(b.dataset.clb === "1", true)));
-
   function setControllerRumbleEnabled(on, fromTap){
     state.controllerRumbleEnabled = !!on;
     controllerRumbleBtns.forEach(b => b.classList.toggle("selected", (b.dataset.rmb === "1") === state.controllerRumbleEnabled));
+    if(controllerRumbleResetBtn) controllerRumbleResetBtn.disabled = !state.controllerRumbleEnabled;
     haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
     renderControllerStatus();
     if(fromTap && state.controllerRumbleEnabled) vibrate(30);
@@ -5987,6 +6416,7 @@
   }
   if(controllerRumbleResetBtn){
     controllerRumbleResetBtn.addEventListener("click", ()=>{
+      if(!state.controllerMode || !state.controllerRumbleEnabled) return;
       state.controllerRumbleStrength = 1.0;
       if(controllerRumbleSlider) controllerRumbleSlider.value = 100;
       if(controllerRumbleReadout) controllerRumbleReadout.textContent = "100%";
@@ -6066,7 +6496,7 @@
 
   function setCalControlsBusy(busy){
     if(calPanel) calPanel.classList.toggle("cal-running", !!busy);
-    if(calStartBtn) calStartBtn.disabled = !!busy;
+    if(calStartBtn) calStartBtn.disabled = !!busy || !!state.controllerMode;
     if(calCancelBtn) calCancelBtn.classList.toggle("hidden", !busy);
     if(calPhaseBadge) calPhaseBadge.classList.toggle("hidden", !busy);
     if(typeof slider !== "undefined" && slider) slider.disabled = !!busy;
@@ -6575,12 +7005,14 @@
   function placeGyroPedals(){
     if(currentLayoutKey === "touch") return;
     if(state.flipUI){
+      if(gyroLeftCol && slideKersSlot && gyroLeftPedals) gyroLeftCol.insertBefore(slideKersSlot, gyroLeftPedals);
       if(gyroLeftPedals && throttleEl) gyroLeftPedals.appendChild(throttleEl);
       if(gyroRightPedals){
         if(brakeEl) gyroRightPedals.appendChild(brakeEl);
         if(clutchEl) gyroRightPedals.appendChild(clutchEl);
       }
     } else {
+      if(gyroRightCol && slideKersSlot && gyroRightPedals) gyroRightCol.insertBefore(slideKersSlot, gyroRightPedals);
       if(gyroLeftPedals){
         if(clutchEl) gyroLeftPedals.appendChild(clutchEl);
         if(brakeEl) gyroLeftPedals.appendChild(brakeEl);
@@ -6633,8 +7065,10 @@
       }
       if(pedalZone){
         if(controlsTopRow) pedalZone.appendChild(controlsTopRow);
+        if(slideKersSlot) pedalZone.appendChild(slideKersSlot);
         if(pedalsRow) pedalZone.appendChild(pedalsRow);
       }
+      if(dpadEl) dpadEl.style.transform = "";
       if(pedalsRow){
         if(clutchEl) pedalsRow.appendChild(clutchEl);
         if(brakeEl) pedalsRow.appendChild(brakeEl);
@@ -7040,6 +7474,7 @@
   }
   if(gyroRangeResetBtn){
     gyroRangeResetBtn.addEventListener("click", ()=>{
+      if(!state.gyroMode) return;
       applyGyroRangeUI(180);
       scheduleSaveUserSettings(true);
       vibrate(15);
@@ -7054,6 +7489,7 @@
   }
   if(gyroExpoResetBtn){
     gyroExpoResetBtn.addEventListener("click", ()=>{
+      if(!state.gyroMode) return;
       applyGyroExpoUI(1.3);
       scheduleSaveUserSettings(true);
       vibrate(15);
@@ -7114,7 +7550,6 @@
     base.ffbEffectIntensities = deepClone(state.ffbEffectIntensities);
     base.forzaMode = !!state.forzaMode;
     base.controllerMode = !!state.controllerMode;
-    base.controllerClutchLB = !!state.controllerClutchLB;
     base.controllerRumbleEnabled = !!state.controllerRumbleEnabled;
     base.controllerRumbleStrength = Math.round(state.controllerRumbleStrength * 100) / 100;
     base.flipUI = !!state.flipUI;
@@ -7126,6 +7561,7 @@
     base.brakeMode = state.brakeMode;
     base.clutchMode = state.clutchMode;
     base.clutchEnabled = !!state.clutchEnabled;
+    base.slideToKers = !!state.slideToKers;
     base.pedalCurveSlideMode = deepClone(state.pedalCurveSlideMode);
     base.pedalCurves = deepClone(state.pedalCurves);
     base.customButtons = state.customButtons.map(btn => {
@@ -7139,6 +7575,8 @@
       return out;
     });
     base.controllerAux = deepClone(state.controllerAux);
+    base.normalAux = deepClone(state.normalAux);
+    base.keyboardBindings = !!state.keyboardBindings;
     return base;
   }
 
@@ -7148,6 +7586,7 @@
     if(state.lightFlash) releaseLightFlash();
     if(lightPulseTimer){ clearTimeout(lightPulseTimer); lightPulseTimer = null; state.lightPulse = false; }
     if(state.wiper) releaseWiper();
+    setSlideKersActive(false);
     state.customButtons.forEach((b, i)=>{
       b.pressed = false;
       if(customBtnEls[i]) customBtnEls[i].classList.remove("active");
@@ -7259,6 +7698,7 @@
       state.pedalCurves = mergedCurves;
       renderPedalModes();
       setClutchEnabled(typeof merged.clutchEnabled === "boolean" ? merged.clutchEnabled : true, false);
+      setSlideToKers(!!merged.slideToKers, false);
 
       if(curveModal && !curveModal.classList.contains("hidden")){
         updateModalSlideBtn();
@@ -7308,6 +7748,17 @@
       });
       state.controllerAux = nextAux;
 
+      const defNormalAux = createDefaultNormalAux();
+      const rawNormalAux = isPlainObject(merged.normalAux) ? merged.normalAux : {};
+      const nextNormalAux = {};
+      NORMAL_AUX_DEFS.forEach(def => {
+        nextNormalAux[def.id] = sanitizeNormalAuxKey(
+          Object.prototype.hasOwnProperty.call(rawNormalAux, def.id) ? rawNormalAux[def.id] : defNormalAux[def.id],
+          def.keyDefault
+        );
+      });
+      state.normalAux = nextNormalAux;
+
       const rmbPct = Math.round(clamp(
         typeof merged.controllerRumbleStrength === "number" ? merged.controllerRumbleStrength : 1.0,
         0.0, 2.0
@@ -7315,12 +7766,12 @@
       if(controllerRumbleSlider) controllerRumbleSlider.value = rmbPct;
       if(controllerRumbleReadout) controllerRumbleReadout.textContent = rmbPct + "%";
       state.controllerRumbleStrength = rmbPct / 100;
-      setControllerClutchLB(typeof merged.controllerClutchLB === "boolean" ? merged.controllerClutchLB : true, false);
       setControllerRumbleEnabled(typeof merged.controllerRumbleEnabled === "boolean" ? merged.controllerRumbleEnabled : true, false);
 
       renderAllCustomButtons();
       buildCustomConfigUI();
       buildControllerConfigUI();
+      setKeyboardBindings(!!merged.keyboardBindings, false);
 
       setFfbMode(!!merged.ffbMode, false);
       if(merged.controllerMode){
@@ -7957,6 +8408,7 @@
   ffbfSlider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
   if(ffbfResetBtn){
     ffbfResetBtn.addEventListener("click", ()=>{
+      if(!state.ffbMode || state.controllerMode) return;
       state.ffbForce = 1.0;
       ffbfSlider.value = 100;
       ffbfReadout.textContent = "100%";
@@ -7976,6 +8428,7 @@
   });
   if(ffbResetBtn){
     ffbResetBtn.addEventListener("click", ()=>{
+      if(!state.ffbMode || state.controllerMode) return;
       state.ffbStrength = 1.0;
       ffbSlider.value = 100;
       ffbReadout.textContent = "100%";

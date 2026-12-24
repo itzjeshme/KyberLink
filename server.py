@@ -1620,9 +1620,9 @@ DEFAULT_USER_SETTINGS: dict = {
     },
     "forzaMode": False,
     "controllerMode": False,
-    "controllerClutchLB": True,
     "controllerRumbleEnabled": True,
     "controllerRumbleStrength": 1.0,
+    "keyboardBindings": False,
     "flipUI": False,
     "gyroMode": False,
     "gyroRange": 180,
@@ -1632,6 +1632,7 @@ DEFAULT_USER_SETTINGS: dict = {
     "brakeMode": "click",
     "clutchMode": "click",
     "clutchEnabled": True,
+    "slideToKers": False,
     "pedalCurveSlideMode": {
         "throttle": False,
         "brake": False,
@@ -1665,6 +1666,13 @@ DEFAULT_USER_SETTINGS: dict = {
         "lightFlash": "xbox:dpad_up",
         "light": "xbox:dpad_up",
         "wiper": "xbox:dpad_down",
+    },
+    "normalAux": {
+        "leftInd": "9",
+        "rightInd": "0",
+        "lightFlash": "6",
+        "light": "7",
+        "wiper": "8",
     },
 }
 
@@ -1936,10 +1944,11 @@ class ControllerState:
         self.forza_mode = FORZA_MODE_DEFAULT
         self.handbrake = 0.0
         self.forza_buttons = {}   # button_id (1-based) -> bool
+        self.normal_vjoy_buttons = {}  # button_id (1-based) -> bool (Normal mode when keyboard_bindings is False)
+        self.keyboard_bindings = False  # Normal mode: False = vJoy buttons, True = pynput keyboard keys
         self.dpad = {"up": False, "down": False, "left": False, "right": False}
         # Controller mode (virtual Xbox 360 via ViGEm)
         self.controller_mode = CONTROLLER_MODE_DEFAULT and not FORZA_MODE_DEFAULT
-        self.controller_clutch_lb = True
         self.controller_rumble_enabled = True
         self.xbox_buttons = {}    # button name -> bool
         self.rumble_text = ""
@@ -2052,8 +2061,6 @@ async def output_loop():
                             for d_key in ("up", "down", "left", "right"):
                                 if controller.dpad.get(d_key):
                                     mask |= XUSB_BUTTON_BITS[d_key]
-                            if controller.controller_clutch_lb and controller.out_clutch >= 0.5:
-                                mask |= XUSB_BUTTON_BITS["lb"]
                         else:
                             mask = 0
                         xbox_pad.update(mask, lt, rt, lx, 0, 0, 0)
@@ -2083,6 +2090,13 @@ async def output_loop():
                     vjoy.set_axis(THROTTLE_AXIS, controller.out_throttle)
                     vjoy.set_axis(BRAKE_AXIS, controller.out_brake)
                     vjoy.set_axis(CLUTCH_AXIS, controller.out_clutch)
+                    # Normal mode vJoy buttons (1-based) when Keyboard Bindings is OFF
+                    if not controller.keyboard_bindings:
+                        for btn_id, pressed in list(controller.normal_vjoy_buttons.items()):
+                            try:
+                                vjoy.set_btn(btn_id, pressed if live else False)
+                            except Exception:
+                                pass
                     # Normal D-pad -> vJoy POV Switch 0 (1-based index 1)
                     pov_val, _ = _dpad_to_pov(controller.dpad) if live else (-1, "")
                     try:
@@ -2289,6 +2303,20 @@ def release_all_forza_buttons() -> None:
     controller.forza_buttons = {}
 
 
+def release_all_normal_buttons() -> None:
+    if vjoy:
+        for btn_id in list(controller.normal_vjoy_buttons.keys()):
+            try:
+                vjoy.set_btn(btn_id, False)
+            except Exception:
+                pass
+        try:
+            vjoy.set_pov(1, -1)
+        except Exception:
+            pass
+    controller.normal_vjoy_buttons = {}
+
+
 def release_all_xbox_buttons() -> None:
     controller.xbox_buttons = {}
     if xbox_pad and xbox_pad.attached:
@@ -2306,6 +2334,7 @@ def neutralize_vjoy() -> None:
     if vjoy is None:
         return
     release_all_forza_buttons()
+    release_all_normal_buttons()
     try:
         if controller.forza_mode:
             vjoy.set_axis(FORZA_STEER_AXIS, 0.5)
@@ -2336,6 +2365,7 @@ def toggle_injection() -> None:
         reset_dpad_state()
         release_all_keys()
         release_all_forza_buttons()
+        release_all_normal_buttons()
         release_all_xbox_buttons()
         print(f"\n[{PAUSE_HOTKEY_NAME}] PAUSED — wheel centered, pedals released")
 
@@ -2383,6 +2413,7 @@ async def watchdog():
             reset_dpad_state()
             release_all_keys()
             release_all_forza_buttons()
+            release_all_normal_buttons()
             release_all_xbox_buttons()
             controller.connected_addr = None
 
@@ -2457,10 +2488,17 @@ async def handle_control_message(websocket, data: dict) -> None:
                 wanted_controller = False
             else:
                 wanted_forza = False
-        if "controller_clutch_lb" in data:
-            controller.controller_clutch_lb = bool(data.get("controller_clutch_lb"))
         if "controller_rumble" in data:
             controller.controller_rumble_enabled = bool(data.get("controller_rumble"))
+        if "keyboard_bindings" in data:
+            wanted_kb = bool(data.get("keyboard_bindings"))
+            if wanted_kb != controller.keyboard_bindings:
+                controller.keyboard_bindings = wanted_kb
+                print(f"\n[KEYS] Normal mode Keyboard Bindings {'ENABLED (pynput)' if wanted_kb else 'DISABLED (vJoy buttons)'}")
+                if wanted_kb:
+                    release_all_normal_buttons()
+                else:
+                    release_all_keys()
         if wanted_controller != controller.controller_mode:
             controller.controller_mode = wanted_controller
             print(f"\n[X360] Controller mode {'ENABLED' if wanted_controller else 'DISABLED'}")
@@ -2483,6 +2521,7 @@ async def handle_control_message(websocket, data: dict) -> None:
             controller.forza_mode = wanted_forza
             print(f"\n[FORZA] Forza mode {'ENABLED' if wanted_forza else 'DISABLED'}")
             if controller.forza_mode:
+                release_all_normal_buttons()
                 release_all_keys()
             else:
                 release_all_forza_buttons()
@@ -2624,6 +2663,8 @@ async def handle_client(websocket):
     controller.ffb_effect_intensities = {}
     controller.ffb_text = ""
     controller.ffb_short = ""
+    controller.normal_vjoy_buttons = {}
+    controller.keyboard_bindings = False
     controller.current_user = None
     try:
         try:
@@ -2654,43 +2695,44 @@ async def handle_client(websocket):
             if not isinstance(custom_keys, dict):
                 custom_keys = {}
 
+            normal_kb_active = not controller.forza_mode and not controller.controller_mode and controller.keyboard_bindings
             horn_state = data.get("Horn_State")
-            if horn_state is not None and not controller.forza_mode and not controller.controller_mode:
+            if horn_state is not None and normal_kb_active:
                 if horn_state:
                     custom_keys["h"] = True
                 elif "h" not in custom_keys and controller.custom_key_states.get("h", False):
                     custom_keys["h"] = False
 
             left_ind_state = data.get("Left_Indicator_State")
-            if left_ind_state is not None and not controller.forza_mode and not controller.controller_mode:
+            if left_ind_state is not None and normal_kb_active:
                 if left_ind_state:
                     custom_keys["9"] = True
                 elif "9" not in custom_keys and controller.custom_key_states.get("9", False):
                     custom_keys["9"] = False
 
             right_ind_state = data.get("Right_Indicator_State")
-            if right_ind_state is not None and not controller.forza_mode and not controller.controller_mode:
+            if right_ind_state is not None and normal_kb_active:
                 if right_ind_state:
                     custom_keys["0"] = True
                 elif "0" not in custom_keys and controller.custom_key_states.get("0", False):
                     custom_keys["0"] = False
 
             flash_state = data.get("Light_Flash_State")
-            if flash_state is not None and not controller.forza_mode and not controller.controller_mode:
+            if flash_state is not None and normal_kb_active:
                 if flash_state:
                     custom_keys["6"] = True
                 elif "6" not in custom_keys and controller.custom_key_states.get("6", False):
                     custom_keys["6"] = False
 
             light_state = data.get("Light_State")
-            if light_state is not None and not controller.forza_mode and not controller.controller_mode:
+            if light_state is not None and normal_kb_active:
                 if light_state:
                     custom_keys["7"] = True
                 elif "7" not in custom_keys and controller.custom_key_states.get("7", False):
                     custom_keys["7"] = False
 
             wiper_state = data.get("Wiper_State")
-            if wiper_state is not None and not controller.forza_mode and not controller.controller_mode:
+            if wiper_state is not None and normal_kb_active:
                 if wiper_state:
                     custom_keys["8"] = True
                 elif "8" not in custom_keys and controller.custom_key_states.get("8", False):
@@ -2708,12 +2750,25 @@ async def handle_client(websocket):
             controller.steering = steer
             controller.throttle = _clamp(float(data.get("Throttle_Value", 1.0 if data.get("Throttle_State", False) else 0.0)), 0.0, 1.0)
             controller.brake = _clamp(float(data.get("Brake_Value", 1.0 if data.get("Brake_State", False) else 0.0)), 0.0, 1.0)
-            controller.clutch = _clamp(float(data.get("Clutch_Value", 1.0 if data.get("Clutch_State", False) else 0.0)), 0.0, 1.0)
+            controller.clutch = 0.0 if controller.controller_mode else _clamp(float(data.get("Clutch_Value", 1.0 if data.get("Clutch_State", False) else 0.0)), 0.0, 1.0)
             controller.handbrake = float(data.get("Handbrake_Value", 1.0 if data.get("Handbrake_State", False) else 0.0))
             controller.pedal_direct = bool(data.get("Pedal_Direct", False))
             forza_btns = data.get("Forza_Buttons", {})
             if isinstance(forza_btns, dict):
                 controller.forza_buttons = {int(k): bool(v) for k, v in forza_btns.items() if str(k).isdigit()}
+            vjoy_btns = data.get("VJoy_Buttons")
+            if isinstance(vjoy_btns, dict):
+                new_normal_map = {int(k): bool(v) for k, v in vjoy_btns.items() if str(k).isdigit()}
+                if vjoy:
+                    for old_id, was_on in list(controller.normal_vjoy_buttons.items()):
+                        if was_on and not new_normal_map.get(old_id, False):
+                            try:
+                                vjoy.set_btn(old_id, False)
+                            except Exception:
+                                pass
+                controller.normal_vjoy_buttons = new_normal_map
+            elif not controller.forza_mode and not controller.controller_mode and controller.keyboard_bindings:
+                release_all_normal_buttons()
             ctrl_btns = data.get("Controller_Buttons", {})
             if isinstance(ctrl_btns, dict):
                 controller.xbox_buttons = {
@@ -2728,7 +2783,10 @@ async def handle_client(websocket):
 
             if controller.injection_enabled:
                 try:
-                    apply_custom_keys(custom_keys)
+                    if controller.forza_mode or controller.controller_mode or controller.keyboard_bindings:
+                        apply_custom_keys(custom_keys)
+                    else:
+                        release_all_keys()
                 except Exception:
                     traceback.print_exc()
                 status = ""
@@ -2741,8 +2799,6 @@ async def handle_client(websocket):
                 for d_key in ("up", "down", "left", "right"):
                     if controller.dpad.get(d_key):
                         mask |= XUSB_BUTTON_BITS[d_key]
-                if controller.controller_clutch_lb and controller.out_clutch >= 0.5:
-                    mask |= XUSB_BUTTON_BITS["lb"]
                 active_x = ",".join(_mask_to_names(mask)) or "-"
                 btn_display = f"X360 [{active_x}]"
                 compact_btn = f"X[{active_x}]"
@@ -2766,12 +2822,20 @@ async def handle_client(websocket):
                 compact_ffb = controller.ffb_short if controller.ffb_enabled else ""
             else:
                 _, pov_label = _dpad_to_pov(controller.dpad)
-                if pov_label:
-                    btn_display = f"KEYS [{active_keys}] DPAD:{pov_label}"
-                    compact_btn = f"[{active_keys}] D:{pov_label}"
+                if controller.keyboard_bindings:
+                    if pov_label:
+                        btn_display = f"KEYS [{active_keys}] DPAD:{pov_label}"
+                        compact_btn = f"[{active_keys}] D:{pov_label}"
+                    else:
+                        btn_display = f"KEYS [{active_keys}]"
+                        compact_btn = f"[{active_keys}]"
                 else:
-                    btn_display = f"KEYS [{active_keys}]"
-                    compact_btn = f"[{active_keys}]"
+                    vjoy_parts = [f"B{k}" for k, v in sorted(controller.normal_vjoy_buttons.items()) if v]
+                    if pov_label:
+                        vjoy_parts.append(f"DPAD:{pov_label}")
+                    active_vjoy = ",".join(vjoy_parts) or "-"
+                    btn_display = f"VJOY [{active_vjoy}]"
+                    compact_btn = f"V[{active_vjoy}]"
                 ffb_text = controller.ffb_text if controller.ffb_enabled else ""
                 compact_ffb = controller.ffb_short if controller.ffb_enabled else ""
             compact_status = "" if controller.injection_enabled else " PAUSED"
@@ -2790,6 +2854,7 @@ async def handle_client(websocket):
             reset_dpad_state()
             release_all_keys()
             release_all_forza_buttons()
+            release_all_normal_buttons()
             release_all_xbox_buttons()
             controller.connected_addr = None
             controller.ws = None
@@ -3026,6 +3091,7 @@ if __name__ == "__main__":
         reset_dpad_state()
         release_all_keys()
         release_all_forza_buttons()
+        release_all_normal_buttons()
         release_all_xbox_buttons()
         if xbox_pad:
             xbox_pad.close()
