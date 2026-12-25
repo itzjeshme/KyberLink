@@ -1664,20 +1664,19 @@ DEFAULT_USER_SETTINGS: dict = {
         {"label": "GEAR DOWN", "key": "q"},
     ],
     "controllerButtons": [
-        {"label": "HANDBRAKE", "xboxBtn": "a"},
-        {"label": "CAMERA", "xboxBtn": "y"},
+        {"label": "ACCEPT", "xboxBtn": "a"},
+        {"label": "NITRO", "xboxBtn": "x"},
         {"label": "GEAR UP", "xboxBtn": "rb"},
-        {"label": "LOOK BACK", "xboxBtn": "rs"},
         {"label": "CANCEL", "xboxBtn": "b"},
-        {"label": "GEAR DOWN", "xboxBtn": "x"},
+        {"label": "HANDBRAKE", "xboxBtn": "b"},
+        {"label": "GEAR DOWN", "xboxBtn": "lb"},
     ],
     "controllerAux": {
         "horn": "xbox:ls",
         "leftInd": "xbox:dpad_left",
         "rightInd": "xbox:dpad_right",
-        "lightFlash": "xbox:dpad_up",
         "light": "xbox:dpad_up",
-        "wiper": "xbox:dpad_down",
+        "wiper": "xbox:rs",
     },
     "normalAux": {
         "leftInd": "9",
@@ -2073,6 +2072,8 @@ async def output_loop():
                             for d_key in ("up", "down", "left", "right"):
                                 if controller.dpad.get(d_key):
                                     mask |= XUSB_BUTTON_BITS[d_key]
+                            if controller.clutch > 0.0:
+                                mask |= XUSB_BUTTON_BITS["a"]
                         else:
                             mask = 0
                         xbox_pad.update(mask, lt, rt, lx, 0, 0, 0)
@@ -2762,7 +2763,7 @@ async def handle_client(websocket):
             controller.steering = steer
             controller.throttle = _clamp(float(data.get("Throttle_Value", 1.0 if data.get("Throttle_State", False) else 0.0)), 0.0, 1.0)
             controller.brake = _clamp(float(data.get("Brake_Value", 1.0 if data.get("Brake_State", False) else 0.0)), 0.0, 1.0)
-            controller.clutch = 0.0 if controller.controller_mode else _clamp(float(data.get("Clutch_Value", 1.0 if data.get("Clutch_State", False) else 0.0)), 0.0, 1.0)
+            controller.clutch = _clamp(float(data.get("Clutch_Value", 1.0 if data.get("Clutch_State", False) else 0.0)), 0.0, 1.0)
             controller.handbrake = float(data.get("Handbrake_Value", 1.0 if data.get("Handbrake_State", False) else 0.0))
             controller.pedal_direct = bool(data.get("Pedal_Direct", False))
             forza_btns = data.get("Forza_Buttons", {})
@@ -2811,6 +2812,8 @@ async def handle_client(websocket):
                 for d_key in ("up", "down", "left", "right"):
                     if controller.dpad.get(d_key):
                         mask |= XUSB_BUTTON_BITS[d_key]
+                if controller.clutch > 0.0:
+                    mask |= XUSB_BUTTON_BITS["a"]
                 active_x = ",".join(_mask_to_names(mask)) or "-"
                 btn_display = f"X360 [{active_x}]"
                 compact_btn = f"X[{active_x}]"

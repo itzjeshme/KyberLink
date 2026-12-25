@@ -683,6 +683,7 @@
     position:relative; z-index:2; margin-bottom:5px;
     font-family:var(--mono); font-size:10px; color:var(--text-1); opacity:.6;
   }
+  .pedal .glyph:empty{ display:none; }
   .pedal.active .pedal-body{ transform:scale(.985); }
   .pedal.active .label{ color:var(--bg-0); }
   #brake.active .pedal-body{ box-shadow:inset 0 0 40px rgba(226,58,58,.25); }
@@ -1279,6 +1280,13 @@
   .custom-cfg-row input:focus{ outline:none; border-color:var(--amber); }
   .custom-cfg-row .cfg-label{ flex:1 1 auto; }
   .custom-cfg-row .cfg-key{ flex:0 0 64px; text-align:center; text-transform:lowercase; }
+  .custom-cfg-row .cfg-vjoy-pill{
+    flex:0 0 64px; height:32px;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.05em;
+  }
+  #normal-cfg-section:not(.kb-on) #custom-cfg-list .cfg-key{ display:none; }
+  #normal-cfg-section.kb-on #custom-cfg-list .cfg-vjoy-pill{ display:none; }
   #normal-aux-cfg-list .cfg-key{ flex:0 0 84px; }
   .custom-cfg-row .cfg-select{
     flex:0 0 112px; min-width:0;
@@ -2348,6 +2356,7 @@
     <div id="status-right">
       <div id="forza-nav-group" class="hidden">
         <button id="forza-map-btn" class="forza-nav-btn" title="Map">MAP</button>
+        <button id="forza-ai-btn" class="forza-nav-btn" title="AI (vJoy Button 15)">AI</button>
         <button id="forza-rewind-btn" class="forza-nav-btn" title="Rewind">REWIND</button>
         <button id="forza-view-btn" class="forza-nav-btn" title="View / Change Camera">VIEW</button>
         <button id="forza-menu-btn" class="forza-nav-btn" title="Menu / Pause">PAUSE</button>
@@ -2355,8 +2364,6 @@
       <div id="controller-nav-group" class="hidden">
         <button id="ctrl-view-btn" class="controller-nav-btn" title="Xbox View / Back">VIEW</button>
         <button id="ctrl-menu-btn" class="controller-nav-btn" title="Xbox Menu / Start">MENU</button>
-        <button id="ctrl-a-btn" class="controller-nav-btn" title="Xbox A">A</button>
-        <button id="ctrl-b-btn" class="controller-nav-btn" title="Xbox B">B</button>
       </div>
       <span id="forza-badge" class="hidden">FORZA</span>
       <span id="controller-badge" class="hidden">X360</span>
@@ -2501,7 +2508,7 @@
           </div>
           <div class="pedal-body">
             <div class="fill"></div>
-            <div class="glyph">RMB</div>
+            <div class="glyph"></div>
             <div class="label">CLUTCH</div>
           </div>
           <div class="pedal-shift-zone shift-up" aria-hidden="true">
@@ -2514,7 +2521,7 @@
           </div>
           <div class="pedal-body">
             <div class="fill"></div>
-            <div class="glyph">RMB</div>
+            <div class="glyph"></div>
             <div class="label">BRAKE</div>
           </div>
           <div class="pedal-shift-zone shift-up" aria-hidden="true">
@@ -2527,7 +2534,7 @@
           </div>
           <div class="pedal-body">
             <div class="fill"></div>
-            <div class="glyph">LMB</div>
+            <div class="glyph"></div>
             <div class="label">THROTTLE</div>
           </div>
           <div class="pedal-shift-zone shift-up" aria-hidden="true">
@@ -2997,14 +3004,14 @@
                 </div>
               </div>
               <div id="keyboard-bindings-hint" class="hint-text" style="margin-bottom:10px;">OFF: Grid and wheel auxiliary buttons trigger vJoy wheel buttons (Buttons 1–12). Make sure at least 12 buttons are enabled for Device 1 in Configure vJoy. ON: Shows PC keyboard mappings below and sends key presses via pynput.</div>
-              <div id="normal-vjoy-map-info">
-                <span class="drawer-label">vJoy wheel button mapping (Normal mode)</span>
+              <span id="custom-cfg-label" class="drawer-label">Custom buttons (label / vJoy button)</span>
+              <div id="custom-cfg-list"></div>
+              <div id="normal-vjoy-map-info" style="margin-top:12px;">
+                <span class="drawer-label">Wheel auxiliary buttons (vJoy)</span>
                 <div id="normal-vjoy-map-grid" class="vjoy-map-grid"></div>
               </div>
-              <div id="normal-kb-cfg-wrap" class="hidden">
-                <span class="drawer-label">Custom buttons (label / PC key)</span>
-                <div id="custom-cfg-list"></div>
-                <span class="drawer-label" style="margin-top:12px;">Wheel auxiliary buttons (Normal mode PC key)</span>
+              <div id="normal-kb-cfg-wrap" class="hidden" style="margin-top:12px;">
+                <span class="drawer-label">Wheel auxiliary buttons (Normal mode PC key)</span>
                 <div id="normal-aux-cfg-list"></div>
                 <div class="hint-text">Used in normal Wheel mode when Keyboard Bindings is ON. Key field accepts a single character (e, q, 1, ...) or a name:
                   space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
@@ -3218,12 +3225,12 @@
 
   function createDefaultControllerButtons(){
     return [
-      { label: "HANDBRAKE", xboxBtn: "a" },
-      { label: "CAMERA",    xboxBtn: "y" },
+      { label: "ACCEPT",    xboxBtn: "a" },
+      { label: "NITRO",     xboxBtn: "x" },
       { label: "GEAR UP",   xboxBtn: "rb" },
-      { label: "LOOK BACK", xboxBtn: "rs" },
       { label: "CANCEL",    xboxBtn: "b" },
-      { label: "GEAR DOWN", xboxBtn: "x" }
+      { label: "HANDBRAKE", xboxBtn: "b" },
+      { label: "GEAR DOWN", xboxBtn: "lb" }
     ];
   }
 
@@ -3232,9 +3239,8 @@
       horn: "xbox:ls",
       leftInd: "xbox:dpad_left",
       rightInd: "xbox:dpad_right",
-      lightFlash: "xbox:dpad_up",
       light: "xbox:dpad_up",
-      wiper: "xbox:dpad_down"
+      wiper: "xbox:rs"
     };
   }
 
@@ -3263,8 +3269,7 @@
     { id: "horn",       label: "Horn",              keyDefault: "h" },
     { id: "leftInd",    label: "Left Indicator",    keyDefault: "9" },
     { id: "rightInd",   label: "Right Indicator",   keyDefault: "0" },
-    { id: "lightFlash", label: "Lights (Tap)",      keyDefault: "6" },
-    { id: "light",      label: "Lights (Hold)",     keyDefault: "7" },
+    { id: "light",      label: "Lights",            keyDefault: "7" },
     { id: "wiper",      label: "Wiper",             keyDefault: "8" },
   ];
 
@@ -3604,6 +3609,7 @@
   const forzaBadge     = $("forza-badge");
   const forzaNavGroup  = $("forza-nav-group");
   const forzaMapBtn    = $("forza-map-btn");
+  const forzaAiBtn     = $("forza-ai-btn");
   const forzaRewindBtn = $("forza-rewind-btn");
   const forzaViewBtn   = $("forza-view-btn");
   const forzaMenuBtn   = $("forza-menu-btn");
@@ -3611,10 +3617,10 @@
   const controllerNavGroup  = $("controller-nav-group");
   const ctrlViewBtn         = $("ctrl-view-btn");
   const ctrlMenuBtn         = $("ctrl-menu-btn");
-  const ctrlABtn            = $("ctrl-a-btn");
-  const ctrlBBtn            = $("ctrl-b-btn");
   const controllerOptions   = $("controller-options");
   const keyboardBindingsBtns = [...document.querySelectorAll("#keyboard-bindings-group .mode-toggle-btn")];
+  const normalCfgSection = $("normal-cfg-section");
+  const customCfgLabel = $("custom-cfg-label");
   const normalKbCfgWrap = $("normal-kb-cfg-wrap");
   const normalVjoyMapInfo = $("normal-vjoy-map-info");
   const normalVjoyMapGrid = $("normal-vjoy-map-grid");
@@ -4068,17 +4074,16 @@
   /* ====================================================
      LIGHT & WIPER BUTTONS — Bottom-left and Bottom-right of wheel
      Light:
-       - Long press: toggles dark blue glow, mapped to "7" (Button 12 in Forza mode).
-       - Tap: momentary light blue glow for flashing lights, mapped to "6" (Button 14 in Forza mode).
+       - Normal mode: long press toggles dark blue glow ("7" / vJoy Button 11); tap flashes light blue ("6" / vJoy Button 10).
+       - Forza mode & Controller mode: tap toggles steady lights directly (no flash).
      Wiper: mapped to "8" key (Button 13 in Forza mode), momentary tap button.
      ==================================================== */
   const FORZA_LIGHT_BTN = 12;
-  const FORZA_LIGHT_FLASH_BTN = 14;
   const FORZA_WIPER_BTN = 13;
 
   function pressLightFlash(e){
+    if(state.controllerMode || state.forzaMode) return;
     state.lightFlash = true;
-    if(state.forzaMode) state.forzaButtons[FORZA_LIGHT_FLASH_BTN] = true;
     if(lightBtn) lightBtn.classList.add("flashing");
     vibrate(10);
     sendState();
@@ -4086,7 +4091,6 @@
 
   function releaseLightFlash(e){
     state.lightFlash = false;
-    if(state.forzaMode) state.forzaButtons[FORZA_LIGHT_FLASH_BTN] = false;
     if(lightBtn) lightBtn.classList.remove("flashing");
     sendState();
   }
@@ -4116,12 +4120,20 @@
   let lightPressTimer = null;
   let lightPressStart = 0;
   let isLightLongPress = false;
+  let lightTapNoFlash = false;
 
   function startLightPress(e){
     if(e && e.pointerId !== undefined && lightBtn && lightBtn.setPointerCapture){
       try{ lightBtn.setPointerCapture(e.pointerId); }catch(err){}
     }
     isLightLongPress = false;
+    if(state.controllerMode || state.forzaMode){
+      lightTapNoFlash = true;
+      toggleLight();
+      if(e && e.preventDefault) e.preventDefault();
+      return;
+    }
+    lightTapNoFlash = false;
     lightPressStart = performance.now();
 
     // Tap/flash starts immediately with light blue glow & key "6"
@@ -4148,10 +4160,17 @@
       lightPressTimer = null;
     }
 
+    if(lightTapNoFlash){
+      lightTapNoFlash = false;
+      return;
+    }
+
     if(isLightLongPress){
       isLightLongPress = false;
       return;
     }
+
+    if(!state.lightFlash) return;
 
     // It was a short tap: ensure key "6" and light blue glow are held for a brief minimum (~80ms)
     // so game engines and displays cleanly register the flash
@@ -5314,13 +5333,20 @@
     if (curveModal && !curveModal.classList.contains("hidden")) resizeModalCanvas();
   });
 
+  function getEffectivePedalMode(key){
+    return (key === "clutch" && state.controllerMode) ? "click" : state[key + "Mode"];
+  }
+
   function updatePedalGlyphs() {
     const tGlyph = throttleEl ? throttleEl.querySelector(".glyph") : null;
     const bGlyph = brakeEl ? brakeEl.querySelector(".glyph") : null;
     const cGlyph = clutchEl ? clutchEl.querySelector(".glyph") : null;
-    if (tGlyph) tGlyph.textContent = state.throttleMode === 'curve' ? "CURVE" : (state.throttleMode === 'slide' ? "SLIDE" : "LMB");
-    if (bGlyph) bGlyph.textContent = state.brakeMode === 'curve' ? "CURVE" : (state.brakeMode === 'slide' ? "SLIDE" : "RMB");
-    if (cGlyph) cGlyph.textContent = state.clutchMode === 'curve' ? "CURVE" : (state.clutchMode === 'slide' ? "SLIDE" : "RMB");
+    const tMode = getEffectivePedalMode("throttle");
+    const bMode = getEffectivePedalMode("brake");
+    const cMode = getEffectivePedalMode("clutch");
+    if (tGlyph) tGlyph.textContent = tMode === 'curve' ? "CURVE" : (tMode === 'slide' ? "SLIDE" : "");
+    if (bGlyph) bGlyph.textContent = bMode === 'curve' ? "CURVE" : (bMode === 'slide' ? "SLIDE" : "");
+    if (cGlyph) cGlyph.textContent = cMode === 'curve' ? "CURVE" : (cMode === 'slide' ? "SLIDE" : "");
   }
 
   /* ====================================================
@@ -5356,7 +5382,7 @@
     let curveSlideStartVal = 0;
 
     function updateLoop(){
-      const mode = state[modeKey];
+      const mode = getEffectivePedalMode(key);
       if(mode === 'curve'){
         const now = performance.now();
         const pedalCurve = state.pedalCurves[key];
@@ -5463,7 +5489,7 @@
       pid = e.pointerId;
       try{ el.setPointerCapture(pid); }catch(err){}
       
-      const mode = state[modeKey];
+      const mode = getEffectivePedalMode(key);
       if(mode === 'curve'){
         curvePhase = 'press';
         const isSlideLevel = !!state.pedalCurveSlideMode[key];
@@ -5522,7 +5548,7 @@
             }
           }
         }
-        const mode = state[modeKey];
+        const mode = getEffectivePedalMode(key);
         if(mode === 'slide'){
           targetVal = getPosValue(e);
           state[key] = targetVal;
@@ -5556,7 +5582,7 @@
       pid = null;
       if(key === "throttle") setSlideKersActive(false);
       setSlideShiftActive(key, null);
-      const mode = state[modeKey];
+      const mode = getEffectivePedalMode(key);
       if(mode === 'curve'){
         curvePhase = 'release';
         curveStartTime = performance.now();
@@ -5581,7 +5607,7 @@
         pid=null;
         if(key === "throttle") setSlideKersActive(false);
         setSlideShiftActive(key, null);
-        const mode = state[modeKey];
+        const mode = getEffectivePedalMode(key);
         if(mode === 'curve'){
           curvePhase = 'release';
           curveStartTime = performance.now();
@@ -5670,13 +5696,13 @@
         hornBtn.title = `Horn (${formatAuxBindingLabel(ax.horn)})`;
         leftIndBtn.title = `Left Indicator (${formatAuxBindingLabel(ax.leftInd)})`;
         rightIndBtn.title = `Right Indicator (${formatAuxBindingLabel(ax.rightInd)})`;
-        lightBtn.title = `Lights (Tap: ${formatAuxBindingLabel(ax.lightFlash)}, Hold: ${formatAuxBindingLabel(ax.light)})`;
+        lightBtn.title = `Lights (${formatAuxBindingLabel(ax.light)})`;
         wiperBtn.title = `Wiper (${formatAuxBindingLabel(ax.wiper)})`;
       } else if(state.forzaMode){
         hornBtn.title = "Horn (Button 9)";
         leftIndBtn.title = "Left Indicator (Button 10)";
         rightIndBtn.title = "Right Indicator (Button 11)";
-        lightBtn.title = "Lights (Tap: Button 14, Hold: Button 12)";
+        lightBtn.title = "Lights (Button 12)";
         wiperBtn.title = "Wiper (Button 13)";
       } else if(state.keyboardBindings){
         const nax = state.normalAux || createDefaultNormalAux();
@@ -5900,6 +5926,7 @@
     });
   }
   setupNavBtn(forzaMapBtn, 6);
+  setupNavBtn(forzaAiBtn, 15);
   setupNavBtn(forzaRewindBtn, 5);
   setupNavBtn(forzaViewBtn, 2);
   setupNavBtn(forzaMenuBtn, 1);
@@ -5938,8 +5965,6 @@
   }
   setupControllerNavBtn(ctrlViewBtn, "back");
   setupControllerNavBtn(ctrlMenuBtn, "start");
-  setupControllerNavBtn(ctrlABtn, "a");
-  setupControllerNavBtn(ctrlBBtn, "b");
   function renderPedalModes(){
     const container = $("pedal-modes-container");
     container.innerHTML = "";
@@ -5950,21 +5975,23 @@
     ];
 
     modes.forEach(m => {
-      const modeKey = m.key + "Mode"; // throttleMode, etc.
-      const isCurve = state[modeKey] === 'curve';
+      const lockedClick = (m.key === "clutch" && !!state.controllerMode);
+      const effectiveMode = getEffectivePedalMode(m.key);
+      const isCurve = effectiveMode === 'curve';
       const wrap = document.createElement("div");
       wrap.className = "pedal-mode-wrap";
       wrap.id = m.key + "-mode-wrap";
       if(m.key === "clutch" && !isClutchActive()) wrap.classList.add("hidden");
       wrap.innerHTML = `
-        <div class="mode-toggle-row">
+        <div class="mode-toggle-row${lockedClick ? ' setting-disabled' : ''}">
           <span class="mode-label">${m.label}</span>
           <div class="mode-toggle-group">
-            <button type="button" class="mode-toggle-btn ${state[modeKey] === 'click' ? 'selected' : ''}" data-mode="click" data-key="${m.key}">CLICK</button>
-            <button type="button" class="mode-toggle-btn ${state[modeKey] === 'slide' ? 'selected' : ''}" data-mode="slide" data-key="${m.key}">SLIDE</button>
-            <button type="button" class="mode-toggle-btn ${isCurve ? 'selected' : ''}" data-mode="curve" data-key="${m.key}">CURVE</button>
+            <button type="button" class="mode-toggle-btn ${effectiveMode === 'click' ? 'selected' : ''}" data-mode="click" data-key="${m.key}"${lockedClick ? ' disabled' : ''}>CLICK</button>
+            <button type="button" class="mode-toggle-btn ${effectiveMode === 'slide' ? 'selected' : ''}" data-mode="slide" data-key="${m.key}"${lockedClick ? ' disabled' : ''}>SLIDE</button>
+            <button type="button" class="mode-toggle-btn ${isCurve ? 'selected' : ''}" data-mode="curve" data-key="${m.key}"${lockedClick ? ' disabled' : ''}>CURVE</button>
           </div>
         </div>
+        ${lockedClick ? '<div class="hint-text" style="margin-top:2px;">Locked to Click in Controller Mode (mapped to Xbox A).</div>' : ''}
         <div class="pedal-curve-row ${isCurve ? '' : 'hidden'}" id="${m.key}-curve-row">
           <button type="button" class="curve-edit-btn" data-pedal="${m.key}">
             <span>📈</span>
@@ -5977,6 +6004,7 @@
           e.preventDefault();
           const mode = btn.dataset.mode;
           const key = btn.dataset.key;
+          if(key === "clutch" && state.controllerMode) return;
           state[key + "Mode"] = mode;
           scheduleSaveUserSettings(true);
           wrap.querySelectorAll(".mode-toggle-btn").forEach(b => b.classList.toggle("selected", b.dataset.mode === mode));
@@ -6002,24 +6030,22 @@
   renderPedalModes();
 
   const CLUTCH_HINT_DEFAULT = 'Show or hide the clutch pedal. In Touch mode, Brake and Throttle keep their same size and position; in Gyro mode, Brake occupies the Clutch space too. Tip: add <span style="color:var(--amber)">&amp;clutch=0</span> to the bookmark to start without a clutch.';
-  const CLUTCH_HINT_CONTROLLER = 'Clutch is turned off and disabled in Controller Mode (Xbox 360). Switch back to Normal or Forza mode to re-enable it.';
+  const CLUTCH_HINT_CONTROLLER = 'In Controller Mode (Xbox 360), Clutch is mapped to Xbox button <span style="color:#c4b5fd">A</span> and locked to Click mode.';
 
   function isClutchActive(){
-    return !!state.clutchEnabled && !state.controllerMode;
+    return !!state.clutchEnabled;
   }
 
   function applyClutchUI(){
-    const disabled = !!state.controllerMode;
     const active = isClutchActive();
     clutchEnabledBtns.forEach(b => {
       b.classList.toggle("selected", (b.dataset.clutch === "1") === active);
-      b.disabled = disabled;
+      b.disabled = false;
     });
-    if(clutchEnabledToggleRow) clutchEnabledToggleRow.classList.toggle("setting-disabled", disabled);
-    if(clutchEnabledHintEl) clutchEnabledHintEl.innerHTML = disabled ? CLUTCH_HINT_CONTROLLER : CLUTCH_HINT_DEFAULT;
+    if(clutchEnabledToggleRow) clutchEnabledToggleRow.classList.remove("setting-disabled");
+    if(clutchEnabledHintEl) clutchEnabledHintEl.innerHTML = state.controllerMode ? CLUTCH_HINT_CONTROLLER : CLUTCH_HINT_DEFAULT;
     if(clutchEl) clutchEl.classList.toggle("hidden", !active);
-    const clutchModeWrap = $("clutch-mode-wrap");
-    if(clutchModeWrap) clutchModeWrap.classList.toggle("hidden", !active);
+    renderPedalModes();
     if(!active){
       resetClutchPedal();
     }
@@ -6030,7 +6056,6 @@
   }
 
   function setClutchEnabled(on, fromTap){
-    if(fromTap && state.controllerMode) return;
     state.clutchEnabled = !!on;
     applyClutchUI();
     renderControllerStatus();
@@ -6388,10 +6413,6 @@
     if(!normalVjoyMapGrid) return;
     const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const rows = [
-      ...state.customButtons.slice(0, 6).map((cfg, i) => ({
-        name: `${i+1}. ${cfg.label || `BUTTON ${i+1}`}`,
-        btn: NORMAL_GRID_VJOY_BTNS[i] || (i + 1)
-      })),
       { name: "Horn", btn: NORMAL_AUX_VJOY_BTNS.horn },
       { name: "Left Indicator", btn: NORMAL_AUX_VJOY_BTNS.leftInd },
       { name: "Right Indicator", btn: NORMAL_AUX_VJOY_BTNS.rightInd },
@@ -6407,8 +6428,20 @@
   function updateKeyboardBindingsUI(){
     const kbOn = !!state.keyboardBindings;
     keyboardBindingsBtns.forEach(b => b.classList.toggle("selected", (b.dataset.kb === "1") === kbOn));
+    if(normalCfgSection) normalCfgSection.classList.toggle("kb-on", kbOn);
+    if(customCfgLabel) customCfgLabel.textContent = kbOn ? "Custom buttons (label / PC key)" : "Custom buttons (label / vJoy button)";
     if(normalKbCfgWrap) normalKbCfgWrap.classList.toggle("hidden", !kbOn);
     if(normalVjoyMapInfo) normalVjoyMapInfo.classList.toggle("hidden", kbOn);
+    const defaults = createDefaultCustomButtons();
+    const list = $("custom-cfg-list");
+    if(list){
+      [...list.querySelectorAll(".custom-cfg-row .setting-reset-btn")].forEach((btn, i) => {
+        const def = defaults[i] || { label: `BUTTON ${i+1}`, key: "" };
+        btn.title = kbOn
+          ? `Reset button ${i+1} to ${def.label} / ${def.key}`
+          : `Reset button ${i+1} label to ${def.label}`;
+      });
+    }
     renderNormalVjoyMap();
     renderAllCustomButtons();
     updateAuxTooltips();
@@ -6433,13 +6466,16 @@
     list.innerHTML = "";
     state.customButtons.slice(0, 6).forEach((cfg, i)=>{
       const def = defaults[i] || { label: `BUTTON ${i+1}`, key: "" };
+      const vjoyBtn = NORMAL_GRID_VJOY_BTNS[i] || (i + 1);
+      const kbOn = !!state.keyboardBindings;
       const row = document.createElement("div");
       row.className = "custom-cfg-row";
       row.innerHTML = `
         <span class="cfg-num">${i+1}</span>
-        <input class="cfg-label" type="text" maxlength="14" autocomplete="off" value="${cfg.label.replace(/"/g,'&quot;')}">
-        <input class="cfg-key" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" value="${cfg.key.replace(/"/g,'&quot;')}">
-        <button type="button" class="setting-reset-btn icon-only" title="Reset button ${i+1} to ${def.label} / ${def.key}" aria-label="Reset custom button ${i+1} to default">↺</button>
+        <input class="cfg-label" type="text" maxlength="14" autocomplete="off" value="${cfg.label.replace(/"/g,'&quot;')}" aria-label="Button ${i+1} label">
+        <input class="cfg-key" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" value="${cfg.key.replace(/"/g,'&quot;')}" aria-label="Button ${i+1} PC key">
+        <span class="vjoy-map-pill cfg-vjoy-pill" aria-label="vJoy Button ${vjoyBtn}">BTN ${vjoyBtn}</span>
+        <button type="button" class="setting-reset-btn icon-only" title="${kbOn ? `Reset button ${i+1} to ${def.label} / ${def.key}` : `Reset button ${i+1} label to ${def.label}`}" aria-label="Reset custom button ${i+1} to default">↺</button>
       `;
       const labelInput = row.querySelector(".cfg-label");
       const keyInput = row.querySelector(".cfg-key");
@@ -6447,7 +6483,6 @@
       labelInput.addEventListener("input", ()=>{
         cfg.label = labelInput.value.trim().toUpperCase().slice(0,14);
         renderCustomButton(i);
-        renderNormalVjoyMap();
         scheduleSaveUserSettings(false);
       });
       labelInput.addEventListener("change", ()=> scheduleSaveUserSettings(true));
@@ -6459,11 +6494,12 @@
       keyInput.addEventListener("change", ()=> scheduleSaveUserSettings(true));
       resetBtn.addEventListener("click", ()=>{
         cfg.label = def.label;
-        cfg.key = def.key;
         labelInput.value = def.label;
-        keyInput.value = def.key;
+        if(state.keyboardBindings){
+          cfg.key = def.key;
+          keyInput.value = def.key;
+        }
         renderCustomButton(i);
-        renderNormalVjoyMap();
         scheduleSaveUserSettings(true);
         sendState();
         vibrate(15);
@@ -6750,7 +6786,6 @@
           horn: !!state.horn,
           leftInd: !!state.leftIndicatorPulse,
           rightInd: !!state.rightIndicatorPulse,
-          lightFlash: !!state.lightFlash,
           light: !!state.lightPulse,
           wiper: !!state.wiper,
         };
@@ -6775,6 +6810,9 @@
           const idx = findButtonIndexByLabel(state.controllerButtons, "GEAR DOWN", 5);
           const xb = sanitizeXboxBtn((state.controllerButtons[idx] || {}).xboxBtn);
           if(xb) controllerBtns[xb] = true;
+        }
+        if(isClutchActive() && state.clutch > 0){
+          controllerBtns["a"] = true;
         }
       } else {
         if(state.forzaMode){
@@ -6851,6 +6889,7 @@
         }
       }
       const clutchActive = isClutchActive();
+      const clutchEffectiveMode = getEffectivePedalMode("clutch");
       const payload = {
         Normalized_Steering: Math.round((state.normalized||0)*1000)/1000,
         Throttle_Value: state.throttle,
@@ -6858,8 +6897,8 @@
         Clutch_Value: clutchActive ? state.clutch : 0,
         Throttle_Mode: state.throttleMode,
         Brake_Mode: state.brakeMode,
-        Clutch_Mode: state.clutchMode,
-        Pedal_Direct: (state.throttleMode === 'curve' || state.brakeMode === 'curve' || (clutchActive && state.clutchMode === 'curve') || state.throttleMode === 'slide' || state.brakeMode === 'slide' || (clutchActive && state.clutchMode === 'slide')),
+        Clutch_Mode: clutchEffectiveMode,
+        Pedal_Direct: (state.throttleMode === 'curve' || state.brakeMode === 'curve' || (clutchActive && clutchEffectiveMode === 'curve') || state.throttleMode === 'slide' || state.brakeMode === 'slide' || (clutchActive && clutchEffectiveMode === 'slide')),
         Throttle_State: !!state.throttle,
         Brake_State: !!state.brake,
         Clutch_State: clutchActive ? !!state.clutch : false,
@@ -7481,7 +7520,8 @@
       if(state.leftIndicatorPulse) state.forzaButtons[FORZA_LEFT_IND_BTN] = true;
       if(state.rightIndicatorPulse) state.forzaButtons[FORZA_RIGHT_IND_BTN] = true;
       if(state.lightPulse) state.forzaButtons[FORZA_LIGHT_BTN] = true;
-      if(state.lightFlash) state.forzaButtons[FORZA_LIGHT_FLASH_BTN] = true;
+      if(lightPressTimer){ clearTimeout(lightPressTimer); lightPressTimer = null; }
+      if(state.lightFlash) releaseLightFlash();
       if(state.wiper) state.forzaButtons[FORZA_WIPER_BTN] = true;
     }
     updateGameModeUI();
@@ -7527,6 +7567,9 @@
       }
     } else {
       stopPhysics();
+      resetClutchPedal();
+      if(lightPressTimer){ clearTimeout(lightPressTimer); lightPressTimer = null; }
+      if(state.lightFlash) releaseLightFlash();
       if(!state.gyroMode && !state.dragging && Math.abs(state.rotation) > 0.01) animateReturnToCenter();
     }
     haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
