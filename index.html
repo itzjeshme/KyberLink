@@ -285,7 +285,7 @@
   #gear-btn:active{ border-color:var(--amber); color:var(--amber); }
 
   /* ---------- Main control surface ---------- */
-  #main{ flex:1 1 auto; display:flex; min-height:0; }
+  #main{ flex:1 1 auto; display:flex; min-height:0; position:relative; }
 
   /* ----- Wheel zone ----- */
   #wheel-zone{ flex:0 0 42%; display:flex; align-items:center; justify-content:center; position:relative; }
@@ -434,7 +434,7 @@
   }
 
   /* ----- Pedal zone: D-pad + custom buttons on top, pedals below ----- */
-  #pedal-zone{ flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
+  #pedal-zone{ flex:1 1 auto; display:flex; flex-direction:column; min-height:0; position:relative; }
 
   #controls-top-row{
     flex:0 0 40%;
@@ -484,8 +484,31 @@
       box-shadow:0 0 26px rgba(255,255,0,.95), inset 0 0 22px rgba(255,235,59,.52);
     }
   }
-  #app:not(.gyro-mode).slide-kers-open #controls-top-row{ flex:0 0 26%; }
-  #app:not(.gyro-mode).slide-kers-open #slide-kers-slot{ flex:0 0 14%; opacity:1; }
+  #app:not(.gyro-mode):not(.has-custom-layout) #slide-kers-slot{
+    position:absolute; z-index:6; flex:none; height:0;
+    transition:top .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1), opacity .18s ease;
+    background:transparent;
+  }
+  #app:not(.gyro-mode):not(.has-custom-layout) #slide-kers-slot .slide-kers-spacer{
+    display:none;
+  }
+  #app:not(.gyro-mode):not(.has-custom-layout) #slide-kers-slot #slide-kers-btn{
+    flex:1 1 100%; border:1.5px solid var(--yellow); border-radius:6px;
+  }
+  #app:not(.gyro-mode):not(.has-custom-layout).slide-kers-open #slide-kers-slot{
+    opacity:1;
+  }
+  #app:not(.gyro-mode):not(.has-custom-layout).native-kers-anim #dpad{
+    transform-origin:50% 0%;
+    transition:transform .24s cubic-bezier(.22,1,.36,1);
+  }
+  #app:not(.gyro-mode):not(.has-custom-layout).native-kers-anim #controls-top-row #custom-buttons-row .custom-btn{
+    transition:height .24s cubic-bezier(.22,1,.36,1), transform .24s cubic-bezier(.22,1,.36,1);
+  }
+  #app:not(.gyro-mode):not(.has-custom-layout).native-kers-anim #controls-top-row #custom-buttons-row .custom-btn .glyph,
+  #app:not(.gyro-mode):not(.has-custom-layout).native-kers-anim #controls-top-row #custom-buttons-row .custom-btn .label{
+    transition:font-size .24s cubic-bezier(.22,1,.36,1);
+  }
   #app.gyro-mode .slide-kers-spacer{ display:none; }
   #app.gyro-mode #slide-kers-btn{ flex:1 1 100%; border-radius:4px 4px 0 0; }
   #app.gyro-mode.slide-kers-open #slide-kers-slot{ flex:0 0 12%; opacity:1; }
@@ -587,10 +610,12 @@
     flex:0 0 64%;
     min-width:0;
     border-bottom:none;
+    background:var(--bg-0);
   }
   #controls-top-row #custom-buttons-row .custom-btn{
     gap:2px;
     padding:2px;
+    border:1px solid var(--line);
   }
   #controls-top-row #custom-buttons-row .custom-btn .glyph{
     font-size:8.5px;
@@ -733,13 +758,6 @@
     }
   }
 
-  #app.flipped #status-bar,
-  #app.flipped #status-left,
-  #app.flipped #status-right,
-  #app.flipped #forza-nav-group,
-  #app.flipped #controller-nav-group{
-    flex-direction:row-reverse;
-  }
   #app.flipped #main{
     flex-direction:row-reverse;
   }
@@ -767,11 +785,6 @@
   #wheel-outer #horn-btn .horn-icon,
   .horn-icon{ display:none; }
   .gyro-col{ min-width:0; min-height:0; }
-  #app.gyro-mode.flipped #status-bar,
-  #app.gyro-mode.flipped #status-left,
-  #app.gyro-mode.flipped #status-right,
-  #app.gyro-mode.flipped #forza-nav-group,
-  #app.gyro-mode.flipped #controller-nav-group,
   #app.gyro-mode.flipped #main{
     flex-direction:row;
   }
@@ -1775,6 +1788,505 @@
     .curve-instruction{ display:none; }
     .curve-canvas-card{ padding:6px; gap:4px; }
   }
+
+  /* ---------- UI Layout Settings & Custom Cockpit Layout ---------- */
+  @property --circle-size{
+    syntax:"<length>";
+    inherits:true;
+    initial-value:240px;
+  }
+  #cockpit-custom-layer{
+    position:absolute; inset:0;
+    pointer-events:none;
+    z-index:4;
+    overflow:hidden;
+  }
+  #app.has-custom-layout #wheel-zone,
+  #app.has-custom-layout #pedal-zone,
+  #app.has-custom-layout #gyro-left-col,
+  #app.has-custom-layout #gyro-center-col,
+  #app.has-custom-layout #gyro-right-col{
+    display:none !important;
+  }
+  #app.has-custom-layout #cockpit-custom-layer .custom-placed{
+    position:absolute !important;
+    margin:0 !important;
+    flex:none !important;
+    pointer-events:auto;
+    box-sizing:border-box;
+  }
+  #app.has-custom-layout #cockpit-custom-layer .indicator-btn{
+    top:auto; left:auto; right:auto; bottom:auto;
+    border-radius:50%;
+    padding:0;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #horn-btn{
+    top:auto; left:auto; right:auto; bottom:auto;
+    transform:none;
+    border-radius:50%;
+    background:rgba(15, 18, 22, 0.78);
+    border:1.5px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    padding:0;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #horn-btn .horn-icon{
+    display:block;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #horn-btn:active,
+  #app.has-custom-layout #cockpit-custom-layer #horn-btn.active{
+    transform:scale(0.94);
+    border-color:var(--amber);
+    background:rgba(255,106,0,.22);
+    box-shadow:0 0 14px rgba(255,106,0,.6), inset 0 0 8px rgba(255,106,0,.3);
+  }
+  #app.has-custom-layout #cockpit-custom-layer #horn-btn:active .horn-icon path,
+  #app.has-custom-layout #cockpit-custom-layer #horn-btn.active .horn-icon path{
+    stroke:var(--amber);
+    filter:drop-shadow(0 0 4px rgba(255,106,0,.6));
+  }
+  #app.has-custom-layout #cockpit-custom-layer #wheel-outer #horn-btn{
+    position:absolute !important;
+    top:50% !important; left:50% !important;
+    width:22.5% !important; height:22.5% !important;
+    transform:translate(-50%,-50%) !important;
+    background:rgba(15, 18, 22, 0.12);
+    border:1.5px solid rgba(255, 106, 0, 0.4);
+  }
+  #app.has-custom-layout #cockpit-custom-layer #wheel-outer #wheel-rim{
+    width:100%;
+    height:100%;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #wheel-outer #horn-btn .horn-icon{
+    display:none;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #wheel-outer #horn-btn:active,
+  #app.has-custom-layout #cockpit-custom-layer #wheel-outer #horn-btn.active{
+    transform:translate(-50%,-50%) scale(0.94) !important;
+    border-color:var(--amber);
+    background:radial-gradient(circle, rgba(255,106,0,0.4) 0%, rgba(255,106,0,0.08) 100%);
+  }
+  #app.has-custom-layout #cockpit-custom-layer .custom-btn{
+    border:1px solid var(--line);
+    border-radius:5px;
+    background:var(--bg-1);
+    padding:2px;
+    gap:2px;
+    overflow:hidden;
+  }
+  #app.has-custom-layout #cockpit-custom-layer .custom-btn.active{
+    background:rgba(255,106,0,.16);
+    color:var(--amber);
+    border-color:var(--amber);
+    box-shadow:inset 0 0 0 1px var(--amber);
+  }
+  #app.has-custom-layout #cockpit-custom-layer .custom-btn .glyph{
+    font-size:clamp(7px, var(--btn-glyph-sz, 8.5px), 10.5px);
+    line-height:1.1;
+  }
+  #app.has-custom-layout #cockpit-custom-layer .custom-btn .label{
+    font-size:clamp(7.5px, var(--btn-label-sz, 9.5px), 11.5px);
+    line-height:1.15;
+    padding:0 3px;
+    overflow-wrap:normal;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #dpad{
+    max-width:none; max-height:none;
+    aspect-ratio:auto;
+  }
+  #app.has-custom-layout #cockpit-custom-layer .pedal{
+    border:1px solid var(--line);
+    border-radius:5px;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #clutch.hidden{
+    display:none !important;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-hud{
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--bg-1);
+    padding:4px 8px;
+    min-height:0;
+    overflow:hidden;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle{
+    border-radius:50%;
+    overflow:hidden;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #slide-kers-slot{
+    position:absolute !important;
+    z-index:6;
+    display:flex;
+    flex:none;
+    overflow:hidden;
+    opacity:0;
+    pointer-events:none;
+    background:transparent;
+    transition:top .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1), left .24s cubic-bezier(.22,1,.36,1), width .24s cubic-bezier(.22,1,.36,1), opacity .18s ease;
+  }
+  #app.has-custom-layout.slide-kers-open #cockpit-custom-layer #slide-kers-slot{
+    display:flex;
+    opacity:1;
+  }
+  #app.has-custom-layout:not(.layout-edit-mode).kers-animating #cockpit-custom-layer .custom-placed{
+    transition:left .24s cubic-bezier(.22,1,.36,1), top .24s cubic-bezier(.22,1,.36,1), width .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1), padding .24s cubic-bezier(.22,1,.36,1), --circle-size .24s cubic-bezier(.22,1,.36,1), --aux-icon-sz .24s cubic-bezier(.22,1,.36,1), --btn-glyph-sz .24s cubic-bezier(.22,1,.36,1), --btn-label-sz .24s cubic-bezier(.22,1,.36,1), transform .24s cubic-bezier(.22,1,.36,1);
+  }
+  #app.has-custom-layout:not(.layout-edit-mode).kers-animating #cockpit-custom-layer .indicator-btn{
+    transition:left .24s cubic-bezier(.22,1,.36,1), top .24s cubic-bezier(.22,1,.36,1), width .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1), --aux-icon-sz .24s cubic-bezier(.22,1,.36,1), transform .08s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  #app.has-custom-layout:not(.layout-edit-mode).kers-animating #cockpit-custom-layer #gyro-grid-circle{
+    transition:left .24s cubic-bezier(.22,1,.36,1), top .24s cubic-bezier(.22,1,.36,1), width .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1), --circle-size .24s cubic-bezier(.22,1,.36,1);
+  }
+  #app.has-custom-layout:not(.layout-edit-mode).kers-animating #cockpit-custom-layer .custom-btn .glyph,
+  #app.has-custom-layout:not(.layout-edit-mode).kers-animating #cockpit-custom-layer .custom-btn .label{
+    transition:font-size .24s cubic-bezier(.22,1,.36,1);
+  }
+  #app.has-custom-layout:not(.layout-edit-mode).kers-animating #cockpit-custom-layer .indicator-btn .indicator-arrow,
+  #app.has-custom-layout:not(.layout-edit-mode).kers-animating #cockpit-custom-layer .indicator-btn .wheel-btn-icon,
+  #app.has-custom-layout:not(.layout-edit-mode).kers-animating #cockpit-custom-layer #horn-btn .horn-icon{
+    transition:width .24s cubic-bezier(.22,1,.36,1), height .24s cubic-bezier(.22,1,.36,1);
+  }
+  #app.has-custom-layout #cockpit-custom-layer #slide-kers-slot .slide-kers-spacer{
+    display:none;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #slide-kers-slot #slide-kers-btn{
+    flex:1 1 100%;
+    border:1.5px solid var(--yellow);
+    border-radius:6px;
+  }
+  #app.has-custom-layout #cockpit-custom-layer .indicator-btn .indicator-arrow,
+  #app.has-custom-layout #cockpit-custom-layer .indicator-btn .wheel-btn-icon,
+  #app.has-custom-layout #cockpit-custom-layer #horn-btn .horn-icon{
+    width:var(--aux-icon-sz, 18px);
+    height:var(--aux-icon-sz, 18px);
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle .indicator-btn .indicator-arrow,
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle .indicator-btn .wheel-btn-icon,
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle #horn-btn .horn-icon{
+    width:calc(var(--circle-size) * 0.068);
+    height:calc(var(--circle-size) * 0.068);
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle #custom-buttons-row .custom-btn{
+    width:100%; height:100%; border-radius:50%;
+    border:1.5px solid var(--line); background:var(--bg-2);
+    box-shadow:0 3px 10px rgba(0,0,0,.45), inset 0 0 6px rgba(0,0,0,.35);
+    gap:2px; padding:4px;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle #custom-buttons-row .custom-btn .glyph{
+    font-size:clamp(7.5px, calc(var(--circle-size) * 0.032), 10px);
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle #custom-buttons-row .custom-btn .label{
+    font-size:clamp(8px, calc(var(--circle-size) * 0.038), 11.5px);
+    line-height:1.15; padding:0 2px;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-circle-top-aux .indicator-btn,
+  #app.has-custom-layout #cockpit-custom-layer #gyro-circle-top-aux #horn-btn,
+  #app.has-custom-layout #cockpit-custom-layer #gyro-circle-bot-aux .indicator-btn,
+  #app.has-custom-layout #cockpit-custom-layer #gyro-circle-bot-aux #horn-btn{
+    position:static !important;
+    width:calc(var(--circle-size) * 0.14) !important;
+    height:calc(var(--circle-size) * 0.14) !important;
+    flex:0 0 auto;
+    border-radius:50%;
+    padding:0;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle #horn-btn .horn-icon{
+    display:block;
+  }
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle .indicator-btn:active,
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle #horn-btn:active,
+  #app.has-custom-layout #cockpit-custom-layer #gyro-grid-circle #horn-btn.active{
+    transform:scale(.96);
+  }
+
+  /* ---------- Layout Edit Mode (nothing in cockpit interactable) ---------- */
+  #layout-edit-bar{
+    flex:0 0 auto;
+    height:38px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    background:#12151a;
+    border-bottom:1.5px solid var(--amber-dim);
+    padding:0 8px;
+    font-family:var(--mono); font-size:10.5px;
+    z-index:35;
+    flex-direction:row !important;
+  }
+  #app.layout-edit-mode #status-bar{ display:none !important; }
+  #app.layout-edit-mode #layout-edit-bar{ display:flex !important; }
+  #app.layout-edit-mode #main > :not(#layout-edit-overlay),
+  #app.layout-edit-mode #main > :not(#layout-edit-overlay) *{
+    pointer-events:none !important;
+  }
+  #app.layout-edit-mode #gyro-grid-circle{
+    transform:none !important;
+  }
+  .layout-bar-left{
+    display:flex; align-items:center; gap:7px; min-width:0; overflow:hidden;
+  }
+  .layout-bar-badge{
+    display:inline-flex; align-items:center; gap:5px;
+    height:24px; padding:0 8px; border-radius:4px;
+    background:rgba(255,106,0,.14); border:1px solid var(--amber-dim);
+    color:var(--amber); font-size:10px; font-weight:700; letter-spacing:.08em;
+    white-space:nowrap; flex:0 0 auto;
+  }
+  #layout-edit-readout{
+    color:var(--text-1); font-size:10px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  .layout-bar-right{
+    display:flex; align-items:center; gap:5px; flex:0 0 auto;
+  }
+  .layout-bar-btn{
+    height:26px; padding:0 9px;
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.05em;
+    border-radius:5px; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    white-space:nowrap; line-height:1;
+    transition:border-color .12s, color .12s, background .12s, box-shadow .12s;
+  }
+  .layout-bar-btn:active:not(:disabled){
+    border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.12);
+  }
+  .layout-bar-btn:disabled{
+    opacity:.38; cursor:not-allowed;
+  }
+  .layout-bar-btn.magnet-btn{
+    padding:0 8px;
+  }
+  .layout-bar-btn.magnet-btn.active{
+    border-color:var(--amber);
+    color:var(--amber);
+    background:rgba(255,106,0,.18);
+    box-shadow:0 0 10px rgba(255,106,0,.28);
+  }
+  .layout-bar-btn.primary{
+    background:var(--amber); border-color:var(--amber); color:var(--bg-0);
+  }
+  .layout-bar-btn.primary:active{ filter:brightness(.9); color:var(--bg-0); }
+  .layout-bar-btn svg{ display:block; flex:0 0 auto; }
+  @media (max-width:600px){
+    #layout-edit-readout{ display:none; }
+    .layout-bar-btn{ padding:0 7px; font-size:9.5px; }
+  }
+
+  #layout-edit-overlay{
+    position:absolute; inset:0;
+    z-index:30;
+    pointer-events:auto;
+    touch-action:none;
+    background:rgba(7, 9, 12, 0.42);
+    overflow:hidden;
+  }
+  #layout-grid-bg{
+    position:absolute; inset:0;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .15s ease;
+  }
+  #layout-edit-overlay.snap-on #layout-grid-bg{
+    opacity:1;
+  }
+  #layout-guides-layer{
+    position:absolute; inset:0;
+    pointer-events:none;
+    z-index:5;
+  }
+  .layout-guide{
+    position:absolute;
+    pointer-events:none;
+  }
+  .layout-guide.vertical{
+    top:0; bottom:0; width:1px;
+    background:rgba(56, 189, 248, 0.9);
+    box-shadow:0 0 6px rgba(56, 189, 248, 0.65);
+  }
+  .layout-guide.horizontal{
+    left:0; right:0; height:1px;
+    background:rgba(56, 189, 248, 0.9);
+    box-shadow:0 0 6px rgba(56, 189, 248, 0.65);
+  }
+  .layout-guide.center{
+    background:rgba(255, 106, 0, 0.92);
+    box-shadow:0 0 6px rgba(255, 106, 0, 0.65);
+  }
+  .layout-fixed-box{
+    position:absolute;
+    pointer-events:none;
+    border:1.5px dashed rgba(138, 144, 153, 0.5);
+    border-radius:6px;
+    background:rgba(15, 18, 22, 0.25);
+    display:flex; align-items:center; justify-content:center;
+    z-index:1;
+  }
+  .layout-fixed-box span{
+    font-family:var(--mono); font-size:8.5px; font-weight:700; letter-spacing:.08em;
+    color:rgba(238, 240, 242, 0.55); background:rgba(11, 13, 16, 0.72);
+    padding:2px 6px; border-radius:3px;
+  }
+  #layout-boxes-layer{
+    position:absolute; inset:0;
+    z-index:3;
+    pointer-events:none;
+  }
+  .layout-box{
+    position:absolute;
+    pointer-events:auto;
+    touch-action:none;
+    border:1.5px dashed rgba(238, 240, 242, 0.45);
+    border-radius:6px;
+    background:rgba(11, 13, 16, 0.14);
+    cursor:grab;
+    display:flex; align-items:center; justify-content:center;
+    transition:border-color .1s, background .1s, box-shadow .1s;
+    z-index:2;
+  }
+  .layout-box.is-circle{
+    border-radius:50%;
+  }
+  .layout-box.is-locked{
+    border-color:rgba(56, 189, 248, 0.65);
+    cursor:default;
+  }
+  .layout-box.selected{
+    border:2px solid var(--amber);
+    border-style:solid;
+    background:rgba(255, 106, 0, 0.08);
+    box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 0 14px rgba(255, 106, 0, 0.3);
+    z-index:6;
+  }
+  .layout-box.is-locked.selected{
+    border-color:#38bdf8;
+    background:rgba(56, 189, 248, 0.06);
+    box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 0 14px rgba(56, 189, 248, 0.32);
+  }
+  .layout-box.dragging{
+    cursor:grabbing;
+    background:rgba(255, 106, 0, 0.14);
+  }
+  .layout-box.is-blocked{
+    border-color:var(--red-glow) !important;
+    border-style:solid !important;
+    box-shadow:0 0 14px rgba(255, 92, 92, 0.65), inset 0 0 10px rgba(226, 58, 58, 0.25) !important;
+  }
+  .layout-box-label{
+    pointer-events:none;
+    font-family:var(--mono); font-size:8.5px; font-weight:700; letter-spacing:.06em;
+    color:var(--text-0);
+    background:rgba(11, 13, 16, 0.8);
+    border:1px solid rgba(255,255,255,.16);
+    padding:2px 5px; border-radius:3px;
+    max-width:92%;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    text-align:center;
+    line-height:1.2;
+  }
+  .layout-box.is-tiny .layout-box-label{
+    font-size:7px; padding:1px 4px; letter-spacing:.03em;
+  }
+  .layout-box.is-tiny.is-circle .layout-box-label{
+    position:absolute; bottom:calc(100% + 4px); left:50%; transform:translateX(-50%);
+    max-width:none; white-space:nowrap; z-index:4;
+  }
+  .layout-box.is-tiny.is-circle.label-below .layout-box-label{
+    bottom:auto; top:calc(100% + 4px);
+  }
+  .layout-box.selected .layout-box-label{
+    border-color:var(--amber-dim);
+    color:var(--amber);
+    background:rgba(11, 13, 16, 0.9);
+  }
+  .layout-box.is-locked .layout-box-label{
+    color:#7dd3fc;
+    border-color:rgba(56, 189, 248, 0.45);
+  }
+  .layout-handle{
+    position:absolute;
+    width:26px; height:26px;
+    margin:-13px 0 0 -13px;
+    display:none; align-items:center; justify-content:center;
+    pointer-events:auto;
+    touch-action:none;
+    z-index:8;
+    background:transparent;
+  }
+  .layout-box.selected .layout-handle{
+    display:flex;
+  }
+  .layout-handle::after{
+    content:"";
+    width:10px; height:10px;
+    border-radius:3px;
+    background:var(--amber);
+    border:1.5px solid #fff;
+    box-shadow:0 1px 4px rgba(0,0,0,.7);
+  }
+  .layout-box.is-locked .layout-handle::after{
+    background:#38bdf8;
+  }
+  .layout-handle[data-handle="nw"]{ left:0; top:0; cursor:nwse-resize; }
+  .layout-handle[data-handle="ne"]{ left:100%; top:0; cursor:nesw-resize; }
+  .layout-handle[data-handle="sw"]{ left:0; top:100%; cursor:nesw-resize; }
+  .layout-handle[data-handle="se"]{ left:100%; top:100%; cursor:nwse-resize; }
+  .layout-handle[data-handle="n"]{ left:50%; top:0; cursor:ns-resize; }
+  .layout-handle[data-handle="s"]{ left:50%; top:100%; cursor:ns-resize; }
+  .layout-handle[data-handle="w"]{ left:0; top:50%; cursor:ew-resize; }
+  .layout-handle[data-handle="e"]{ left:100%; top:50%; cursor:ew-resize; }
+  .layout-handle[data-handle="n"]::after,
+  .layout-handle[data-handle="s"]::after{ width:16px; height:6px; border-radius:3px; }
+  .layout-handle[data-handle="w"]::after,
+  .layout-handle[data-handle="e"]::after{ width:6px; height:16px; border-radius:3px; }
+  .layout-box.is-circle .layout-handle[data-handle="nw"]{ left:14.64%; top:14.64%; }
+  .layout-box.is-circle .layout-handle[data-handle="ne"]{ left:85.36%; top:14.64%; }
+  .layout-box.is-circle .layout-handle[data-handle="sw"]{ left:14.64%; top:85.36%; }
+  .layout-box.is-circle .layout-handle[data-handle="se"]{ left:85.36%; top:85.36%; }
+  .layout-box.is-tiny.is-circle .layout-handle{ width:20px; height:20px; margin:-10px 0 0 -10px; }
+  .layout-box.is-tiny.is-circle .layout-handle::after{ width:7px; height:7px; border-radius:2px; }
+  .layout-box.is-tiny.is-circle .layout-handle[data-handle="nw"]{ left:0; top:0; }
+  .layout-box.is-tiny.is-circle .layout-handle[data-handle="ne"]{ left:100%; top:0; }
+  .layout-box.is-tiny.is-circle .layout-handle[data-handle="sw"]{ left:0; top:100%; }
+  .layout-box.is-tiny.is-circle .layout-handle[data-handle="se"]{ left:100%; top:100%; }
+
+  /* ---------- UI Layout Settings Panel controls ---------- */
+  .layout-hero-row{
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
+  }
+  .layout-mode-badge{
+    display:inline-flex; align-items:center; gap:5px;
+    font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.07em;
+    color:var(--amber); background:rgba(255,106,0,.1);
+    border:1px solid var(--amber-dim); border-radius:4px; padding:3px 8px;
+  }
+  #customize-layout-btn{
+    width:100%;
+    background:var(--amber); border:none; color:var(--bg-0);
+    font-family:var(--sans); font-weight:800; font-size:13px; letter-spacing:.05em;
+    padding:12px 16px; border-radius:6px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 0 0 1px var(--amber-dim), 0 6px 20px -8px rgba(255,106,0,.6);
+    transition:filter .12s, transform .12s;
+  }
+  #customize-layout-btn:active{ filter:brightness(.92); transform:scale(.99); }
+  #customize-layout-btn svg{ display:block; flex:0 0 auto; }
+  .layout-reset-row{
+    display:flex; gap:8px; flex-wrap:wrap;
+  }
+  .layout-reset-btn{
+    flex:1 1 160px;
+    background:var(--bg-2); border:1px solid var(--line); color:var(--text-0);
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.04em;
+    padding:9px 12px; border-radius:5px; cursor:pointer;
+    transition:border-color .15s, color .15s, background .15s;
+  }
+  .layout-reset-btn:not(:disabled):active{
+    border-color:var(--amber); color:var(--amber); background:rgba(255,106,0,.1);
+  }
+  .layout-reset-btn.danger:not(:disabled):active{
+    border-color:var(--red); color:var(--red-glow); background:rgba(226,58,58,.12);
+  }
+  .layout-reset-btn:disabled{
+    opacity:.42; cursor:not-allowed;
+  }
 </style>
 </head>
 <body>
@@ -1852,6 +2364,29 @@
       <span id="gyro-badge" class="hidden">GYRO</span>
       <button id="fullscreen-btn">⛶</button>
       <button id="gear-btn">⚙</button>
+    </div>
+  </div>
+
+  <div id="layout-edit-bar" class="hidden" role="toolbar" aria-label="Cockpit Layout Editor Toolbar">
+    <div class="layout-bar-left">
+      <span id="layout-edit-mode-badge" class="layout-bar-badge">LAYOUT · TOUCH</span>
+      <span id="layout-edit-readout">Tap a control to select</span>
+    </div>
+    <div class="layout-bar-right">
+      <button type="button" id="layout-magnet-btn" class="layout-bar-btn magnet-btn active" aria-pressed="true" title="Toggle Snap (Magnet)">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 4v7a6 6 0 0 0 12 0V4"></path>
+          <line x1="6" y1="8" x2="10" y2="8"></line>
+          <line x1="14" y1="8" x2="18" y2="8"></line>
+          <line x1="6" y1="4" x2="10" y2="4"></line>
+          <line x1="14" y1="4" x2="18" y2="4"></line>
+        </svg>
+        <span>SNAP</span>
+      </button>
+      <button type="button" id="layout-undo-btn" class="layout-bar-btn" disabled title="Undo last change">↺ UNDO</button>
+      <button type="button" id="layout-reset-btn" class="layout-bar-btn" title="Reset current mode layout to default">RESET</button>
+      <button type="button" id="layout-cancel-btn" class="layout-bar-btn" title="Discard changes">CANCEL</button>
+      <button type="button" id="layout-save-btn" class="layout-bar-btn primary" title="Save layout">SAVE</button>
     </div>
   </div>
 
@@ -2032,6 +2567,13 @@
       <div id="gyro-right-gear"></div>
       <div id="gyro-right-pedals"></div>
     </div>
+
+    <div id="cockpit-custom-layer" class="hidden"></div>
+    <div id="layout-edit-overlay" class="hidden" aria-label="Cockpit Layout Customization Surface">
+      <div id="layout-grid-bg"></div>
+      <div id="layout-guides-layer"></div>
+      <div id="layout-boxes-layer"></div>
+    </div>
   </div>
 
   <!-- Settings screen (Full-screen) -->
@@ -2099,6 +2641,15 @@
             </svg>
             <span>Buttons Grid</span>
           </button>
+          <button type="button" id="settings-tab-layout" class="settings-nav-btn" role="tab" aria-selected="false" aria-controls="settings-panel-layout" data-settings-tab="layout">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="8" height="8" rx="1.5"></rect>
+              <rect x="13" y="3" width="8" height="5" rx="1.5"></rect>
+              <rect x="13" y="10" width="8" height="11" rx="1.5"></rect>
+              <rect x="3" y="13" width="8" height="8" rx="1.5"></rect>
+            </svg>
+            <span>UI Layout</span>
+          </button>
         </div>
         <div id="settings-sidebar-footer">
           <button type="button" id="close-drawer">DONE</button>
@@ -2109,7 +2660,7 @@
           <section id="settings-panel-general" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-panel="general">
             <div class="settings-panel-head">
               <h2 class="settings-panel-title">General</h2>
-              <span class="settings-panel-sub">Profile, server connection, game mode, and UI layout</span>
+              <span class="settings-panel-sub">Profile, server connection, and game mode</span>
             </div>
 
             <div class="drawer-row">
@@ -2175,18 +2726,6 @@
               <div id="controller-status" class="hint-text"></div>
               <div id="game-mode-hint" class="hint-text">Standard vJoy wheel mode using custom PC key bindings under <span style="color:var(--amber)">Buttons Grid</span>.</div>
             </div>
-
-            <div class="drawer-row">
-              <span class="drawer-label">UI Layout</span>
-              <div class="mode-toggle-row">
-                <span class="mode-label">FLIP UI</span>
-                <div class="mode-toggle-group" id="flip-ui-group">
-                  <button type="button" class="mode-toggle-btn selected" data-flip="0">OFF</button>
-                  <button type="button" class="mode-toggle-btn" data-flip="1">ON</button>
-                </div>
-              </div>
-              <div class="hint-text">Flips the cockpit UI left-to-right (wheel on the right, pedals and buttons on the left in Touch mode; flips only the pedals in Gyro mode while keeping all buttons in place). Tip: add <span style="color:var(--amber)">&amp;flip=1</span> to the bookmark to start with a flipped UI.</div>
-            </div>
           </section>
 
           <section id="settings-panel-steering" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-steering" data-settings-panel="steering">
@@ -2235,7 +2774,7 @@
                     <button type="button" class="mode-toggle-btn" data-gridlock="1">ON</button>
                   </div>
                 </div>
-                <div class="hint-text">Fits the center 4 buttons plus indicators, lights, horn, and wipers inside a circle that stays horizontally level while steering. Tip: add <span style="color:var(--amber)">&amp;gridlock=1</span> to the bookmark.</div>
+                <div class="hint-text">Fits the center 4 buttons plus indicators, lights, horn, and wipers inside a circle that stays horizontally level while steering. In Customize Cockpit Layout, the center circular module stays locked in the middle and can only be resized. Tip: add <span style="color:var(--amber)">&amp;gridlock=1</span> to the bookmark.</div>
 
                 <div class="gyro-cal-row ffb-gap">
                   <button type="button" id="gyro-settings-center-btn" class="curve-edit-btn">⌖ CENTER NOW</button>
@@ -2471,6 +3010,63 @@
                   space, shift, ctrl, alt, enter, tab, esc, up, down, left, right, f1–f12,
                   backspace, delete, capslock. Leave empty to unbind.</div>
               </div>
+            </div>
+          </section>
+
+          <section id="settings-panel-layout" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-layout" data-settings-panel="layout">
+            <div class="settings-panel-head">
+              <h2 class="settings-panel-title">UI Layout</h2>
+              <span class="settings-panel-sub">Cockpit layout editor, snapping, and flip</span>
+            </div>
+
+            <div class="drawer-row">
+              <div class="layout-hero-row" style="margin-bottom:10px;">
+                <span class="drawer-label" style="margin-bottom:0;">Cockpit Customization</span>
+                <span id="layout-settings-mode-badge" class="layout-mode-badge">TOUCH MODE</span>
+              </div>
+              <button type="button" id="customize-layout-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                <span>Customize Cockpit Layout</span>
+              </button>
+              <div class="hint-text">Opens the cockpit view with controls locked so nothing triggers accidentally. Move and resize pedals, D-pad, grid buttons, auxiliary buttons, and steering wheel without overlapping. Layouts are saved separately for Touch, Gyro, and Gyro + Grid Lock modes.</div>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Snapping (Magnet)</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">SNAP TO GRID &amp; GUIDES</span>
+                <div class="mode-toggle-group" id="layout-snap-group">
+                  <button type="button" class="mode-toggle-btn" data-snap="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn selected" data-snap="1">ON</button>
+                </div>
+              </div>
+              <div class="hint-text">You can also toggle snapping directly from the magnet button at the top of the layout editor. Snaps edges and centers to the grid, screen centerlines, and other modules with alignment guide lines.</div>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Flip Cockpit</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">FLIP UI</span>
+                <div class="mode-toggle-group" id="flip-ui-group">
+                  <button type="button" class="mode-toggle-btn selected" data-flip="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-flip="1">ON</button>
+                </div>
+              </div>
+              <div class="hint-text">Flips the cockpit UI left-to-right (wheel on the right, pedals and buttons on the left in Touch mode; flips only the pedals in default Gyro mode while keeping buttons in place; mirrors saved custom layouts horizontally). Tip: add <span style="color:var(--amber)">&amp;flip=1</span> to the bookmark to start with a flipped UI.</div>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Reset Cockpit Layout</span>
+              <div class="layout-reset-row">
+                <button type="button" id="reset-current-layout-btn" class="layout-reset-btn">Reset Current Mode</button>
+                <button type="button" id="reset-all-layouts-btn" class="layout-reset-btn danger">Reset All Modes</button>
+              </div>
+              <div id="layout-reset-status" class="hint-text">Currently using default layout for all modes.</div>
             </div>
           </section>
         </div>
@@ -2778,7 +3374,14 @@
       controllerButtons: createDefaultControllerButtons(),
       controllerAux: createDefaultControllerAux(),
       normalAux: createDefaultNormalAux(),
-      keyboardBindings: false
+      keyboardBindings: false,
+      layoutSnap: true,
+      layoutSnapStep: 2,
+      cockpitLayouts: {
+        touch: null,
+        gyro: null,
+        "gyro-circle": null
+      }
     };
   }
 
@@ -2896,6 +3499,14 @@
     normalAux: createDefaultNormalAux(),
     keyboardBindings: false,
     flipUI: false,         // false = wheel left / pedals right, true = pedals left / wheel right (clutch>brake>throttle preserved)
+    layoutSnap: true,
+    layoutSnapStep: 2,
+    cockpitLayouts: {
+      touch: null,
+      gyro: null,
+      "gyro-circle": null
+    },
+    layoutEditActive: false,
     gyroMode: false,       // false = touch wheel, true = phone tilt steering with split pedals
     gyroRange: 180,        // phone tilt degrees for full steering lock
     gyroExpo: 1.3,         // expo curve around center
@@ -3013,7 +3624,28 @@
   const controllerRumbleResetBtn = $("controller-rumble-reset-btn");
   const controllerStatusEl  = $("controller-status");
   const appEl          = $("app");
+  const mainEl         = $("main");
   const flipUiBtns     = [...document.querySelectorAll("#flip-ui-group .mode-toggle-btn")];
+  const cockpitCustomLayer = $("cockpit-custom-layer");
+  const layoutEditBar  = $("layout-edit-bar");
+  const layoutEditModeBadge = $("layout-edit-mode-badge");
+  const layoutEditReadout = $("layout-edit-readout");
+  const layoutMagnetBtn = $("layout-magnet-btn");
+  const layoutUndoBtn  = $("layout-undo-btn");
+  const layoutResetBtn = $("layout-reset-btn");
+  const layoutCancelBtn = $("layout-cancel-btn");
+  const layoutSaveBtn  = $("layout-save-btn");
+  const layoutEditOverlay = $("layout-edit-overlay");
+  const layoutGridBg   = $("layout-grid-bg");
+  const layoutGuidesLayer = $("layout-guides-layer");
+  const layoutBoxesLayer = $("layout-boxes-layer");
+  const customizeLayoutBtn = $("customize-layout-btn");
+  const layoutSettingsModeBadge = $("layout-settings-mode-badge");
+  const layoutSnapBtns = [...document.querySelectorAll("#layout-snap-group .mode-toggle-btn")];
+  const resetCurrentLayoutBtn = $("reset-current-layout-btn");
+  const resetAllLayoutsBtn = $("reset-all-layouts-btn");
+  const layoutResetStatus = $("layout-reset-status");
+  const gyroHudEl      = $("gyro-hud");
   const pedalZone      = $("pedal-zone");
   const controlsTopRow = $("controls-top-row");
   const dpadZone       = $("dpad-zone");
@@ -3089,7 +3721,9 @@
      (CSS transforms don't affect layout boxes), so this works
      correctly whether or not the portrait rotation hack is active. */
   const wheelZone = $("wheel-zone"), wheelOuter = $("wheel-outer");
+  let cockpitLayoutApi = null;
   function sizeWheel(){
+    if(cockpitLayoutApi && cockpitLayoutApi.isCustomActive()) return;
     const w = wheelZone.clientWidth, h = wheelZone.clientHeight;
     if(w < 10 || h < 10) return;
     const size = Math.floor(Math.min(w, h) * 0.86);
@@ -3099,6 +3733,7 @@
     wheelRim.setAttribute("height", size);
   }
   function sizeDpad(){
+    if(cockpitLayoutApi && cockpitLayoutApi.isCustomActive()) return;
     if(!dpadZone || !dpadEl || !pedalZone || pedalZone.classList.contains("hidden")) return;
     const w = dpadZone.clientWidth, h = dpadZone.clientHeight;
     if(w < 10 || h < 10) return;
@@ -3108,6 +3743,7 @@
     dpadEl.style.height = size + "px";
   }
   function sizeGyroCircle(){
+    if(cockpitLayoutApi && cockpitLayoutApi.isCustomActive()) return;
     if(!gyroGridStage || !gyroGridCircle || gyroGridStage.classList.contains("hidden")) return;
     const w = gyroGridStage.clientWidth, h = gyroGridStage.clientHeight;
     if(w < 10 || h < 10) return;
@@ -3116,8 +3752,17 @@
     gyroGridCircle.style.height = size + "px";
     gyroGridCircle.style.setProperty("--circle-size", size + "px");
   }
-  window.addEventListener("resize", ()=>{ sizeWheel(); sizeDpad(); sizeGyroCircle(); });
-  window.addEventListener("orientationchange", ()=>setTimeout(()=>{ sizeWheel(); sizeDpad(); sizeGyroCircle(); }, 60));
+  function handleViewportResize(){
+    if(cockpitLayoutApi && cockpitLayoutApi.isCustomActive()){
+      cockpitLayoutApi.onViewportChange();
+      return;
+    }
+    sizeWheel();
+    sizeDpad();
+    sizeGyroCircle();
+  }
+  window.addEventListener("resize", handleViewportResize);
+  window.addEventListener("orientationchange", ()=>setTimeout(handleViewportResize, 60));
   sizeWheel();
   sizeDpad();
 
@@ -3577,6 +4222,16 @@
 
   window.addEventListener("keydown", (e)=>{
     if(!e.key || e.repeat) return;
+    if(state.layoutEditActive){
+      if(e.key === "Escape" && cockpitLayoutApi){
+        cockpitLayoutApi.exitEditMode(false);
+      } else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && cockpitLayoutApi){
+        cockpitLayoutApi.undo();
+      }
+      e.stopPropagation();
+      e.preventDefault();
+      return;
+    }
     if(e.key === "Escape" && startOverlay && !startOverlay.classList.contains("hidden") && state.startRenameTarget){
       closeStartRename();
       e.stopPropagation();
@@ -3611,6 +4266,7 @@
   });
   window.addEventListener("keyup", (e)=>{
     if(!e.key) return;
+    if(state.layoutEditActive) return;
     const tag = document.activeElement ? document.activeElement.tagName : "";
     if(tag === "INPUT" || tag === "TEXTAREA") return;
     if(e.key.toLowerCase() === "h"){
@@ -5368,6 +6024,9 @@
       resetClutchPedal();
     }
     applySlideShiftUI();
+    if(cockpitLayoutApi && !state.isApplyingProfile && !state.layoutEditActive){
+      cockpitLayoutApi.applyIfSaved();
+    }
   }
 
   function setClutchEnabled(on, fromTap){
@@ -5391,12 +6050,17 @@
   function isPointerAboveThrottle(e, rect){
     if(!(rect.width > 0) || !(rect.height > 0)) return false;
     const isPortraitRot = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
-    const span = isPortraitRot ? rect.width : rect.height;
+    let cmpRect = rect;
+    if(state.slideKers && cockpitLayoutApi && cockpitLayoutApi.isCustomActive()){
+      const base = cockpitLayoutApi.getThrottleScreenRect();
+      if(base && base.width > 0 && base.height > 0) cmpRect = base;
+    }
+    const span = isPortraitRot ? cmpRect.width : cmpRect.height;
     const enterPx = Math.max(26, Math.min(48, Math.round(span * 0.16)));
     if(isPortraitRot){
-      return state.slideKers ? (e.clientX >= rect.right - 4) : (e.clientX > rect.right + enterPx);
+      return state.slideKers ? (e.clientX >= cmpRect.right - 4) : (e.clientX > cmpRect.right + enterPx);
     }
-    return state.slideKers ? (e.clientY <= rect.top + 4) : (e.clientY < rect.top - enterPx);
+    return state.slideKers ? (e.clientY <= cmpRect.top + 4) : (e.clientY < cmpRect.top - enterPx);
   }
 
   const SLIDE_KERS_HINT_DEFAULT = 'When ON, holding Throttle and sliding your finger above the Throttle pedal smoothly resizes the grid buttons above and reveals a glowing yellow KERS button (triggers your KERS binding — Button 1 in Normal vJoy mode, or your KERS PC key when Keyboard Bindings is ON).';
@@ -5410,19 +6074,211 @@
     return !!state.slideToKers && isSlideKersAvailable();
   }
 
+  let nativeKersAnimTimer = null;
+  let nativeKersActiveBtns = []; // [{ el, origH }]
+  let nativeKersDpadMoved = false;
+
+  function clearNativeKersState(immediate){
+    if(nativeKersAnimTimer){
+      clearTimeout(nativeKersAnimTimer);
+      nativeKersAnimTimer = null;
+    }
+    if(immediate){
+      if(appEl) appEl.classList.remove("native-kers-anim");
+      nativeKersActiveBtns.forEach(({ el }) => {
+        el.style.height = "";
+        el.style.transform = "";
+        el.style.alignSelf = "";
+        el.style.removeProperty("font-size");
+        const g = el.querySelector(".glyph");
+        const l = el.querySelector(".label");
+        if(g) g.style.fontSize = "";
+        if(l) l.style.fontSize = "";
+      });
+      nativeKersActiveBtns = [];
+      if(nativeKersDpadMoved && dpadEl){
+        dpadEl.style.transform = "";
+        dpadEl.style.transformOrigin = "";
+      }
+      nativeKersDpadMoved = false;
+      if(slideKersSlot && (!cockpitLayoutApi || !cockpitLayoutApi.isCustomActive())){
+        slideKersSlot.style.left = "";
+        slideKersSlot.style.top = "";
+        slideKersSlot.style.width = "";
+        slideKersSlot.style.height = "";
+      }
+    }
+  }
+
+  function toContainerRect(domRect, container){
+    const cr = container.getBoundingClientRect();
+    const isPortraitRot = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
+    if(isPortraitRot){
+      return {
+        x: domRect.top - cr.top,
+        y: cr.right - domRect.right,
+        w: domRect.height,
+        h: domRect.width
+      };
+    }
+    return {
+      x: domRect.left - cr.left,
+      y: domRect.top - cr.top,
+      w: domRect.width,
+      h: domRect.height
+    };
+  }
+
+  function applyNativeTouchKers(open){
+    if(!pedalZone || !throttleEl || !slideKersSlot || !customButtonsRow) return;
+    if(nativeKersAnimTimer){
+      clearTimeout(nativeKersAnimTimer);
+      nativeKersAnimTimer = null;
+    }
+    if(appEl) appEl.classList.add("native-kers-anim");
+
+    if(open){
+      const pzH = pedalZone.clientHeight;
+      const tRect = toContainerRect(throttleEl.getBoundingClientRect(), pedalZone);
+      const slotH = clamp(Math.round(Math.min(tRect.h * 0.26, pzH * 0.14)), 30, 52);
+      const kersPad = 2;
+      const kersRect = { x: tRect.x, y: tRect.y - slotH - kersPad, w: tRect.w, h: slotH };
+
+      if(appEl && !appEl.classList.contains("slide-kers-open")){
+        slideKersSlot.style.left = Math.round(tRect.x) + "px";
+        slideKersSlot.style.top = Math.round(tRect.y) + "px";
+        slideKersSlot.style.width = Math.round(tRect.w) + "px";
+        slideKersSlot.style.height = "0px";
+        void slideKersSlot.offsetHeight;
+      }
+
+      // Detect which columns of #custom-buttons-row horizontally overlap the KERS button above Throttle
+      const nextTargets = [];
+      const rowRect = toContainerRect(customButtonsRow.getBoundingClientRect(), pedalZone);
+      const colPairs = [[0, 3], [1, 4], [2, 5]];
+      colPairs.forEach(([topIdx, botIdx]) => {
+        const topEl = customBtnEls[topIdx];
+        const botEl = customBtnEls[botIdx];
+        if(!topEl || !botEl) return;
+        const topRect = toContainerRect(topEl.getBoundingClientRect(), pedalZone);
+        const hOverlap = Math.min(topRect.x + topRect.w, kersRect.x + kersRect.w) - Math.max(topRect.x, kersRect.x);
+        if(hOverlap <= 0.5) return;
+
+        // Read un-displaced height from prior record if re-opening mid-close
+        const prevTop = nativeKersActiveBtns.find(b => b.el === topEl);
+        const prevBot = nativeKersActiveBtns.find(b => b.el === botEl);
+        const botRect = toContainerRect(botEl.getBoundingClientRect(), pedalZone);
+        const origTopH = prevTop ? prevTop.origH : topRect.h;
+        const origBotH = prevBot ? prevBot.origH : botRect.h;
+        const stackTop = rowRect.y;
+        const targetBottom = kersRect.y - kersPad;
+        const availSpan = Math.max(40, targetBottom - stackTop);
+        const gap = 1;
+        const newTopH = Math.max(20, Math.floor((availSpan - gap) / 2));
+        const newBotH = Math.max(20, Math.floor(availSpan - gap - newTopH));
+        const shiftBot = Math.max(0, Math.round(origBotH - newBotH));
+        // Native row 2 starts at stackTop + origTopH + gap; shift it up to stackTop + newTopH + gap
+        const botStartY = origTopH + gap;
+        const botTargetY = newTopH + gap;
+        const botTranslateY = Math.round(botTargetY - botStartY);
+        void shiftBot;
+
+        if(!prevTop){
+          topEl.style.alignSelf = "start";
+          topEl.style.height = Math.round(origTopH) + "px";
+          topEl.style.transform = "translateY(0px)";
+        }
+        if(!prevBot){
+          botEl.style.alignSelf = "start";
+          botEl.style.height = Math.round(origBotH) + "px";
+          botEl.style.transform = "translateY(0px)";
+        }
+        nextTargets.push({ topEl, botEl, origTopH, origBotH, newTopH, newBotH, botTranslateY });
+      });
+
+      if(nextTargets.length){
+        void customButtonsRow.offsetHeight;
+      }
+
+      if(appEl) appEl.classList.add("slide-kers-open");
+      slideKersSlot.style.left = Math.round(kersRect.x) + "px";
+      slideKersSlot.style.top = Math.round(kersRect.y) + "px";
+      slideKersSlot.style.width = Math.round(kersRect.w) + "px";
+      slideKersSlot.style.height = Math.round(kersRect.h) + "px";
+
+      nativeKersActiveBtns = [];
+      nextTargets.forEach(({ topEl, botEl, origTopH, origBotH, newTopH, newBotH, botTranslateY }) => {
+        topEl.style.height = newTopH + "px";
+        topEl.style.transform = "translateY(0px)";
+        botEl.style.height = newBotH + "px";
+        botEl.style.transform = `translateY(${botTranslateY}px)`;
+        const applyMiniFont = (el, h) => {
+          const g = el.querySelector(".glyph");
+          const l = el.querySelector(".label");
+          if(g) g.style.fontSize = Math.max(7, Math.min(8.5, h * 0.16)).toFixed(1) + "px";
+          if(l) l.style.fontSize = Math.max(7.5, Math.min(9.5, h * 0.19)).toFixed(1) + "px";
+        };
+        applyMiniFont(topEl, newTopH);
+        applyMiniFont(botEl, newBotH);
+        nativeKersActiveBtns.push({ el: topEl, origH: origTopH }, { el: botEl, origH: origBotH });
+      });
+
+      // If #dpad itself blocks the KERS slot (e.g., Flip UI = ON in default Touch mode), shrink only #dpad smoothly
+      nativeKersDpadMoved = false;
+      if(dpadEl && dpadZone){
+        const prevT = dpadEl.style.transform;
+        dpadEl.style.transform = "";
+        const dRect = toContainerRect(dpadEl.getBoundingClientRect(), pedalZone);
+        const hOv = Math.min(dRect.x + dRect.w, kersRect.x + kersRect.w) - Math.max(dRect.x, kersRect.x);
+        const vOv = Math.min(dRect.y + dRect.h, kersRect.y + kersRect.h) - Math.max(dRect.y, kersRect.y);
+        if(hOv > 0.5 && vOv > 0.5 && dRect.h > 20){
+          const targetTop = Math.min(dRect.y, 4);
+          const availH = Math.max(36, (kersRect.y - kersPad) - targetTop);
+          const scale = clamp(availH / dRect.h, 0.4, 1);
+          const shiftY = Math.round(targetTop - dRect.y);
+          dpadEl.style.transformOrigin = "50% 0%";
+          dpadEl.style.transform = prevT || "translateY(0px) scale(1)";
+          void dpadEl.offsetHeight;
+          dpadEl.style.transform = `translateY(${shiftY}px) scale(${scale.toFixed(3)})`;
+          nativeKersDpadMoved = true;
+        }
+      }
+    } else {
+      const tRect = toContainerRect(throttleEl.getBoundingClientRect(), pedalZone);
+      if(appEl) appEl.classList.remove("slide-kers-open");
+      slideKersSlot.style.left = Math.round(tRect.x) + "px";
+      slideKersSlot.style.top = Math.round(tRect.y) + "px";
+      slideKersSlot.style.width = Math.round(tRect.w) + "px";
+      slideKersSlot.style.height = "0px";
+
+      nativeKersActiveBtns.forEach(({ el, origH }) => {
+        el.style.height = Math.round(origH) + "px";
+        el.style.transform = "translateY(0px)";
+        const g = el.querySelector(".glyph");
+        const l = el.querySelector(".label");
+        if(g) g.style.fontSize = "";
+        if(l) l.style.fontSize = "";
+      });
+      if(nativeKersDpadMoved && dpadEl){
+        dpadEl.style.transform = "translateY(0px) scale(1)";
+      }
+
+      nativeKersAnimTimer = setTimeout(()=>{
+        clearNativeKersState(true);
+      }, 300);
+    }
+  }
+
   function setSlideKersActive(on){
-    const next = !!on && isSlideKersActiveSetting();
+    const next = !!on && isSlideKersActiveSetting() && !state.layoutEditActive;
     if(state.slideKers === next) return;
     state.slideKers = next;
-    if(appEl) appEl.classList.toggle("slide-kers-open", next);
-    if(dpadEl && !state.gyroMode){
-      if(next && controlsTopRow && dpadEl.clientHeight > 0){
-        const targetH = Math.max(40, controlsTopRow.clientHeight * (26 / 40) - 10);
-        const scale = clamp(targetH / dpadEl.clientHeight, 0.45, 1);
-        dpadEl.style.transform = `scale(${scale.toFixed(3)})`;
-      } else {
-        dpadEl.style.transform = "";
-      }
+    if(cockpitLayoutApi && cockpitLayoutApi.isCustomActive()){
+      cockpitLayoutApi.applySlideKersState(next);
+    } else if(!state.gyroMode){
+      applyNativeTouchKers(next);
+    } else {
+      if(appEl) appEl.classList.toggle("slide-kers-open", next);
     }
     if(next) vibrate(22);
     sendState();
@@ -7239,9 +8095,19 @@
     state.flipUI = !!on;
     if(appEl) appEl.classList.toggle("flipped", state.flipUI);
     flipUiBtns.forEach(b => b.classList.toggle("selected", (b.dataset.flip === "1") === state.flipUI));
-    placeGyroPedals();
-    sizeWheel();
-    sizeDpad();
+    if(cockpitLayoutApi && !state.isApplyingProfile && !state.layoutEditActive){
+      if(cockpitLayoutApi.hasSavedForCurrent()){
+        cockpitLayoutApi.applyIfSaved();
+      } else {
+        placeGyroPedals();
+        sizeWheel();
+        sizeDpad();
+      }
+    } else {
+      placeGyroPedals();
+      sizeWheel();
+      sizeDpad();
+    }
     if(fromTap) vibrate(20);
     if(!state.isApplyingProfile){
       scheduleSaveUserSettings(true);
@@ -7329,7 +8195,7 @@
 
   function updateGyroCircleTransform(){
     if(!gyroGridCircle) return;
-    if(!state.gyroMode || !state.gridLock || !gyro.haveSample || !gyro.haveZero){
+    if(state.layoutEditActive || !state.gyroMode || !state.gridLock || !gyro.haveSample || !gyro.haveZero){
       gyroGridCircle.style.transform = "";
       return;
     }
@@ -7338,14 +8204,18 @@
     gyroGridCircle.style.transform = `rotate(${(-tiltDeg).toFixed(2)}deg)`;
   }
 
-  function applyGyroLayout(on){
+  function applyGyroLayout(on, force){
     const wantGyro = !!on;
     const nextKey = wantGyro ? (state.gridLock ? "gyro-circle" : "gyro") : "touch";
     if(appEl){
       appEl.classList.toggle("gyro-mode", wantGyro);
       appEl.classList.toggle("gyro-grid-lock", wantGyro && !!state.gridLock);
     }
-    if(nextKey === currentLayoutKey) return;
+    if(!force && nextKey === currentLayoutKey) return;
+    clearNativeKersState(true);
+    if(cockpitLayoutApi && !state.layoutEditActive){
+      cockpitLayoutApi.detach();
+    }
     currentLayoutKey = nextKey;
 
     if(nextKey === "touch"){
@@ -7381,6 +8251,11 @@
         if(throttleEl) pedalsRow.appendChild(throttleEl);
       }
       updateGyroCircleTransform();
+      if(cockpitLayoutApi && !state.isApplyingProfile && !state.layoutEditActive && cockpitLayoutApi.applyIfSaved()){
+        cockpitLayoutApi.updateSettingsUI();
+        return;
+      }
+      if(cockpitLayoutApi) cockpitLayoutApi.updateSettingsUI();
       setTimeout(()=>{ sizeWheel(); sizeDpad(); }, 0);
       return;
     }
@@ -7416,6 +8291,11 @@
         if(lightBtn) gyroCircleBotAux.appendChild(lightBtn);
         if(wiperBtn) gyroCircleBotAux.appendChild(wiperBtn);
       }
+      if(cockpitLayoutApi && !state.isApplyingProfile && !state.layoutEditActive && cockpitLayoutApi.applyIfSaved()){
+        cockpitLayoutApi.updateSettingsUI();
+        updateGyroCircleTransform();
+        return;
+      }
       sizeGyroCircle();
       setTimeout(sizeGyroCircle, 0);
       updateGyroCircleTransform();
@@ -7432,8 +8312,14 @@
         if(wiperBtn) gyroAuxStrip.appendChild(wiperBtn);
         if(rightIndBtn) gyroAuxStrip.appendChild(rightIndBtn);
       }
+      if(cockpitLayoutApi && !state.isApplyingProfile && !state.layoutEditActive && cockpitLayoutApi.applyIfSaved()){
+        cockpitLayoutApi.updateSettingsUI();
+        updateGyroCircleTransform();
+        return;
+      }
       updateGyroCircleTransform();
     }
+    if(cockpitLayoutApi) cockpitLayoutApi.updateSettingsUI();
   }
 
   function applyGyroRotation(){
@@ -7530,17 +8416,1850 @@
   function setGridLock(on, fromTap){
     state.gridLock = !!on;
     gyroGridLockBtns.forEach(b => b.classList.toggle("selected", (b.dataset.gridlock === "1") === state.gridLock));
-    if(state.gyroMode){
+    if(state.gyroMode && !state.isApplyingProfile){
       applyGyroLayout(true);
       sizeGyroCircle();
       updateGyroCircleTransform();
     }
+    if(cockpitLayoutApi) cockpitLayoutApi.updateSettingsUI();
     if(fromTap) vibrate(20);
     if(!state.isApplyingProfile){
       scheduleSaveUserSettings(true);
     }
   }
   gyroGridLockBtns.forEach(b => b.addEventListener("click", ()=> setGridLock(b.dataset.gridlock === "1", true)));
+
+  /* ====================================================
+     MODULAR COCKPIT UI CUSTOMIZATION ENGINE
+     - Separate saved layouts per mode: touch, gyro, gyro-circle
+     - Shape-aware non-overlapping collision (circle/rect)
+     - Magnet snapping to grid, centerlines, and module edges/centers
+     - Gyro + Grid Lock keeps center circular module locked in middle (resizable only)
+     ==================================================== */
+  cockpitLayoutApi = (function(){
+    const MODES = ["touch", "gyro", "gyro-circle"];
+    const MODE_BADGES = {
+      "touch": "TOUCH",
+      "gyro": "GYRO",
+      "gyro-circle": "GYRO + GRID LOCK"
+    };
+    const MIN_GAP = 1;
+    const EPS = 0.05;
+    const SNAP_THRESHOLD = 9;
+    const MAX_UNDO = 30;
+    const CORNER_HANDLES = ["nw", "ne", "sw", "se"];
+    const ALL_HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+
+    let attachedMode = null;
+    let workingMode = null;
+    let workingRects = {};       // id -> pixel rect {x,y,w,h} in visual #main coordinates
+    let selectedId = null;
+    let undoStack = [];
+    let resetToDefaultPending = false;
+    let activeDrag = null;       // { pointerId, id, kind:"move"|"resize", handle, startPt, startRect, lastValid, undoSnap, changed }
+    let boxEls = new Map();
+    let blockedFlashTimer = null;
+    let lastMainSize = { w: 0, h: 0 };
+    let attachedBaseRects = {};  // un-displaced pixel rects for the active custom layout
+    let kersDisplacedIds = new Set();
+    let kersAnimTimer = null;
+
+    function getMode(){
+      return state.gyroMode ? (state.gridLock ? "gyro-circle" : "gyro") : "touch";
+    }
+
+    function isPortraitRotated(){
+      return !!(window.matchMedia && window.matchMedia("(orientation:portrait)").matches);
+    }
+
+    function getMainSize(){
+      if(!mainEl) return { w: 0, h: 0 };
+      return { w: mainEl.clientWidth, h: mainEl.clientHeight };
+    }
+
+    function screenToMainPoint(clientX, clientY){
+      const r = mainEl.getBoundingClientRect();
+      if(isPortraitRotated()){
+        return { x: clientY - r.top, y: r.right - clientX };
+      }
+      return { x: clientX - r.left, y: clientY - r.top };
+    }
+
+    function rectToMainRect(domRect){
+      const mr = mainEl.getBoundingClientRect();
+      if(isPortraitRotated()){
+        return {
+          x: domRect.top - mr.top,
+          y: mr.right - domRect.right,
+          w: domRect.height,
+          h: domRect.width
+        };
+      }
+      return {
+        x: domRect.left - mr.left,
+        y: domRect.top - mr.top,
+        w: domRect.width,
+        h: domRect.height
+      };
+    }
+
+    function getSnapStepPct(){
+      return 2;
+    }
+
+    function getSnapStepPx(mainW, mainH){
+      return Math.max(4, Math.round(Math.min(mainW, mainH) * 2 / 100));
+    }
+
+    function getCustomButtonLabel(idx){
+      if(state.controllerMode){
+        const cb = state.controllerButtons[idx];
+        return (cb && cb.label) ? cb.label : `BTN ${idx + 1}`;
+      }
+      if(state.forzaMode){
+        const fb = FORZA_PRESET_BUTTONS[idx];
+        return fb ? fb.label : `BTN ${idx + 1}`;
+      }
+      const b = state.customButtons[idx];
+      return (b && b.label) ? b.label : `BTN ${idx + 1}`;
+    }
+
+    function getItemLabel(id){
+      if(id === "wheel") return "WHEEL";
+      if(id === "dpad") return "D-PAD";
+      if(id === "gyroCircle") return "CENTER LOCKED";
+      if(id === "leftInd") return "L IND";
+      if(id === "rightInd") return "R IND";
+      if(id === "light") return "LIGHTS";
+      if(id === "wiper") return "WIPER";
+      if(id === "horn") return "HORN";
+      if(id === "clutch") return "CLUTCH";
+      if(id === "brake") return "BRAKE";
+      if(id === "throttle") return "THROTTLE";
+      if(id.startsWith("btn")){
+        const idx = parseInt(id.slice(3), 10);
+        if(!isNaN(idx)) return getCustomButtonLabel(idx);
+      }
+      return id.toUpperCase();
+    }
+
+    function getModeDefs(mode){
+      if(mode === "touch"){
+        return [
+          { id: "wheel",    el: wheelOuter,     shape: "circle", aspect: 1, lockedPos: false, minW: 84, minH: 84, handles: CORNER_HANDLES },
+          { id: "leftInd",  el: leftIndBtn,     shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 112, handles: CORNER_HANDLES },
+          { id: "rightInd", el: rightIndBtn,    shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 112, handles: CORNER_HANDLES },
+          { id: "light",    el: lightBtn,       shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 112, handles: CORNER_HANDLES },
+          { id: "wiper",    el: wiperBtn,       shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 112, handles: CORNER_HANDLES },
+          { id: "dpad",     el: dpadEl,         shape: "circle", aspect: 1, lockedPos: false, minW: 54, minH: 54, handles: CORNER_HANDLES },
+          { id: "btn0",     el: customBtnEls[0], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn1",     el: customBtnEls[1], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn2",     el: customBtnEls[2], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn3",     el: customBtnEls[3], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn4",     el: customBtnEls[4], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn5",     el: customBtnEls[5], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "clutch",   el: clutchEl,       shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+          { id: "brake",    el: brakeEl,        shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+          { id: "throttle", el: throttleEl,     shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+        ].filter(d => !!d.el);
+      }
+      if(mode === "gyro"){
+        return [
+          { id: "clutch",   el: clutchEl,       shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+          { id: "brake",    el: brakeEl,        shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+          { id: "throttle", el: throttleEl,     shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+          { id: "btn0",     el: customBtnEls[0], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn1",     el: customBtnEls[1], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn2",     el: customBtnEls[2], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn3",     el: customBtnEls[3], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn4",     el: customBtnEls[4], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "btn5",     el: customBtnEls[5], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+          { id: "leftInd",  el: leftIndBtn,     shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 108, handles: CORNER_HANDLES },
+          { id: "rightInd", el: rightIndBtn,    shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 108, handles: CORNER_HANDLES },
+          { id: "light",    el: lightBtn,       shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 108, handles: CORNER_HANDLES },
+          { id: "wiper",    el: wiperBtn,       shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 108, handles: CORNER_HANDLES },
+          { id: "horn",     el: hornBtn,        shape: "circle", aspect: 1, lockedPos: false, minW: 28, minH: 28, maxSize: 108, handles: CORNER_HANDLES },
+        ].filter(d => !!d.el);
+      }
+      return [
+        { id: "gyroCircle", el: gyroGridCircle, shape: "circle", aspect: 1, lockedPos: true, minW: 120, minH: 120, handles: CORNER_HANDLES },
+        { id: "clutch",     el: clutchEl,       shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+        { id: "brake",      el: brakeEl,        shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+        { id: "throttle",   el: throttleEl,     shape: "rect", aspect: null, lockedPos: false, minW: 42, minH: 56, handles: ALL_HANDLES },
+        { id: "btn2",       el: customBtnEls[2], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+        { id: "btn5",       el: customBtnEls[5], shape: "rect", aspect: null, lockedPos: false, minW: 40, minH: 28, handles: ALL_HANDLES },
+      ].filter(d => !!d.el);
+    }
+
+    function getDefsById(defs){
+      const map = {};
+      defs.forEach(d => { map[d.id] = d; });
+      return map;
+    }
+
+    function isItemVisible(id){
+      if(id === "clutch" && !isClutchActive()) return false;
+      return true;
+    }
+
+    function getFixedObstacles(mode, mainW, mainH){
+      if(mode === "touch" || !gyroHudEl) return [];
+      const hudH = clamp(mainH <= 360 ? 34 : 38, 32, 46);
+      const colW = clamp(mainW * 0.40, Math.min(200, mainW * 0.8), mainW * 0.76);
+      const hudW = Math.max(120, colW - MIN_GAP * 2);
+      return [{
+        id: "gyroHud",
+        label: "GYRO HUD · FIXED",
+        shape: "rect",
+        x: (mainW - hudW) / 2,
+        y: 0,
+        w: hudW,
+        h: hudH
+      }];
+    }
+
+    function getLockedCenter(def, fixedObstacles, mainW, mainH){
+      const hud = fixedObstacles.find(o => o.id === "gyroHud");
+      const hudBottom = hud ? (hud.y + hud.h) : 0;
+      return { cx: mainW / 2, cy: (hudBottom + mainH) / 2, hudBottom };
+    }
+
+    function sanitizeSavedLayout(raw, mode){
+      if(!isPlainObject(raw) || !isPlainObject(raw.items)) return null;
+      const defs = getModeDefs(mode);
+      const validIds = new Set(defs.map(d => d.id));
+      const items = {};
+      let count = 0;
+      for(const [id, r] of Object.entries(raw.items)){
+        if(!validIds.has(id) || !isPlainObject(r)) continue;
+        const x = Number(r.x), y = Number(r.y), w = Number(r.w), h = Number(r.h);
+        if(!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h)) continue;
+        if(w <= 0.01 || h <= 0.01) continue;
+        const cw = clamp(w, 0.02, 1);
+        const ch = clamp(h, 0.02, 1);
+        items[id] = {
+          x: Math.round(clamp(x, 0, 1 - cw) * 10000) / 10000,
+          y: Math.round(clamp(y, 0, 1 - ch) * 10000) / 10000,
+          w: Math.round(cw * 10000) / 10000,
+          h: Math.round(ch * 10000) / 10000
+        };
+        count++;
+      }
+      return count > 0 ? { items } : null;
+    }
+
+    function sanitizeAllLayouts(raw){
+      const out = { touch: null, gyro: null, "gyro-circle": null };
+      if(!isPlainObject(raw)) return out;
+      MODES.forEach(m => { out[m] = sanitizeSavedLayout(raw[m], m); });
+      return out;
+    }
+
+    function cloneLayouts(src){
+      return sanitizeAllLayouts(src);
+    }
+
+    function hasSavedForMode(mode){
+      return !!(state.cockpitLayouts && state.cockpitLayouts[mode] && isPlainObject(state.cockpitLayouts[mode].items));
+    }
+
+    function hasSavedForCurrent(){
+      return hasSavedForMode(getMode());
+    }
+
+    function isCustomActive(){
+      return !!state.layoutEditActive || !!attachedMode;
+    }
+
+    function cloneRects(rects){
+      const out = {};
+      for(const [k, r] of Object.entries(rects)){
+        out[k] = { x: r.x, y: r.y, w: r.w, h: r.h };
+      }
+      return out;
+    }
+
+    function clampRectToLimits(def, rect, fixedObstacles, mainW, mainH){
+      const minW = Math.min(def.minW || 32, mainW * 0.45);
+      const minH = Math.min(def.minH || 32, mainH * 0.45);
+      if(def.lockedPos){
+        const { cx, cy, hudBottom } = getLockedCenter(def, fixedObstacles, mainW, mainH);
+        const maxSize = Math.max(minW, Math.floor(Math.min(cx, mainW - cx, cy - hudBottom - MIN_GAP, mainH - cy) * 2));
+        const size = clamp(Math.max(rect.w, rect.h), minW, Math.min(maxSize, def.maxSize || maxSize));
+        return { x: cx - size / 2, y: cy - size / 2, w: size, h: size };
+      }
+      if(def.aspect === 1){
+        const maxCap = Math.min(mainW, mainH, def.maxSize || Math.min(mainW, mainH));
+        const size = clamp((rect.w + rect.h) / 2, Math.min(minW, maxCap), maxCap);
+        const cx = rect.x + rect.w / 2;
+        const cy = rect.y + rect.h / 2;
+        return {
+          x: clamp(cx - size / 2, 0, Math.max(0, mainW - size)),
+          y: clamp(cy - size / 2, 0, Math.max(0, mainH - size)),
+          w: size,
+          h: size
+        };
+      }
+      const w = clamp(rect.w, minW, mainW);
+      const h = clamp(rect.h, minH, mainH);
+      return {
+        x: clamp(rect.x, 0, Math.max(0, mainW - w)),
+        y: clamp(rect.y, 0, Math.max(0, mainH - h)),
+        w,
+        h
+      };
+    }
+
+    function shapesOverlap(a, aShape, b, bShape, gap){
+      const g = gap !== undefined ? gap : MIN_GAP;
+      if(aShape === "circle" && bShape === "circle"){
+        const ar = Math.min(a.w, a.h) / 2;
+        const br = Math.min(b.w, b.h) / 2;
+        const dist = Math.hypot((a.x + a.w / 2) - (b.x + b.w / 2), (a.y + a.h / 2) - (b.y + b.h / 2));
+        return dist < (ar + br + g - EPS);
+      }
+      if(aShape === "rect" && bShape === "rect"){
+        return a.x < b.x + b.w + g - EPS &&
+               a.x + a.w + g - EPS > b.x &&
+               a.y < b.y + b.h + g - EPS &&
+               a.y + a.h + g - EPS > b.y;
+      }
+      const circ = aShape === "circle" ? a : b;
+      const rc = aShape === "circle" ? b : a;
+      const cr = Math.min(circ.w, circ.h) / 2;
+      const ccx = circ.x + circ.w / 2;
+      const ccy = circ.y + circ.h / 2;
+      const qx = clamp(ccx, rc.x, rc.x + rc.w);
+      const qy = clamp(ccy, rc.y, rc.y + rc.h);
+      return Math.hypot(ccx - qx, ccy - qy) < (cr + g - EPS);
+    }
+
+    function findCollisions(id, cand, rects, defsById, fixedObstacles, gap){
+      const myDef = defsById[id];
+      const myShape = myDef ? myDef.shape : "rect";
+      const hits = [];
+      for(const obs of fixedObstacles){
+        if(shapesOverlap(cand, myShape, obs, obs.shape || "rect", gap)){
+          hits.push(obs.id);
+        }
+      }
+      for(const [otherId, otherRect] of Object.entries(rects)){
+        if(otherId === id || !isItemVisible(otherId) || !otherRect) continue;
+        const otherDef = defsById[otherId];
+        if(!otherDef) continue;
+        if(shapesOverlap(cand, myShape, otherRect, otherDef.shape, gap)){
+          hits.push(otherId);
+        }
+      }
+      return hits;
+    }
+
+    function enforceNoOverlap(rects, defs, fixedObstacles, mainW, mainH){
+      const defsById = getDefsById(defs);
+      defs.forEach(def => {
+        if(!rects[def.id]) return;
+        rects[def.id] = clampRectToLimits(def, rects[def.id], fixedObstacles, mainW, mainH);
+      });
+
+      const visibleDefs = defs.filter(d => isItemVisible(d.id) && !!rects[d.id]);
+
+      // Gentle trim pass first for packed default borders (e.g., 3x2 grid buttons / adjacent pedals)
+      for(let i = 0; i < visibleDefs.length; i++){
+        const aDef = visibleDefs[i];
+        const a = rects[aDef.id];
+        for(const obs of fixedObstacles){
+          if(!shapesOverlap(a, aDef.shape, obs, obs.shape || "rect", MIN_GAP)) continue;
+          if(aDef.lockedPos){
+            const { cx, cy } = getLockedCenter(aDef, fixedObstacles, mainW, mainH);
+            const maxHalf = Math.max(aDef.minW / 2, Math.min(cx, mainW - cx, cy - (obs.y + obs.h) - MIN_GAP, mainH - cy));
+            const s = Math.max(aDef.minW, Math.min(a.w, maxHalf * 2));
+            rects[aDef.id] = { x: cx - s / 2, y: cy - s / 2, w: s, h: s };
+          } else {
+            const ox = Math.min(a.x + a.w, obs.x + obs.w) + MIN_GAP - Math.max(a.x, obs.x);
+            const oy = Math.min(a.y + a.h, obs.y + obs.h) + MIN_GAP - Math.max(a.y, obs.y);
+            if(ox > 0 && ox <= 6 && ox < oy && a.w - ox >= (aDef.minW || 32)){
+              if((a.x + a.w / 2) <= (obs.x + obs.w / 2)){
+                a.w -= ox;
+              } else {
+                a.x += ox;
+                a.w -= ox;
+              }
+            } else {
+              const bottom = obs.y + obs.h + MIN_GAP;
+              if(a.y < bottom && a.y + a.h > obs.y){
+                const shift = bottom - a.y;
+                if(a.y + a.h + shift <= mainH){
+                  a.y += shift;
+                } else {
+                  const newH = Math.max(aDef.minH || 28, a.h - shift);
+                  a.y = Math.min(bottom, mainH - newH);
+                  a.h = newH;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      for(let iter = 0; iter < 18; iter++){
+        let anyOverlap = false;
+        for(let i = 0; i < visibleDefs.length; i++){
+          for(let j = i + 1; j < visibleDefs.length; j++){
+            const dA = visibleDefs[i], dB = visibleDefs[j];
+            const a = rects[dA.id], b = rects[dB.id];
+            if(!shapesOverlap(a, dA.shape, b, dB.shape, MIN_GAP)) continue;
+            anyOverlap = true;
+
+            const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+            const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+
+            if(dA.shape === "rect" && dB.shape === "rect" && !dA.lockedPos && !dB.lockedPos){
+              const ox = Math.min(a.x + a.w, b.x + b.w) + MIN_GAP - Math.max(a.x, b.x);
+              const oy = Math.min(a.y + a.h, b.y + b.h) + MIN_GAP - Math.max(a.y, b.y);
+              if(ox > 0 && oy > 0){
+                if(ox <= oy){
+                  const half = ox / 2;
+                  const aLeft = acx <= bcx;
+                  if(ox <= 6 && a.w - half >= dA.minW && b.w - half >= dB.minW){
+                    if(aLeft){ a.w -= half; b.x += half; b.w -= half; }
+                    else     { b.w -= half; a.x += half; a.w -= half; }
+                  } else {
+                    const dir = aLeft ? -1 : 1;
+                    a.x = clamp(a.x + dir * half, 0, Math.max(0, mainW - a.w));
+                    b.x = clamp(b.x - dir * half, 0, Math.max(0, mainW - b.w));
+                    if(shapesOverlap(a, dA.shape, b, dB.shape, MIN_GAP)){
+                      const rem = Math.min(a.x + a.w, b.x + b.w) + MIN_GAP - Math.max(a.x, b.x);
+                      if(rem > 0){
+                        const sh = rem / 2;
+                        if(aLeft){
+                          a.w = Math.max(dA.minW, a.w - sh);
+                          const bShrink = Math.min(sh, b.w - dB.minW);
+                          b.x += bShrink; b.w -= bShrink;
+                        } else {
+                          b.w = Math.max(dB.minW, b.w - sh);
+                          const aShrink = Math.min(sh, a.w - dA.minW);
+                          a.x += aShrink; a.w -= aShrink;
+                        }
+                      }
+                    }
+                  }
+                } else {
+                  const half = oy / 2;
+                  const aTop = acy <= bcy;
+                  if(oy <= 6 && a.h - half >= dA.minH && b.h - half >= dB.minH){
+                    if(aTop){ a.h -= half; b.y += half; b.h -= half; }
+                    else    { b.h -= half; a.y += half; a.h -= half; }
+                  } else {
+                    const dir = aTop ? -1 : 1;
+                    a.y = clamp(a.y + dir * half, 0, Math.max(0, mainH - a.h));
+                    b.y = clamp(b.y - dir * half, 0, Math.max(0, mainH - b.h));
+                    if(shapesOverlap(a, dA.shape, b, dB.shape, MIN_GAP)){
+                      const rem = Math.min(a.y + a.h, b.y + b.h) + MIN_GAP - Math.max(a.y, b.y);
+                      if(rem > 0){
+                        const sh = rem / 2;
+                        if(aTop){
+                          a.h = Math.max(dA.minH, a.h - sh);
+                          const bShrink = Math.min(sh, b.h - dB.minH);
+                          b.y += bShrink; b.h -= bShrink;
+                        } else {
+                          b.h = Math.max(dB.minH, b.h - sh);
+                          const aShrink = Math.min(sh, a.h - dA.minH);
+                          a.y += aShrink; a.h -= aShrink;
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            } else {
+              let moverDef = dB, mover = b, fixedDef = dA, fixed = a;
+              if(dB.lockedPos && !dA.lockedPos){
+                moverDef = dA; mover = a; fixedDef = dB; fixed = b;
+              }
+              const fcx = fixed.x + fixed.w / 2, fcy = fixed.y + fixed.h / 2;
+              const mcx = mover.x + mover.w / 2, mcy = mover.y + mover.h / 2;
+              let dx = mcx - fcx, dy = mcy - fcy;
+              let len = Math.hypot(dx, dy);
+              if(len < 0.01){ dx = 1; dy = 0; len = 1; }
+              dx /= len; dy /= len;
+              const step = 3;
+              mover.x = clamp(mover.x + dx * step, 0, Math.max(0, mainW - mover.w));
+              mover.y = clamp(mover.y + dy * step, 0, Math.max(0, mainH - mover.h));
+              if(shapesOverlap(mover, moverDef.shape, fixed, fixedDef.shape, MIN_GAP)){
+                if(moverDef.aspect === 1){
+                  const ns = Math.max(moverDef.minW, mover.w - 3);
+                  mover.x = clamp(mcx - ns / 2, 0, Math.max(0, mainW - ns));
+                  mover.y = clamp(mcy - ns / 2, 0, Math.max(0, mainH - ns));
+                  mover.w = ns; mover.h = ns;
+                } else if(Math.abs(dx) >= Math.abs(dy)){
+                  const nw = Math.max(moverDef.minW, mover.w - 3);
+                  if(dx > 0) mover.x = clamp(mover.x + (mover.w - nw), 0, Math.max(0, mainW - nw));
+                  mover.w = nw;
+                } else {
+                  const nh = Math.max(moverDef.minH, mover.h - 3);
+                  if(dy > 0) mover.y = clamp(mover.y + (mover.h - nh), 0, Math.max(0, mainH - nh));
+                  mover.h = nh;
+                }
+              }
+            }
+            rects[dA.id] = clampRectToLimits(dA, a, fixedObstacles, mainW, mainH);
+            rects[dB.id] = clampRectToLimits(dB, b, fixedObstacles, mainW, mainH);
+          }
+        }
+        if(!anyOverlap) break;
+      }
+      // Keep defsById used smoothly for final fixed-obstacle guarantee
+      visibleDefs.forEach(def => {
+        if(!defsById[def.id]) return;
+        rects[def.id] = clampRectToLimits(def, rects[def.id], fixedObstacles, mainW, mainH);
+      });
+    }
+
+    function buildSnapCandidates(excludeId, rects, fixedObstacles, mainW, mainH){
+      const xLines = [{ pos: mainW / 2, isCenter: true }];
+      const yLines = [{ pos: mainH / 2, isCenter: true }];
+      fixedObstacles.forEach(o => {
+        xLines.push({ pos: o.x, isCenter: false }, { pos: o.x + o.w / 2, isCenter: false }, { pos: o.x + o.w, isCenter: false });
+        yLines.push({ pos: o.y, isCenter: false }, { pos: o.y + o.h / 2, isCenter: false }, { pos: o.y + o.h, isCenter: false });
+      });
+      for(const [id, r] of Object.entries(rects)){
+        if(id === excludeId || !isItemVisible(id) || !r) continue;
+        xLines.push({ pos: r.x, isCenter: false }, { pos: r.x + r.w / 2, isCenter: false }, { pos: r.x + r.w, isCenter: false });
+        yLines.push({ pos: r.y, isCenter: false }, { pos: r.y + r.h / 2, isCenter: false }, { pos: r.y + r.h, isCenter: false });
+      }
+      return { xLines, yLines };
+    }
+
+    function findBestAxisSnap(anchors, guideLines, stepPx, maxBound){
+      let best = null;
+      // Prefer element/centerline snaps slightly over raw grid
+      for(const anchor of anchors){
+        for(const line of guideLines){
+          const d = line.pos - anchor;
+          const ad = Math.abs(d);
+          if(ad <= SNAP_THRESHOLD && (!best || ad < best.score - 0.5)){
+            best = { delta: d, score: ad, guide: { pos: line.pos, isCenter: line.isCenter } };
+          }
+        }
+        const gridVal = Math.round(anchor / stepPx) * stepPx;
+        if(gridVal >= 0 && gridVal <= maxBound){
+          const d = gridVal - anchor;
+          const ad = Math.abs(d);
+          const weighted = ad + 2.0; // slight preference for element alignment guides
+          if(ad <= SNAP_THRESHOLD && (!best || weighted < best.score)){
+            best = { delta: d, score: weighted, guide: null };
+          }
+        }
+      }
+      return best;
+    }
+
+    function binarySearchClear(id, fromRect, toRect, rects, defsById, fixedObstacles){
+      if(!findCollisions(id, toRect, rects, defsById, fixedObstacles, MIN_GAP).length){
+        return toRect;
+      }
+      let lo = 0, hi = 1;
+      let best = fromRect;
+      for(let i = 0; i < 14; i++){
+        const mid = (lo + hi) * 0.5;
+        const cand = {
+          x: fromRect.x + (toRect.x - fromRect.x) * mid,
+          y: fromRect.y + (toRect.y - fromRect.y) * mid,
+          w: fromRect.w + (toRect.w - fromRect.w) * mid,
+          h: fromRect.h + (toRect.h - fromRect.h) * mid
+        };
+        if(!findCollisions(id, cand, rects, defsById, fixedObstacles, MIN_GAP).length){
+          best = cand;
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return best;
+    }
+
+    function computeMove(id, rawX, rawY, lastValid, rects, defsById, fixedObstacles, mainW, mainH){
+      const def = defsById[id];
+      const w = lastValid.w, h = lastValid.h;
+      const clampedRaw = {
+        x: clamp(rawX, 0, Math.max(0, mainW - w)),
+        y: clamp(rawY, 0, Math.max(0, mainH - h)),
+        w, h
+      };
+
+      const guides = [];
+      let snapped = null;
+      if(state.layoutSnap){
+        const stepPx = getSnapStepPx(mainW, mainH);
+        const { xLines, yLines } = buildSnapCandidates(id, rects, fixedObstacles, mainW, mainH);
+        const bx = findBestAxisSnap([clampedRaw.x, clampedRaw.x + w / 2, clampedRaw.x + w], xLines, stepPx, mainW);
+        const by = findBestAxisSnap([clampedRaw.y, clampedRaw.y + h / 2, clampedRaw.y + h], yLines, stepPx, mainH);
+        const sx = bx ? clamp(clampedRaw.x + bx.delta, 0, Math.max(0, mainW - w)) : clampedRaw.x;
+        const sy = by ? clamp(clampedRaw.y + by.delta, 0, Math.max(0, mainH - h)) : clampedRaw.y;
+        snapped = { x: sx, y: sy, w, h };
+        if(bx && bx.guide && Math.abs(sx - (clampedRaw.x + bx.delta)) < 0.5){
+          guides.push({ axis: "x", pos: bx.guide.pos, isCenter: bx.guide.isCenter });
+        }
+        if(by && by.guide && Math.abs(sy - (clampedRaw.y + by.delta)) < 0.5){
+          guides.push({ axis: "y", pos: by.guide.pos, isCenter: by.guide.isCenter });
+        }
+        if(!findCollisions(id, snapped, rects, defsById, fixedObstacles, MIN_GAP).length){
+          return { rect: snapped, guides, blockedIds: [] };
+        }
+      }
+
+      const rawHits = findCollisions(id, clampedRaw, rects, defsById, fixedObstacles, MIN_GAP);
+      if(!rawHits.length){
+        return { rect: clampedRaw, guides: [], blockedIds: [] };
+      }
+
+      // Slide along X then Y vs Y then X, pick whichever reaches closest to pointer target
+      const tryXFirst = (() => {
+        const rx = binarySearchClear(id, lastValid, { x: clampedRaw.x, y: lastValid.y, w, h }, rects, defsById, fixedObstacles);
+        return binarySearchClear(id, rx, { x: rx.x, y: clampedRaw.y, w, h }, rects, defsById, fixedObstacles);
+      })();
+      const tryYFirst = (() => {
+        const ry = binarySearchClear(id, lastValid, { x: lastValid.x, y: clampedRaw.y, w, h }, rects, defsById, fixedObstacles);
+        return binarySearchClear(id, ry, { x: clampedRaw.x, y: ry.y, w, h }, rects, defsById, fixedObstacles);
+      })();
+      const d1 = Math.hypot(tryXFirst.x - clampedRaw.x, tryXFirst.y - clampedRaw.y);
+      const d2 = Math.hypot(tryYFirst.x - clampedRaw.x, tryYFirst.y - clampedRaw.y);
+      const best = d1 <= d2 ? tryXFirst : tryYFirst;
+      return { rect: best, guides: [], blockedIds: rawHits };
+    }
+
+    function computeResize(id, handle, startRect, dx, dy, lastValid, rects, defsById, fixedObstacles, mainW, mainH){
+      const def = defsById[id];
+      const stepPx = getSnapStepPx(mainW, mainH);
+      const { xLines, yLines } = state.layoutSnap
+        ? buildSnapCandidates(id, rects, fixedObstacles, mainW, mainH)
+        : { xLines: [], yLines: [] };
+
+      function buildRect(useSnap){
+        const guides = [];
+        if(def.lockedPos){
+          const { cx, cy, hudBottom } = getLockedCenter(def, fixedObstacles, mainW, mainH);
+          const sx = handle.includes("e") ? 1 : -1;
+          const sy = handle.includes("s") ? 1 : -1;
+          const cornerX = startRect.x + startRect.w / 2 + sx * startRect.w / 2 + dx;
+          const cornerY = startRect.y + startRect.h / 2 + sy * startRect.h / 2 + dy;
+          let half = Math.max(Math.abs(cornerX - cx), Math.abs(cornerY - cy));
+          const maxHalf = Math.floor(Math.min(cx, mainW - cx, cy - hudBottom - MIN_GAP, mainH - cy));
+          const minHalf = Math.min(def.minW / 2, maxHalf);
+          if(useSnap){
+            const candX = cx + sx * half;
+            const candY = cy + sy * half;
+            const bx = findBestAxisSnap([candX], xLines, stepPx, mainW);
+            const by = findBestAxisSnap([candY], yLines, stepPx, mainH);
+            if(bx && (!by || bx.score <= by.score)){
+              half = Math.abs(candX + bx.delta - cx);
+              if(bx.guide) guides.push({ axis: "x", pos: bx.guide.pos, isCenter: bx.guide.isCenter });
+            } else if(by){
+              half = Math.abs(candY + by.delta - cy);
+              if(by.guide) guides.push({ axis: "y", pos: by.guide.pos, isCenter: by.guide.isCenter });
+            }
+          }
+          half = clamp(half, minHalf, maxHalf);
+          return { rect: { x: cx - half, y: cy - half, w: half * 2, h: half * 2 }, guides };
+        }
+
+        if(def.aspect === 1){
+          const east = handle.includes("e");
+          const south = handle.includes("s");
+          const ax = east ? startRect.x : startRect.x + startRect.w;
+          const ay = south ? startRect.y : startRect.y + startRect.h;
+          const cornerX = (east ? startRect.x + startRect.w : startRect.x) + dx;
+          const cornerY = (south ? startRect.y + startRect.h : startRect.y) + dy;
+          const maxWAvail = east ? (mainW - ax) : ax;
+          const maxHAvail = south ? (mainH - ay) : ay;
+          const maxCap = Math.min(maxWAvail, maxHAvail, def.maxSize || Math.min(mainW, mainH));
+          const minCap = Math.min(def.minW, maxCap);
+          let size = Math.max(east ? (cornerX - ax) : (ax - cornerX), south ? (cornerY - ay) : (ay - cornerY));
+          if(useSnap){
+            const mx = east ? ax + size : ax - size;
+            const my = south ? ay + size : ay - size;
+            const bx = findBestAxisSnap([mx], xLines, stepPx, mainW);
+            const by = findBestAxisSnap([my], yLines, stepPx, mainH);
+            if(bx && (!by || bx.score <= by.score)){
+              size = Math.abs((mx + bx.delta) - ax);
+              if(bx.guide) guides.push({ axis: "x", pos: bx.guide.pos, isCenter: bx.guide.isCenter });
+            } else if(by){
+              size = Math.abs((my + by.delta) - ay);
+              if(by.guide) guides.push({ axis: "y", pos: by.guide.pos, isCenter: by.guide.isCenter });
+            }
+          }
+          size = clamp(size, minCap, maxCap);
+          return {
+            rect: {
+              x: east ? ax : ax - size,
+              y: south ? ay : ay - size,
+              w: size,
+              h: size
+            },
+            guides
+          };
+        }
+
+        let left = startRect.x;
+        let right = startRect.x + startRect.w;
+        let top = startRect.y;
+        let bottom = startRect.y + startRect.h;
+        const minW = Math.min(def.minW || 36, mainW);
+        const minH = Math.min(def.minH || 28, mainH);
+
+        if(handle.includes("w")){
+          left = startRect.x + dx;
+          if(useSnap){
+            const b = findBestAxisSnap([left], xLines, stepPx, mainW);
+            if(b){ left += b.delta; if(b.guide) guides.push({ axis: "x", pos: b.guide.pos, isCenter: b.guide.isCenter }); }
+          }
+          left = clamp(left, 0, right - minW);
+        } else if(handle.includes("e")){
+          right = startRect.x + startRect.w + dx;
+          if(useSnap){
+            const b = findBestAxisSnap([right], xLines, stepPx, mainW);
+            if(b){ right += b.delta; if(b.guide) guides.push({ axis: "x", pos: b.guide.pos, isCenter: b.guide.isCenter }); }
+          }
+          right = clamp(right, left + minW, mainW);
+        }
+        if(handle.includes("n")){
+          top = startRect.y + dy;
+          if(useSnap){
+            const b = findBestAxisSnap([top], yLines, stepPx, mainH);
+            if(b){ top += b.delta; if(b.guide) guides.push({ axis: "y", pos: b.guide.pos, isCenter: b.guide.isCenter }); }
+          }
+          top = clamp(top, 0, bottom - minH);
+        } else if(handle.includes("s")){
+          bottom = startRect.y + startRect.h + dy;
+          if(useSnap){
+            const b = findBestAxisSnap([bottom], yLines, stepPx, mainH);
+            if(b){ bottom += b.delta; if(b.guide) guides.push({ axis: "y", pos: b.guide.pos, isCenter: b.guide.isCenter }); }
+          }
+          bottom = clamp(bottom, top + minH, mainH);
+        }
+        return { rect: { x: left, y: top, w: right - left, h: bottom - top }, guides };
+      }
+
+      if(state.layoutSnap){
+        const snapped = buildRect(true);
+        if(!findCollisions(id, snapped.rect, rects, defsById, fixedObstacles, MIN_GAP).length){
+          return { rect: snapped.rect, guides: snapped.guides, blockedIds: [] };
+        }
+      }
+      const raw = buildRect(false);
+      const hits = findCollisions(id, raw.rect, rects, defsById, fixedObstacles, MIN_GAP);
+      if(!hits.length){
+        return { rect: raw.rect, guides: [], blockedIds: [] };
+      }
+
+      if(!def.aspect && !def.lockedPos && handle.length === 2){
+        const rx = binarySearchClear(id, lastValid, { x: raw.rect.x, y: lastValid.y, w: raw.rect.w, h: lastValid.h }, rects, defsById, fixedObstacles);
+        const rxThenY = binarySearchClear(id, rx, { x: rx.x, y: raw.rect.y, w: rx.w, h: raw.rect.h }, rects, defsById, fixedObstacles);
+        const ry = binarySearchClear(id, lastValid, { x: lastValid.x, y: raw.rect.y, w: lastValid.w, h: raw.rect.h }, rects, defsById, fixedObstacles);
+        const ryThenX = binarySearchClear(id, ry, { x: raw.rect.x, y: ry.y, w: raw.rect.w, h: ry.h }, rects, defsById, fixedObstacles);
+        const area1 = rxThenY.w * rxThenY.h;
+        const area2 = ryThenX.w * ryThenX.h;
+        return { rect: area1 >= area2 ? rxThenY : ryThenX, guides: [], blockedIds: hits };
+      }
+      return {
+        rect: binarySearchClear(id, lastValid, raw.rect, rects, defsById, fixedObstacles),
+        guides: [],
+        blockedIds: hits
+      };
+    }
+
+    function applyRectToElement(def, rect, mode){
+      const el = def.el;
+      if(!el || !rect) return;
+      const x = Math.round(rect.x);
+      const y = Math.round(rect.y);
+      const w = Math.max(1, Math.round(rect.w));
+      const h = Math.max(1, Math.round(rect.h));
+      el.classList.add("custom-placed");
+      el.style.left = x + "px";
+      el.style.top = y + "px";
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.width = w + "px";
+      el.style.height = h + "px";
+
+      if(def.id === "wheel"){
+        const s = Math.min(w, h);
+        wheelRim.setAttribute("width", s);
+        wheelRim.setAttribute("height", s);
+      } else if(def.id === "dpad"){
+        const s = Math.min(w, h);
+        el.style.padding = Math.max(4, Math.round(s * 0.09)) + "px";
+      } else if(def.id === "gyroCircle"){
+        const s = Math.min(w, h);
+        el.style.setProperty("--circle-size", s + "px");
+      } else if(def.id === "leftInd" || def.id === "rightInd" || def.id === "light" || def.id === "wiper" || (def.id === "horn" && mode === "gyro")){
+        el.style.setProperty("--aux-icon-sz", Math.max(12, Math.round(Math.min(w, h) * 0.5)) + "px");
+      } else if(def.id.startsWith("btn")){
+        const mn = Math.min(w, h);
+        el.style.setProperty("--btn-glyph-sz", Math.max(7, Math.min(10, mn * 0.13)).toFixed(1) + "px");
+        el.style.setProperty("--btn-label-sz", Math.max(7.5, Math.min(11.5, mn * 0.16)).toFixed(1) + "px");
+      }
+    }
+
+    function clearElementInlineLayout(el){
+      if(!el) return;
+      el.classList.remove("custom-placed");
+      el.style.left = "";
+      el.style.top = "";
+      el.style.right = "";
+      el.style.bottom = "";
+      el.style.width = "";
+      el.style.height = "";
+      el.style.margin = "";
+      el.style.flex = "";
+      el.style.padding = "";
+      el.style.removeProperty("--aux-icon-sz");
+      el.style.removeProperty("--btn-glyph-sz");
+      el.style.removeProperty("--btn-label-sz");
+    }
+
+    function clearKersAnimTimer(){
+      if(kersAnimTimer){
+        clearTimeout(kersAnimTimer);
+        kersAnimTimer = null;
+      }
+    }
+
+    function applySlotRect(rect){
+      if(!slideKersSlot || !rect) return;
+      slideKersSlot.style.left = Math.round(rect.x) + "px";
+      slideKersSlot.style.top = Math.round(rect.y) + "px";
+      slideKersSlot.style.width = Math.round(rect.w) + "px";
+      slideKersSlot.style.height = Math.max(0, Math.round(rect.h)) + "px";
+    }
+
+    function shrinkCircleToClearRect(def, base, blockerRect, fixedObstacles, mainW, mainH, gap){
+      const minS = Math.min(base.w, def.lockedPos ? 100 : 24);
+      if(def.lockedPos){
+        const { cx, cy } = getLockedCenter(def, fixedObstacles, mainW, mainH);
+        const fits = (s) => !shapesOverlap({ x: cx - s / 2, y: cy - s / 2, w: s, h: s }, "circle", blockerRect, "rect", gap);
+        if(fits(base.w)) return base;
+        let lo = minS, hi = base.w, best = minS;
+        for(let i = 0; i < 14; i++){
+          const mid = (lo + hi) * 0.5;
+          if(fits(mid)){ best = mid; lo = mid; }
+          else { hi = mid; }
+        }
+        return { x: cx - best / 2, y: cy - best / 2, w: best, h: best };
+      }
+      const cx = base.x + base.w / 2;
+      const makeCand = (s, yPos) => ({ x: clamp(cx - s / 2, 0, Math.max(0, mainW - s)), y: yPos, w: s, h: s });
+      if(!shapesOverlap(base, "circle", blockerRect, "rect", gap)) return base;
+      let lo = minS, hi = base.w, best = null;
+      for(let i = 0; i < 14; i++){
+        const mid = (lo + hi) * 0.5;
+        if(!shapesOverlap(makeCand(mid, base.y), "circle", blockerRect, "rect", gap)){
+          best = mid;
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      if(best !== null) return makeCand(best, base.y);
+      const ny = clamp(blockerRect.y - gap - minS, 0, base.y);
+      return makeCand(minS, ny);
+    }
+
+    function computeKersDisplacement(baseRects, mode, mainW, mainH){
+      const tBase = baseRects.throttle;
+      if(!tBase) return null;
+      const KERS_PAD = 2;
+      const defs = getModeDefs(mode);
+      const defsById = getDefsById(defs);
+      const visibleDefs = defs.filter(d => d.id !== "throttle" && isItemVisible(d.id) && !!baseRects[d.id]);
+      const fixedObstacles = getFixedObstacles(mode, mainW, mainH);
+
+      const slotH = clamp(Math.round(Math.min(tBase.h * 0.26, mainH * 0.14)), 30, 52);
+      const closedKersRect = { x: tBase.x, y: tBase.y, w: tBase.w, h: 0 };
+
+      let ceilingY = 0;
+      for(const obs of fixedObstacles){
+        if(obs.x < tBase.x + tBase.w && obs.x + obs.w > tBase.x && obs.y + obs.h <= tBase.y + 4){
+          ceilingY = Math.max(ceilingY, obs.y + obs.h + KERS_PAD);
+        }
+      }
+
+      const displaced = {};
+      let kersRect;
+      if(tBase.y - ceilingY >= slotH + KERS_PAD){
+        kersRect = { x: tBase.x, y: tBase.y - slotH - KERS_PAD, w: tBase.w, h: slotH };
+      } else {
+        const availAbove = Math.max(0, tBase.y - ceilingY - KERS_PAD);
+        const needFromThrottle = slotH - availAbove;
+        const minThrottleH = Math.min(tBase.h, Math.max(48, Math.round(tBase.h * 0.55)));
+        const take = Math.min(needFromThrottle, Math.max(0, tBase.h - minThrottleH));
+        const kersH = Math.max(24, availAbove + take);
+        kersRect = {
+          x: tBase.x,
+          y: Math.max(ceilingY, tBase.y + take - kersH - KERS_PAD),
+          w: tBase.w,
+          h: kersH
+        };
+        if(take > 0.5){
+          displaced.throttle = { x: tBase.x, y: tBase.y + take, w: tBase.w, h: tBase.h - take };
+        }
+      }
+
+      const targetBottom = kersRect.y - KERS_PAD;
+      const blockers = visibleDefs.filter(d => shapesOverlap(baseRects[d.id], d.shape, kersRect, "rect", 0));
+
+      // Group blocking rectangles with any stacked rect items directly above them so grids compress proportionally
+      const processedRectIds = new Set();
+      const rectBlockers = blockers.filter(d => d.shape === "rect").sort((a, b) => (baseRects[b.id].y + baseRects[b.id].h) - (baseRects[a.id].y + baseRects[a.id].h));
+
+      rectBlockers.forEach(startDef => {
+        if(processedRectIds.has(startDef.id)) return;
+        const stack = [startDef];
+        const stackSet = new Set([startDef.id]);
+        const queue = [startDef];
+        while(queue.length){
+          const curDef = queue.shift();
+          const cur = baseRects[curDef.id];
+          visibleDefs.forEach(candDef => {
+            if(candDef.shape !== "rect" || candDef.lockedPos || stackSet.has(candDef.id) || processedRectIds.has(candDef.id)) return;
+            const cand = baseRects[candDef.id];
+            const hOverlap = Math.min(cand.x + cand.w, cur.x + cur.w) - Math.max(cand.x, cur.x);
+            if(hOverlap < Math.min(cand.w, cur.w) * 0.35) return;
+            const candBottom = cand.y + cand.h;
+            if(candBottom <= cur.y + 4 && (cur.y - candBottom) <= 18){
+              const hitsFixed = fixedObstacles.some(obs => shapesOverlap(cand, "rect", obs, "rect", 0));
+              if(hitsFixed) return;
+              stack.push(candDef);
+              stackSet.add(candDef.id);
+              queue.push(candDef);
+            }
+          });
+        }
+
+        stack.forEach(d => processedRectIds.add(d.id));
+        if(stack.length === 1){
+          const d = stack[0];
+          const b = baseRects[d.id];
+          const minSingleH = Math.min(b.h, 26);
+          const inPlaceH = targetBottom - b.y;
+          if(inPlaceH >= minSingleH){
+            displaced[d.id] = { x: b.x, y: b.y, w: b.w, h: inPlaceH };
+          } else {
+            const ny = clamp(targetBottom - minSingleH, ceilingY, b.y);
+            const nh = Math.max(20, targetBottom - ny);
+            displaced[d.id] = { x: b.x, y: ny, w: b.w, h: nh };
+          }
+          return;
+        }
+
+        let stackTop = Infinity;
+        let stackBottom = -Infinity;
+        stack.forEach(d => {
+          const b = baseRects[d.id];
+          if(b.y < stackTop) stackTop = b.y;
+          if(b.y + b.h > stackBottom) stackBottom = b.y + b.h;
+        });
+        stackTop = Math.max(ceilingY, stackTop);
+        const origSpan = stackBottom - stackTop;
+        const newSpan = targetBottom - stackTop;
+        if(origSpan > 1 && newSpan < origSpan){
+          const safeSpan = Math.max(20, newSpan);
+          stack.forEach(d => {
+            const b = baseRects[d.id];
+            const relTop = clamp((b.y - stackTop) / origSpan, 0, 1);
+            const relBot = clamp((b.y + b.h - stackTop) / origSpan, relTop, 1);
+            const ny = stackTop + relTop * safeSpan;
+            const nh = Math.max(18, (relBot - relTop) * safeSpan);
+            displaced[d.id] = { x: b.x, y: ny, w: b.w, h: nh };
+          });
+        }
+      });
+
+      // Shrink any circular/square module overlapping kersRect (or nudged into by a single compressed rect)
+      const effectiveBlockers = [{ shape: "rect", rect: kersRect }];
+      Object.entries(displaced).forEach(([id, r]) => {
+        if(id !== "throttle") effectiveBlockers.push({ shape: defsById[id].shape, rect: r });
+      });
+
+      visibleDefs.forEach(d => {
+        if(d.shape !== "circle" || displaced[d.id]) return;
+        let cur = baseRects[d.id];
+        let changed = false;
+        effectiveBlockers.forEach(blk => {
+          if(blk.shape === "rect" && shapesOverlap(cur, "circle", blk.rect, "rect", KERS_PAD)){
+            cur = shrinkCircleToClearRect(d, cur, blk.rect, fixedObstacles, mainW, mainH, KERS_PAD);
+            changed = true;
+          }
+        });
+        if(changed) displaced[d.id] = cur;
+      });
+
+      return { kersRect, closedKersRect, displaced };
+    }
+
+    function positionSlideKersSlot(){
+      if(!slideKersSlot || !isCustomActive() || !throttleEl) return;
+      if(slideKersSlot.parentElement !== cockpitCustomLayer) return;
+      const mode = attachedMode || getMode();
+      const { w: mainW, h: mainH } = getMainSize();
+      const base = state.layoutEditActive ? workingRects : attachedBaseRects;
+      if(state.layoutEditActive || !state.slideKers){
+        const tBase = base.throttle || {
+          x: parseFloat(throttleEl.style.left) || 0,
+          y: parseFloat(throttleEl.style.top) || 0,
+          w: parseFloat(throttleEl.style.width) || 60,
+          h: parseFloat(throttleEl.style.height) || 120
+        };
+        applySlotRect({ x: tBase.x, y: tBase.y, w: tBase.w, h: 0 });
+        return;
+      }
+      const plan = computeKersDisplacement(base, mode, mainW, mainH);
+      if(plan) applySlotRect(plan.kersRect);
+    }
+
+    function applySlideKersState(open){
+      if(!cockpitCustomLayer || !attachedMode || state.layoutEditActive) return;
+      const mode = attachedMode;
+      const { w: mainW, h: mainH } = getMainSize();
+      const defs = getModeDefs(mode);
+      const defsById = getDefsById(defs);
+      const tBase = attachedBaseRects.throttle;
+      if(!tBase){
+        if(appEl) appEl.classList.toggle("slide-kers-open", !!open);
+        return;
+      }
+
+      clearKersAnimTimer();
+      if(appEl) appEl.classList.add("kers-animating");
+
+      if(open){
+        const plan = computeKersDisplacement(attachedBaseRects, mode, mainW, mainH);
+        if(!plan){
+          if(appEl) appEl.classList.add("slide-kers-open");
+          return;
+        }
+        // Ensure closed starting point is painted before opening when transitioning from closed
+        if(appEl && !appEl.classList.contains("slide-kers-open")){
+          applySlotRect(plan.closedKersRect);
+          if(slideKersSlot) void slideKersSlot.offsetHeight;
+        }
+        if(appEl) appEl.classList.add("slide-kers-open");
+        applySlotRect(plan.kersRect);
+
+        const nextDisplaced = new Set(Object.keys(plan.displaced));
+        kersDisplacedIds.forEach(id => {
+          if(!nextDisplaced.has(id) && defsById[id] && attachedBaseRects[id]){
+            applyRectToElement(defsById[id], attachedBaseRects[id], mode);
+          }
+        });
+        nextDisplaced.forEach(id => {
+          if(defsById[id]){
+            applyRectToElement(defsById[id], plan.displaced[id], mode);
+          }
+        });
+        kersDisplacedIds = nextDisplaced;
+      } else {
+        if(appEl) appEl.classList.remove("slide-kers-open");
+        applySlotRect({ x: tBase.x, y: tBase.y, w: tBase.w, h: 0 });
+        kersDisplacedIds.forEach(id => {
+          if(defsById[id] && attachedBaseRects[id]){
+            applyRectToElement(defsById[id], attachedBaseRects[id], mode);
+          }
+        });
+        kersDisplacedIds.clear();
+        kersAnimTimer = setTimeout(()=>{
+          kersAnimTimer = null;
+          if(appEl && !state.slideKers) appEl.classList.remove("kers-animating");
+        }, 300);
+      }
+    }
+
+    function getThrottleScreenRect(){
+      const tBase = attachedBaseRects.throttle;
+      if(!tBase || !mainEl) return null;
+      const mr = mainEl.getBoundingClientRect();
+      if(isPortraitRotated()){
+        return {
+          left: mr.right - (tBase.y + tBase.h),
+          right: mr.right - tBase.y,
+          top: mr.top + tBase.x,
+          bottom: mr.top + tBase.x + tBase.w,
+          width: tBase.h,
+          height: tBase.w
+        };
+      }
+      return {
+        left: mr.left + tBase.x,
+        right: mr.left + tBase.x + tBase.w,
+        top: mr.top + tBase.y,
+        bottom: mr.top + tBase.y + tBase.h,
+        width: tBase.w,
+        height: tBase.h
+      };
+    }
+
+    function detach(){
+      if(!cockpitCustomLayer) return;
+      clearKersAnimTimer();
+      kersDisplacedIds.clear();
+      attachedBaseRects = {};
+      if(appEl){
+        appEl.classList.remove("has-custom-layout");
+        appEl.classList.remove("kers-animating");
+      }
+      cockpitCustomLayer.classList.add("hidden");
+
+      const allEls = [
+        wheelOuter, dpadEl, ...customBtnEls,
+        clutchEl, brakeEl, throttleEl,
+        leftIndBtn, rightIndBtn, lightBtn, wiperBtn, hornBtn,
+        gyroHudEl, gyroGridCircle, slideKersSlot
+      ];
+      allEls.forEach(clearElementInlineLayout);
+
+      if(wheelZone && wheelOuter) wheelZone.appendChild(wheelOuter);
+      if(dpadZone && dpadEl) dpadZone.appendChild(dpadEl);
+      if(gyroCenterCol && gyroHudEl) gyroCenterCol.insertBefore(gyroHudEl, gyroCenterCol.firstChild);
+      if(gyroGridStage && gyroGridCircle) gyroGridStage.appendChild(gyroGridCircle);
+      if(pedalZone && slideKersSlot) pedalZone.appendChild(slideKersSlot);
+
+      // Force native re-placement on next applyGyroLayout call
+      currentLayoutKey = "__detached__";
+      attachedMode = null;
+    }
+
+    function attachModeElements(mode, rects, mainW, mainH){
+      const defs = getModeDefs(mode);
+      const fixedObstacles = getFixedObstacles(mode, mainW, mainH);
+
+      if(appEl) appEl.classList.add("has-custom-layout");
+      cockpitCustomLayer.classList.remove("hidden");
+
+      // In Touch mode, Horn stays centered inside wheelOuter
+      if(mode === "touch" && wheelOuter && hornBtn){
+        wheelOuter.appendChild(hornBtn);
+        clearElementInlineLayout(hornBtn);
+      }
+      // In Gyro + Grid Lock, inner buttons stay inside gyroGridCircle
+      if(mode === "gyro-circle"){
+        if(gyroCircleTopAux){
+          if(leftIndBtn){ gyroCircleTopAux.appendChild(leftIndBtn); clearElementInlineLayout(leftIndBtn); }
+          if(hornBtn){ gyroCircleTopAux.appendChild(hornBtn); clearElementInlineLayout(hornBtn); }
+          if(rightIndBtn){ gyroCircleTopAux.appendChild(rightIndBtn); clearElementInlineLayout(rightIndBtn); }
+        }
+        if(gyroGridCircle && customButtonsRow){
+          [0, 1, 3, 4].forEach(idx => {
+            if(customBtnEls[idx]){
+              customButtonsRow.appendChild(customBtnEls[idx]);
+              clearElementInlineLayout(customBtnEls[idx]);
+            }
+          });
+          gyroGridCircle.insertBefore(customButtonsRow, gyroCircleBotAux);
+        }
+        if(gyroCircleBotAux){
+          if(lightBtn){ gyroCircleBotAux.appendChild(lightBtn); clearElementInlineLayout(lightBtn); }
+          if(wiperBtn){ gyroCircleBotAux.appendChild(wiperBtn); clearElementInlineLayout(wiperBtn); }
+        }
+      }
+
+      // Mount fixed gyro HUD if in gyro or gyro-circle
+      if(mode !== "touch" && gyroHudEl && fixedObstacles.length){
+        cockpitCustomLayer.appendChild(gyroHudEl);
+        const h = fixedObstacles[0];
+        gyroHudEl.classList.add("custom-placed");
+        gyroHudEl.style.left = Math.round(h.x) + "px";
+        gyroHudEl.style.top = Math.round(h.y) + "px";
+        gyroHudEl.style.width = Math.round(h.w) + "px";
+        gyroHudEl.style.height = Math.round(h.h) + "px";
+      }
+
+      defs.forEach(def => {
+        if(!isItemVisible(def.id)){
+          if(def.el && def.el.parentElement !== cockpitCustomLayer){
+            cockpitCustomLayer.appendChild(def.el);
+          }
+          return;
+        }
+        cockpitCustomLayer.appendChild(def.el);
+        if(def.id === "dpad") def.el.style.transform = "";
+        applyRectToElement(def, rects[def.id], mode);
+      });
+
+      attachedBaseRects = cloneRects(rects);
+      kersDisplacedIds.clear();
+      attachedMode = mode;
+
+      if(slideKersSlot){
+        cockpitCustomLayer.appendChild(slideKersSlot);
+        if(state.slideKers && !state.layoutEditActive){
+          applySlideKersState(true);
+        } else {
+          positionSlideKersSlot();
+        }
+      }
+    }
+
+    function denormalizeSavedLayout(mode, mainW, mainH, applyFlip){
+      const saved = state.cockpitLayouts[mode];
+      if(!saved || !isPlainObject(saved.items)) return null;
+      const defs = getModeDefs(mode);
+      const rects = {};
+      let missing = 0;
+      defs.forEach(def => {
+        const s = saved.items[def.id];
+        if(!s){
+          missing++;
+          return;
+        }
+        const w = s.w * mainW;
+        const h = s.h * mainH;
+        const nx = (applyFlip && !def.lockedPos) ? (1 - s.x - s.w) : s.x;
+        rects[def.id] = { x: nx * mainW, y: s.y * mainH, w, h };
+      });
+      if(missing === defs.length) return null;
+      return rects;
+    }
+
+    function normalizeRects(mode, rects, mainW, mainH, unflip){
+      const defs = getModeDefs(mode);
+      const items = {};
+      defs.forEach(def => {
+        const r = rects[def.id];
+        if(!r) return;
+        const w = clamp(r.w / mainW, 0.01, 1);
+        const h = clamp(r.h / mainH, 0.01, 1);
+        let x = r.x / mainW;
+        if(unflip && !def.lockedPos){
+          x = 1 - x - w;
+        }
+        items[def.id] = {
+          x: Math.round(clamp(x, 0, 1 - w) * 10000) / 10000,
+          y: Math.round(clamp(r.y / mainH, 0, 1 - h) * 10000) / 10000,
+          w: Math.round(w * 10000) / 10000,
+          h: Math.round(h * 10000) / 10000
+        };
+      });
+      return items;
+    }
+
+    function captureNativeRects(mode, mainW, mainH){
+      const defs = getModeDefs(mode);
+      const fixedObstacles = getFixedObstacles(mode, mainW, mainH);
+
+      const wasCustom = appEl && appEl.classList.contains("has-custom-layout");
+      const wasOverlayShown = layoutEditOverlay && !layoutEditOverlay.classList.contains("hidden");
+      const prevCircleTransform = gyroGridCircle ? gyroGridCircle.style.transform : "";
+
+      if(wasOverlayShown) layoutEditOverlay.classList.add("hidden");
+      if(wasCustom) detach();
+      applyGyroLayout(mode !== "touch", true);
+      if(mode === "touch"){
+        sizeWheel();
+        sizeDpad();
+      } else if(mode === "gyro-circle"){
+        if(gyroGridCircle) gyroGridCircle.style.transform = "none";
+        sizeGyroCircle();
+      }
+      // Force layout flush for crisp measurement
+      void mainEl.offsetWidth;
+
+      const rects = {};
+      defs.forEach(def => {
+        if(!isItemVisible(def.id)){
+          return;
+        }
+        const raw = rectToMainRect(def.el.getBoundingClientRect());
+        if(raw.w < 2 || raw.h < 2) return;
+        if(mode === "gyro" && def.shape === "circle"){
+          const s = clamp(Math.min(raw.w, raw.h), def.minW, def.maxSize || 108);
+          rects[def.id] = {
+            x: raw.x + (raw.w - s) / 2,
+            y: raw.y + (raw.h - s) / 2,
+            w: s,
+            h: s
+          };
+        } else {
+          rects[def.id] = raw;
+        }
+      });
+
+      if(gyroGridCircle) gyroGridCircle.style.transform = prevCircleTransform;
+      if(wasOverlayShown) layoutEditOverlay.classList.remove("hidden");
+
+      enforceNoOverlap(rects, defs, fixedObstacles, mainW, mainH);
+      return rects;
+    }
+
+    function fillMissingFromNative(mode, rects, mainW, mainH){
+      const defs = getModeDefs(mode);
+      const missing = defs.filter(d => isItemVisible(d.id) && !rects[d.id]);
+      if(!missing.length) return rects;
+      const native = captureNativeRects(mode, mainW, mainH);
+      missing.forEach(d => {
+        if(native[d.id]) rects[d.id] = native[d.id];
+      });
+      return rects;
+    }
+
+    function applyIfSaved(){
+      if(state.layoutEditActive) return false;
+      const mode = getMode();
+      if(!hasSavedForMode(mode)){
+        if(attachedMode){
+          detach();
+          applyGyroLayout(state.gyroMode, true);
+        }
+        return false;
+      }
+      const { w: mainW, h: mainH } = getMainSize();
+      if(mainW < 50 || mainH < 50) return false;
+
+      const rects = denormalizeSavedLayout(mode, mainW, mainH, !!state.flipUI);
+      if(!rects) return false;
+      fillMissingFromNative(mode, rects, mainW, mainH);
+      const defs = getModeDefs(mode);
+      const fixedObstacles = getFixedObstacles(mode, mainW, mainH);
+      enforceNoOverlap(rects, defs, fixedObstacles, mainW, mainH);
+      attachModeElements(mode, rects, mainW, mainH);
+      lastMainSize = { w: mainW, h: mainH };
+      return true;
+    }
+
+    function updateGridBackground(mainW, mainH){
+      if(!layoutGridBg) return;
+      const stepPx = getSnapStepPx(mainW, mainH);
+      layoutGridBg.style.backgroundImage =
+        `linear-gradient(to right, rgba(255,255,255,.085) 1px, transparent 1px),` +
+        `linear-gradient(to bottom, rgba(255,255,255,.085) 1px, transparent 1px)`;
+      layoutGridBg.style.backgroundSize = `${stepPx}px ${stepPx}px`;
+      if(layoutEditOverlay) layoutEditOverlay.classList.toggle("snap-on", !!state.layoutSnap);
+    }
+
+    function renderGuides(guides){
+      if(!layoutGuidesLayer) return;
+      layoutGuidesLayer.innerHTML = "";
+      if(!guides || !guides.length) return;
+      guides.forEach(g => {
+        const line = document.createElement("div");
+        line.className = "layout-guide " + (g.axis === "x" ? "vertical" : "horizontal") + (g.isCenter ? " center" : "");
+        if(g.axis === "x") line.style.left = Math.round(g.pos) + "px";
+        else line.style.top = Math.round(g.pos) + "px";
+        layoutGuidesLayer.appendChild(line);
+      });
+    }
+
+    function updateEditReadout(){
+      if(!layoutEditReadout) return;
+      if(!selectedId || !workingRects[selectedId]){
+        layoutEditReadout.textContent = "Tap a control to move or resize";
+        return;
+      }
+      const r = workingRects[selectedId];
+      const lbl = getItemLabel(selectedId);
+      const defs = getModeDefs(workingMode);
+      const def = defs.find(d => d.id === selectedId);
+      const extra = (def && def.lockedPos) ? " · Resize only" : "";
+      layoutEditReadout.textContent = `${lbl} ${Math.round(r.w)}×${Math.round(r.h)}${extra}`;
+    }
+
+    function updateUndoButton(){
+      if(layoutUndoBtn) layoutUndoBtn.disabled = undoStack.length === 0;
+    }
+
+    function syncSnapButtonsUI(){
+      const on = !!state.layoutSnap;
+      state.layoutSnapStep = 2;
+      if(layoutMagnetBtn){
+        layoutMagnetBtn.classList.toggle("active", on);
+        layoutMagnetBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        layoutMagnetBtn.title = on ? "Magnet Snap: ON (tap to disable)" : "Magnet Snap: OFF (tap to enable)";
+      }
+      layoutSnapBtns.forEach(b => b.classList.toggle("selected", (b.dataset.snap === "1") === on));
+      if(state.layoutEditActive){
+        const { w, h } = getMainSize();
+        if(w > 0 && h > 0) updateGridBackground(w, h);
+      }
+    }
+
+    function flashBlocked(ids){
+      if(blockedFlashTimer){
+        clearTimeout(blockedFlashTimer);
+        blockedFlashTimer = null;
+      }
+      boxEls.forEach((el, id) => {
+        el.classList.toggle("is-blocked", ids.includes(id));
+      });
+      if(ids && ids.length){
+        blockedFlashTimer = setTimeout(()=>{
+          blockedFlashTimer = null;
+          boxEls.forEach(el => el.classList.remove("is-blocked"));
+        }, 220);
+      }
+    }
+
+    function updateBoxStyle(id, rect){
+      const box = boxEls.get(id);
+      if(!box || !rect) return;
+      const w = Math.max(1, Math.round(rect.w));
+      const h = Math.max(1, Math.round(rect.h));
+      box.style.left = Math.round(rect.x) + "px";
+      box.style.top = Math.round(rect.y) + "px";
+      box.style.width = w + "px";
+      box.style.height = h + "px";
+      box.classList.toggle("is-tiny", Math.min(w, h) < 42);
+      box.classList.toggle("label-below", rect.y < 18);
+    }
+
+    function selectBox(id){
+      selectedId = id;
+      boxEls.forEach((box, bid) => {
+        box.classList.toggle("selected", bid === id);
+      });
+      updateEditReadout();
+    }
+
+    function renderEditBoxes(){
+      if(!layoutBoxesLayer) return;
+      layoutBoxesLayer.innerHTML = "";
+      boxEls.clear();
+      const { w: mainW, h: mainH } = getMainSize();
+      const defs = getModeDefs(workingMode);
+      const defsById = getDefsById(defs);
+      const fixedObstacles = getFixedObstacles(workingMode, mainW, mainH);
+
+      fixedObstacles.forEach(obs => {
+        const div = document.createElement("div");
+        div.className = "layout-fixed-box";
+        div.style.left = Math.round(obs.x) + "px";
+        div.style.top = Math.round(obs.y) + "px";
+        div.style.width = Math.round(obs.w) + "px";
+        div.style.height = Math.round(obs.h) + "px";
+        const span = document.createElement("span");
+        span.textContent = obs.label;
+        div.appendChild(span);
+        layoutBoxesLayer.appendChild(div);
+      });
+
+      defs.forEach(def => {
+        if(!isItemVisible(def.id) || !workingRects[def.id]) return;
+        const box = document.createElement("div");
+        box.className = "layout-box" +
+          (def.shape === "circle" ? " is-circle" : "") +
+          (def.lockedPos ? " is-locked" : "") +
+          (selectedId === def.id ? " selected" : "");
+        box.dataset.layoutId = def.id;
+
+        const lbl = document.createElement("span");
+        lbl.className = "layout-box-label";
+        lbl.textContent = getItemLabel(def.id);
+        box.appendChild(lbl);
+
+        def.handles.forEach(hName => {
+          const handle = document.createElement("div");
+          handle.className = "layout-handle";
+          handle.dataset.handle = hName;
+          handle.addEventListener("pointerdown", (e)=>{
+            if(activeDrag) return;
+            e.preventDefault();
+            e.stopPropagation();
+            selectBox(def.id);
+            const pt = screenToMainPoint(e.clientX, e.clientY);
+            const sr = { ...workingRects[def.id] };
+            activeDrag = {
+              pointerId: e.pointerId,
+              id: def.id,
+              kind: "resize",
+              handle: hName,
+              startPt: pt,
+              startRect: sr,
+              lastValid: { ...sr },
+              undoSnap: cloneRects(workingRects),
+              changed: false
+            };
+            try{ handle.setPointerCapture(e.pointerId); }catch(err){}
+          });
+          handle.addEventListener("pointermove", onDragMove);
+          handle.addEventListener("pointerup", onDragEnd);
+          handle.addEventListener("pointercancel", onDragEnd);
+          handle.addEventListener("lostpointercapture", onDragEnd);
+          box.appendChild(handle);
+        });
+
+        box.addEventListener("pointerdown", (e)=>{
+          if(activeDrag) return;
+          if(e.target && e.target.closest && e.target.closest(".layout-handle")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          selectBox(def.id);
+          if(def.lockedPos){
+            // Center circular module in Gyro + Grid Lock cannot be moved
+            vibrate(8);
+            return;
+          }
+          const pt = screenToMainPoint(e.clientX, e.clientY);
+          const sr = { ...workingRects[def.id] };
+          activeDrag = {
+            pointerId: e.pointerId,
+            id: def.id,
+            kind: "move",
+            handle: null,
+            startPt: pt,
+            startRect: sr,
+            lastValid: { ...sr },
+            undoSnap: cloneRects(workingRects),
+            changed: false
+          };
+          box.classList.add("dragging");
+          try{ box.setPointerCapture(e.pointerId); }catch(err){}
+        });
+        box.addEventListener("pointermove", onDragMove);
+        box.addEventListener("pointerup", onDragEnd);
+        box.addEventListener("pointercancel", onDragEnd);
+        box.addEventListener("lostpointercapture", onDragEnd);
+
+        boxEls.set(def.id, box);
+        updateBoxStyle(def.id, workingRects[def.id]);
+        layoutBoxesLayer.appendChild(box);
+      });
+
+      // Keep unused defsById clean reference check
+      void defsById;
+    }
+
+    function onDragMove(e){
+      if(!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { w: mainW, h: mainH } = getMainSize();
+      const defs = getModeDefs(workingMode);
+      const defsById = getDefsById(defs);
+      const fixedObstacles = getFixedObstacles(workingMode, mainW, mainH);
+      const pt = screenToMainPoint(e.clientX, e.clientY);
+      const dx = pt.x - activeDrag.startPt.x;
+      const dy = pt.y - activeDrag.startPt.y;
+
+      let res;
+      if(activeDrag.kind === "move"){
+        res = computeMove(
+          activeDrag.id,
+          activeDrag.startRect.x + dx,
+          activeDrag.startRect.y + dy,
+          activeDrag.lastValid,
+          workingRects,
+          defsById,
+          fixedObstacles,
+          mainW,
+          mainH
+        );
+      } else {
+        res = computeResize(
+          activeDrag.id,
+          activeDrag.handle,
+          activeDrag.startRect,
+          dx,
+          dy,
+          activeDrag.lastValid,
+          workingRects,
+          defsById,
+          fixedObstacles,
+          mainW,
+          mainH
+        );
+      }
+
+      const nr = res.rect;
+      if(Math.abs(nr.x - activeDrag.startRect.x) > 0.5 ||
+         Math.abs(nr.y - activeDrag.startRect.y) > 0.5 ||
+         Math.abs(nr.w - activeDrag.startRect.w) > 0.5 ||
+         Math.abs(nr.h - activeDrag.startRect.h) > 0.5){
+        activeDrag.changed = true;
+        resetToDefaultPending = false;
+      }
+
+      workingRects[activeDrag.id] = nr;
+      activeDrag.lastValid = { ...nr };
+      applyRectToElement(defsById[activeDrag.id], nr, workingMode);
+      if(activeDrag.id === "throttle") positionSlideKersSlot();
+      updateBoxStyle(activeDrag.id, nr);
+      renderGuides(res.guides);
+      if(res.blockedIds && res.blockedIds.length) flashBlocked(res.blockedIds);
+      else flashBlocked([]);
+      updateEditReadout();
+    }
+
+    function onDragEnd(e){
+      if(!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+      const box = boxEls.get(activeDrag.id);
+      if(box) box.classList.remove("dragging");
+      if(activeDrag.changed){
+        undoStack.push(activeDrag.undoSnap);
+        if(undoStack.length > MAX_UNDO) undoStack.shift();
+        updateUndoButton();
+      }
+      activeDrag = null;
+      renderGuides([]);
+      flashBlocked([]);
+    }
+
+    function undo(){
+      if(!state.layoutEditActive || !undoStack.length) return;
+      workingRects = undoStack.pop();
+      resetToDefaultPending = false;
+      const { w: mainW, h: mainH } = getMainSize();
+      const defs = getModeDefs(workingMode);
+      defs.forEach(def => {
+        if(isItemVisible(def.id) && workingRects[def.id]){
+          applyRectToElement(def, workingRects[def.id], workingMode);
+          updateBoxStyle(def.id, workingRects[def.id]);
+        }
+      });
+      positionSlideKersSlot();
+      updateUndoButton();
+      updateEditReadout();
+      vibrate(10);
+    }
+
+    function resetWorkingToDefault(){
+      if(!state.layoutEditActive) return;
+      undoStack.push(cloneRects(workingRects));
+      if(undoStack.length > MAX_UNDO) undoStack.shift();
+      const { w: mainW, h: mainH } = getMainSize();
+      workingRects = captureNativeRects(workingMode, mainW, mainH);
+      resetToDefaultPending = true;
+      attachModeElements(workingMode, workingRects, mainW, mainH);
+      renderEditBoxes();
+      updateUndoButton();
+      updateEditReadout();
+      vibrate(15);
+    }
+
+    function enterEditMode(){
+      if(state.layoutEditActive) return;
+      clearNativeKersState(true);
+      clearKersAnimTimer();
+      kersDisplacedIds.clear();
+      if(appEl) appEl.classList.remove("kers-animating");
+      if(cal.active) stopCalibration("", "", true);
+      if(curveModal && !curveModal.classList.contains("hidden")) closeCurveModal();
+      releaseAllTransientInputs();
+      cancelReturn();
+      state.dragging = false;
+      state.pointerId = null;
+      phys.grip = false;
+      state.rotation = 0;
+      updateWheelVisual();
+
+      // Close Settings drawer without snapping gyro or flushing mid-edit
+      closeSettingsRename();
+      drawer.classList.add("hidden");
+      backdrop.classList.add("hidden");
+
+      const mode = getMode();
+      workingMode = mode;
+      undoStack = [];
+      selectedId = null;
+      activeDrag = null;
+      resetToDefaultPending = false;
+
+      if(appEl) appEl.classList.add("layout-edit-mode");
+      if(layoutEditBar) layoutEditBar.classList.remove("hidden");
+      if(layoutEditOverlay) layoutEditOverlay.classList.remove("hidden");
+      if(layoutEditModeBadge) layoutEditModeBadge.textContent = "LAYOUT · " + (MODE_BADGES[mode] || mode.toUpperCase());
+
+      state.layoutEditActive = true;
+      updateGyroCircleTransform();
+
+      const { w: mainW, h: mainH } = getMainSize();
+      lastMainSize = { w: mainW, h: mainH };
+
+      if(hasSavedForMode(mode)){
+        workingRects = denormalizeSavedLayout(mode, mainW, mainH, !!state.flipUI) || captureNativeRects(mode, mainW, mainH);
+        fillMissingFromNative(mode, workingRects, mainW, mainH);
+      } else {
+        workingRects = captureNativeRects(mode, mainW, mainH);
+      }
+      const defs = getModeDefs(mode);
+      const fixedObstacles = getFixedObstacles(mode, mainW, mainH);
+      enforceNoOverlap(workingRects, defs, fixedObstacles, mainW, mainH);
+
+      attachModeElements(mode, workingRects, mainW, mainH);
+      updateGridBackground(mainW, mainH);
+      syncSnapButtonsUI();
+      renderEditBoxes();
+      renderGuides([]);
+      updateUndoButton();
+      updateEditReadout();
+      vibrate(15);
+    }
+
+    function exitEditMode(save, silent){
+      if(!state.layoutEditActive) return;
+      const mode = workingMode || getMode();
+      if(save){
+        if(resetToDefaultPending){
+          state.cockpitLayouts[mode] = null;
+        } else {
+          const { w: mainW, h: mainH } = getMainSize();
+          if(mainW > 10 && mainH > 10){
+            const items = normalizeRects(mode, workingRects, mainW, mainH, !!state.flipUI);
+            // Preserve hidden clutch rect if user had saved one earlier
+            if(!isItemVisible("clutch") && state.cockpitLayouts[mode] && state.cockpitLayouts[mode].items && state.cockpitLayouts[mode].items.clutch){
+              items.clutch = deepClone(state.cockpitLayouts[mode].items.clutch);
+            }
+            state.cockpitLayouts[mode] = { items };
+          }
+        }
+        scheduleSaveUserSettings(true);
+      }
+
+      activeDrag = null;
+      selectedId = null;
+      workingMode = null;
+      workingRects = {};
+      undoStack = [];
+      resetToDefaultPending = false;
+      state.layoutEditActive = false;
+
+      if(appEl) appEl.classList.remove("layout-edit-mode");
+      if(layoutEditBar) layoutEditBar.classList.add("hidden");
+      if(layoutEditOverlay) layoutEditOverlay.classList.add("hidden");
+      if(layoutBoxesLayer) layoutBoxesLayer.innerHTML = "";
+      boxEls.clear();
+      renderGuides([]);
+
+      detach();
+      applyGyroLayout(state.gyroMode, true);
+      updateGyroCircleTransform();
+      updateWheelVisual();
+      updateSettingsUI();
+
+      if(save){
+        vibrate(25);
+      } else if(!silent){
+        openDrawer("layout");
+      }
+    }
+
+    function onViewportChange(){
+      const { w: mainW, h: mainH } = getMainSize();
+      if(mainW < 50 || mainH < 50) return;
+      if(state.layoutEditActive && workingMode){
+        const prevW = lastMainSize.w || mainW;
+        const prevH = lastMainSize.h || mainH;
+        const sx = mainW / prevW;
+        const sy = mainH / prevH;
+        const defs = getModeDefs(workingMode);
+        defs.forEach(def => {
+          const r = workingRects[def.id];
+          if(!r) return;
+          workingRects[def.id] = { x: r.x * sx, y: r.y * sy, w: r.w * sx, h: r.h * sy };
+        });
+        enforceNoOverlap(workingRects, defs, getFixedObstacles(workingMode, mainW, mainH), mainW, mainH);
+        attachModeElements(workingMode, workingRects, mainW, mainH);
+        updateGridBackground(mainW, mainH);
+        renderEditBoxes();
+        updateEditReadout();
+        lastMainSize = { w: mainW, h: mainH };
+        return;
+      }
+      if(attachedMode){
+        applyIfSaved();
+      }
+    }
+
+    function setSnapEnabled(on, fromTap){
+      state.layoutSnap = !!on;
+      syncSnapButtonsUI();
+      if(fromTap) vibrate(12);
+      if(!state.isApplyingProfile) scheduleSaveUserSettings(true);
+    }
+
+    function resetModeLayout(mode){
+      if(!MODES.includes(mode)) return;
+      state.cockpitLayouts[mode] = null;
+      if(getMode() === mode){
+        detach();
+        applyGyroLayout(state.gyroMode, true);
+      }
+      updateSettingsUI();
+      scheduleSaveUserSettings(true);
+      vibrate(20);
+    }
+
+    function resetAllLayouts(){
+      MODES.forEach(m => { state.cockpitLayouts[m] = null; });
+      detach();
+      applyGyroLayout(state.gyroMode, true);
+      updateSettingsUI();
+      scheduleSaveUserSettings(true);
+      vibrate(25);
+    }
+
+    function updateSettingsUI(){
+      const mode = getMode();
+      if(layoutSettingsModeBadge){
+        layoutSettingsModeBadge.textContent = (MODE_BADGES[mode] || mode.toUpperCase()) + " MODE";
+      }
+      const customizedModes = MODES.filter(m => hasSavedForMode(m));
+      if(resetCurrentLayoutBtn){
+        resetCurrentLayoutBtn.disabled = !hasSavedForMode(mode);
+        resetCurrentLayoutBtn.textContent = `Reset ${MODE_BADGES[mode] || "Current"}`;
+      }
+      if(resetAllLayoutsBtn){
+        resetAllLayoutsBtn.disabled = customizedModes.length === 0;
+      }
+      if(layoutResetStatus){
+        if(!customizedModes.length){
+          layoutResetStatus.textContent = "Currently using default layout for all modes.";
+        } else {
+          layoutResetStatus.textContent = "Custom layout saved for: " + customizedModes.map(m => MODE_BADGES[m]).join(", ") + ".";
+        }
+      }
+      syncSnapButtonsUI();
+    }
+
+    // Wire events
+    if(customizeLayoutBtn) customizeLayoutBtn.addEventListener("click", enterEditMode);
+    if(layoutMagnetBtn) layoutMagnetBtn.addEventListener("click", ()=> setSnapEnabled(!state.layoutSnap, true));
+    if(layoutUndoBtn) layoutUndoBtn.addEventListener("click", undo);
+    if(layoutResetBtn) layoutResetBtn.addEventListener("click", resetWorkingToDefault);
+    if(layoutCancelBtn) layoutCancelBtn.addEventListener("click", ()=> exitEditMode(false));
+    if(layoutSaveBtn) layoutSaveBtn.addEventListener("click", ()=> exitEditMode(true));
+    if(layoutEditOverlay){
+      layoutEditOverlay.addEventListener("pointerdown", (e)=>{
+        if(e.target === layoutEditOverlay || e.target === layoutGridBg){
+          selectBox(null);
+        }
+      });
+    }
+    layoutSnapBtns.forEach(b => b.addEventListener("click", ()=> setSnapEnabled(b.dataset.snap === "1", true)));
+    if(resetCurrentLayoutBtn) resetCurrentLayoutBtn.addEventListener("click", ()=> resetModeLayout(getMode()));
+    if(resetAllLayoutsBtn) resetAllLayoutsBtn.addEventListener("click", resetAllLayouts);
+
+    updateSettingsUI();
+
+    return {
+      MODES,
+      getMode,
+      isCustomActive,
+      hasSavedForCurrent,
+      sanitizeAllLayouts,
+      cloneLayouts,
+      getSnapStepPct,
+      detach,
+      applyIfSaved,
+      positionSlideKersSlot,
+      applySlideKersState,
+      getThrottleScreenRect,
+      enterEditMode,
+      exitEditMode,
+      undo,
+      onViewportChange,
+      syncSnapButtonsUI,
+      updateSettingsUI
+    };
+  })();
 
   function updateGyroControlsUI(){
     gyroModeBtns.forEach(b => b.classList.toggle("selected", (b.dataset.gyro === "1") === state.gyroMode));
@@ -7859,6 +10578,9 @@
     base.controllerRumbleEnabled = !!state.controllerRumbleEnabled;
     base.controllerRumbleStrength = Math.round(state.controllerRumbleStrength * 100) / 100;
     base.flipUI = !!state.flipUI;
+    base.layoutSnap = !!state.layoutSnap;
+    base.layoutSnapStep = cockpitLayoutApi ? cockpitLayoutApi.getSnapStepPct(state.layoutSnapStep) : 2;
+    base.cockpitLayouts = cockpitLayoutApi ? cockpitLayoutApi.cloneLayouts(state.cockpitLayouts) : { touch: null, gyro: null, "gyro-circle": null };
     base.gyroMode = !!state.gyroMode;
     base.gyroRange = state.gyroRange;
     base.gyroExpo = Math.round(state.gyroExpo * 100) / 100;
@@ -7927,6 +10649,9 @@
   }
 
   function applyUserSettings(rawSettings){
+    if(state.layoutEditActive && cockpitLayoutApi){
+      cockpitLayoutApi.exitEditMode(false, true);
+    }
     if(cal.active){
       stopCalibration("", "", true);
     }
@@ -8096,6 +10821,11 @@
         setControllerMode(false, false);
         setForzaMode(!!merged.forzaMode, false);
       }
+      state.layoutSnap = typeof merged.layoutSnap === "boolean" ? merged.layoutSnap : true;
+      state.layoutSnapStep = cockpitLayoutApi ? cockpitLayoutApi.getSnapStepPct(merged.layoutSnapStep) : 2;
+      state.cockpitLayouts = cockpitLayoutApi
+        ? cockpitLayoutApi.sanitizeAllLayouts(merged.cockpitLayouts)
+        : { touch: null, gyro: null, "gyro-circle": null };
       setFlipUI(!!merged.flipUI, false);
       setGridLock(!!merged.gridLock, false);
       setGyroMode(!!merged.gyroMode, false);
@@ -8103,6 +10833,12 @@
       state.isApplyingProfile = false;
     }
 
+    if(cockpitLayoutApi){
+      cockpitLayoutApi.detach();
+      applyGyroLayout(state.gyroMode, true);
+      cockpitLayoutApi.applyIfSaved();
+      cockpitLayoutApi.updateSettingsUI();
+    }
     sendConfig();
     sendState();
   }
@@ -8821,6 +11557,7 @@
   }
 
   function openDrawer(initialTab){
+    if(state.layoutEditActive) return;
     if(typeof initialTab === "string" && initialTab){
       switchSettingsTab(initialTab);
     } else {
@@ -8830,6 +11567,7 @@
     renderGyroStatus();
     renderGyroLive(performance.now(), true);
     updateFullscreenButtonsUI();
+    if(cockpitLayoutApi) cockpitLayoutApi.updateSettingsUI();
     updateCalVisual(cal.active ? cal.lastCombined : 0, cal.active && cal.lastSpiking, "");
     drawer.classList.remove("hidden");
     backdrop.classList.remove("hidden");

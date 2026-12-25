@@ -1624,6 +1624,13 @@ DEFAULT_USER_SETTINGS: dict = {
     "controllerRumbleStrength": 1.0,
     "keyboardBindings": False,
     "flipUI": False,
+    "layoutSnap": True,
+    "layoutSnapStep": 2,
+    "cockpitLayouts": {
+        "touch": None,
+        "gyro": None,
+        "gyro-circle": None,
+    },
     "gyroMode": False,
     "gyroRange": 180,
     "gyroExpo": 1.3,
