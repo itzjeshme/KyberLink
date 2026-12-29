@@ -284,6 +284,54 @@
   }
   #gear-btn:active{ border-color:var(--amber); color:var(--amber); }
 
+  /* ---------- RPM Shift Lights bar ---------- */
+  #rpm-bar{
+    flex:0 0 auto;
+    height:16px;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    padding:0 12px;
+    background:linear-gradient(180deg, #0d1014 0%, #12151a 100%);
+    border-bottom:1px solid var(--line);
+    z-index:9;
+    min-width:0; overflow:hidden;
+  }
+  #app.layout-edit-mode #rpm-bar{ display:none !important; }
+  .rpm-led{
+    flex:1 1 0; max-width:34px; height:7px; border-radius:999px;
+    background:#1d2229;
+    border:1px solid rgba(255,255,255,0.06);
+    box-shadow:inset 0 1px 2px rgba(0,0,0,0.65);
+    transition:background-color 35ms linear, box-shadow 35ms linear, border-color 35ms linear;
+  }
+  .rpm-led.zone-green.on{
+    background:#27d16c; border-color:#5ef79b;
+    box-shadow:0 0 7px rgba(39,209,108,0.85), inset 0 0 2px rgba(255,255,255,0.45);
+  }
+  .rpm-led.zone-amber.on{
+    background:#f5b301; border-color:#ffe066;
+    box-shadow:0 0 7px rgba(245,179,1,0.85), inset 0 0 2px rgba(255,255,255,0.45);
+  }
+  .rpm-led.zone-red.on{
+    background:#ff2e2e; border-color:#ff8080;
+    box-shadow:0 0 9px rgba(255,46,46,0.92), inset 0 0 2px rgba(255,255,255,0.45);
+  }
+  .rpm-led.shift-flash{
+    background:#ff1e1e; border-color:#ffb3b3;
+    box-shadow:0 0 12px rgba(255,30,30,0.98), 0 0 4px rgba(255,150,150,0.85);
+  }
+  .rpm-led.pit-blue{
+    background:#1ea7ff; border-color:#8fd3ff;
+    box-shadow:0 0 9px rgba(30,167,255,0.95), inset 0 0 2px rgba(255,255,255,0.45);
+  }
+  .rpm-led.pit-amber{
+    background:#ff9d00; border-color:#ffd57a;
+    box-shadow:0 0 9px rgba(255,157,0,0.95), inset 0 0 2px rgba(255,255,255,0.45);
+  }
+  @media (max-height:400px){
+    #rpm-bar{ height:14px; gap:4px; }
+    .rpm-led{ height:6px; }
+  }
+
   /* ---------- Main control surface ---------- */
   #main{ flex:1 1 auto; display:flex; min-height:0; position:relative; }
 
@@ -1442,6 +1490,10 @@
   #controller-status.ctrl-ok{ color:var(--green-glow); }
   #controller-status.ctrl-warn{ color:var(--amber); }
   #controller-status.ctrl-bad{ color:var(--red-glow); }
+  #rpm-options{ margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  #rpm-status.rpm-ok{ color:var(--green-glow); }
+  #rpm-status.rpm-warn{ color:var(--amber); }
+  #rpm-status.rpm-bad{ color:var(--red-glow); }
   #ffb-options{ margin-top:12px; }
   .ffb-gap{ margin-top:16px; }
   .slider-head{ display:flex; align-items:baseline; justify-content:space-between; }
@@ -2374,6 +2426,8 @@
     </div>
   </div>
 
+  <div id="rpm-bar" class="hidden" aria-label="RPM Shift Lights" role="status"></div>
+
   <div id="layout-edit-bar" class="hidden" role="toolbar" aria-label="Cockpit Layout Editor Toolbar">
     <div class="layout-bar-left">
       <span id="layout-edit-mode-badge" class="layout-bar-badge">LAYOUT · TOUCH</span>
@@ -2667,7 +2721,7 @@
           <section id="settings-panel-general" class="settings-panel" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-panel="general">
             <div class="settings-panel-head">
               <h2 class="settings-panel-title">General</h2>
-              <span class="settings-panel-sub">Profile, server connection, and game mode</span>
+              <span class="settings-panel-sub">Profile, server connection, game mode, and RPM lights</span>
             </div>
 
             <div class="drawer-row">
@@ -2732,6 +2786,43 @@
               </div>
               <div id="controller-status" class="hint-text"></div>
               <div id="game-mode-hint" class="hint-text">Standard vJoy wheel mode using custom PC key bindings under <span style="color:var(--amber)">Buttons Grid</span>.</div>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">RPM lights</span>
+              <div class="mode-toggle-row">
+                <span class="mode-label">RPM LIGHTS</span>
+                <div class="mode-toggle-group" id="rpm-lights-group">
+                  <button type="button" class="mode-toggle-btn selected" data-rpm="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn" data-rpm="1">ON</button>
+                </div>
+              </div>
+              <div id="rpm-options" class="hidden">
+                <div class="mode-toggle-row">
+                  <span class="mode-label">PATTERN</span>
+                  <div class="mode-toggle-group" id="rpm-pattern-group">
+                    <button type="button" class="mode-toggle-btn selected" data-rpm-pattern="ltr">Left-to-right</button>
+                    <button type="button" class="mode-toggle-btn" data-rpm-pattern="symmetric">Symmetric</button>
+                  </div>
+                </div>
+                <div class="mode-toggle-row">
+                  <span class="mode-label">LED COUNT</span>
+                  <div class="mode-toggle-group" id="rpm-count-group">
+                    <button type="button" class="mode-toggle-btn" data-rpm-count="9">9</button>
+                    <button type="button" class="mode-toggle-btn" data-rpm-count="11">11</button>
+                    <button type="button" class="mode-toggle-btn selected" data-rpm-count="15">15</button>
+                    <button type="button" class="mode-toggle-btn" data-rpm-count="21">21</button>
+                  </div>
+                </div>
+                <div class="mode-toggle-row">
+                  <span class="mode-label">SHIFT FLASH</span>
+                  <div class="mode-toggle-group" id="rpm-shift-group">
+                    <button type="button" class="mode-toggle-btn" data-rpm-shift="0">OFF</button>
+                    <button type="button" class="mode-toggle-btn selected" data-rpm-shift="1">ON</button>
+                  </div>
+                </div>
+              </div>
+              <div id="rpm-status" class="hint-text"></div>
             </div>
           </section>
 
@@ -3354,6 +3445,10 @@
       controllerMode: false,
       controllerRumbleEnabled: true,
       controllerRumbleStrength: 1.0,
+      rpmLights: false,
+      rpmPattern: "ltr",
+      rpmLedCount: 15,
+      rpmShiftFlash: true,
       flipUI: false,
       gyroMode: false,
       gyroRange: 180,
@@ -3492,6 +3587,20 @@
     controllerMode: false, // true = virtual Xbox 360 controller via ViGEmBus
     controllerRumbleEnabled: true,
     controllerRumbleStrength: 1.0,
+    rpmLights: false,
+    rpmPattern: "ltr",
+    rpmLedCount: 15,
+    rpmShiftFlash: true,
+    rpmActive: false,
+    rpmPct: 0,
+    rpmNative: false,
+    rpmShift: false,
+    rpmPit: false,
+    rpmValue: 0,
+    rpmMax: 0,
+    rpmSource: "",
+    rpmPorts: [],
+    rpmSkipped: [],
     controllerAvailable: null,
     controllerAttached: false,
     controllerBackend: "",
@@ -3629,6 +3738,13 @@
   const controllerRumbleReadout = $("controller-rumble-readout");
   const controllerRumbleResetBtn = $("controller-rumble-reset-btn");
   const controllerStatusEl  = $("controller-status");
+  const rpmBarEl            = $("rpm-bar");
+  const rpmLightsBtns       = [...document.querySelectorAll("#rpm-lights-group .mode-toggle-btn")];
+  const rpmOptionsEl        = $("rpm-options");
+  const rpmPatternBtns      = [...document.querySelectorAll("#rpm-pattern-group .mode-toggle-btn")];
+  const rpmCountBtns        = [...document.querySelectorAll("#rpm-count-group .mode-toggle-btn")];
+  const rpmShiftBtns        = [...document.querySelectorAll("#rpm-shift-group .mode-toggle-btn")];
+  const rpmStatusEl         = $("rpm-status");
   const appEl          = $("app");
   const mainEl         = $("main");
   const flipUiBtns     = [...document.querySelectorAll("#flip-ui-group .mode-toggle-btn")];
@@ -6686,9 +6802,11 @@
       setConnUI(true, false);
       state.ffbAvailable = null; state.ffbSeen = false;
       state.controllerAvailable = null; state.controllerAttached = false;
+      state.rpmActive = false; state.rpmSource = ""; state.rpmPorts = []; state.rpmSkipped = [];
       sendConfig();                       // tell the PC which mode we're in
       renderFfbStatus();
       renderControllerStatus();
+      renderRpmStatus();
       if(state.currentUsername){
         if(state.dirtyWhileOffline){
           flushSaveUserSettings();
@@ -6717,8 +6835,10 @@
       }
       setConnUI(false, false);
       haptics.silence();
+      resetRpmRuntimeState();
       renderFfbStatus();
       renderControllerStatus();
+      renderRpmStatus();
       scheduleReconnect();
     };
     ws.onmessage = (ev)=>{
@@ -7323,6 +7443,7 @@
         forza: state.forzaMode && !state.controllerMode,
         controller: state.controllerMode,
         controller_rumble: state.controllerRumbleEnabled,
+        rpm_lights: !!state.rpmLights,
         keyboard_bindings: !!state.keyboardBindings,
         ffb_effects: state.ffbEffects,
         ffb_effect_intensities: state.ffbEffectIntensities
@@ -7629,6 +7750,247 @@
       vibrate(15);
     });
   }
+
+  /* ====================================================
+     RPM SHIFT LIGHTS BAR (Fanaleds-style telemetry)
+     ==================================================== */
+  const RPM_SWEEP_START = 0.60;
+  const RPM_SWEEP_END   = 0.95;
+  const RPM_FLASH_MS    = 150;
+  const RPM_PIT_MS      = 200;
+  const RPM_PREVIEW_MS  = 900;
+  const RPM_LED_COUNTS  = new Set([9, 11, 15, 21]);
+  let rpmLedEls = [];
+  let rpmRafId = null;
+  let rpmPreviewStart = 0;
+
+  function sanitizeRpmPattern(val){
+    return val === "symmetric" ? "symmetric" : "ltr";
+  }
+
+  function sanitizeRpmLedCount(val){
+    const n = parseInt(val, 10);
+    return RPM_LED_COUNTS.has(n) ? n : 15;
+  }
+
+  function buildRpmLeds(){
+    if(!rpmBarEl) return;
+    const count = sanitizeRpmLedCount(state.rpmLedCount);
+    const pattern = sanitizeRpmPattern(state.rpmPattern);
+    const totalSteps = pattern === "symmetric" ? Math.ceil(count / 2) : count;
+    rpmBarEl.innerHTML = "";
+    rpmLedEls = [];
+    for(let i = 0; i < count; i++){
+      const el = document.createElement("span");
+      const step = pattern === "symmetric" ? Math.min(i, count - 1 - i) : i;
+      const ratio = (step + 1) / totalSteps;
+      const zone = ratio <= 0.50 ? "zone-green" : (ratio <= 0.80 ? "zone-amber" : "zone-red");
+      el.className = "rpm-led " + zone;
+      el.dataset.step = String(step);
+      el.dataset.idx = String(i);
+      rpmBarEl.appendChild(el);
+      rpmLedEls.push(el);
+    }
+    rpmBarEl.dataset.totalSteps = String(totalSteps);
+  }
+
+  function renderRpmStatus(){
+    if(!rpmStatusEl) return;
+    if(!state.rpmLights){
+      rpmStatusEl.textContent = "";
+      rpmStatusEl.className = "hint-text";
+      return;
+    }
+    let text, cls = "warn";
+    if(!state.wsConnected){
+      text = "Not connected to the PC.";
+    } else if(state.rpmActive){
+      const maxTxt = state.rpmMax > 0 ? state.rpmMax : "—";
+      text = `Live · ${state.rpmSource || "Game"} (${state.rpmValue} / ${maxTxt} RPM)`;
+      cls = "ok";
+    } else {
+      text = "Waiting for game telemetry (AC/ACC SHM, Forza :5300, F1 :20777, DiRT :30500, OutGauge :4444/:30000).";
+    }
+    if(state.wsConnected && Array.isArray(state.rpmSkipped) && state.rpmSkipped.length > 0){
+      text += " Skipped UDP ports: " + state.rpmSkipped.join(", ") + ".";
+    }
+    rpmStatusEl.textContent = text;
+    rpmStatusEl.className = "hint-text rpm-" + cls;
+  }
+
+  function renderRpmBar(now){
+    if(!rpmBarEl || !state.rpmLights) return;
+    const t = typeof now === "number" ? now : performance.now();
+    const totalSteps = parseInt(rpmBarEl.dataset.totalSteps || "1", 10) || 1;
+    const previewActive = rpmPreviewStart > 0 && (t - rpmPreviewStart) < RPM_PREVIEW_MS;
+
+    let litSteps = 0;
+    let flashAll = false;
+    let pitPhase = -1;
+
+    if(previewActive){
+      const elapsed = t - rpmPreviewStart;
+      if(elapsed < 420){
+        litSteps = Math.round((elapsed / 420) * totalSteps);
+      } else if(elapsed < 680){
+        litSteps = totalSteps;
+        if(state.rpmShiftFlash && Math.floor((elapsed - 420) / 130) % 2 === 0){
+          flashAll = true;
+        }
+      } else {
+        const back = 1 - ((elapsed - 680) / (RPM_PREVIEW_MS - 680));
+        litSteps = Math.max(0, Math.round(back * totalSteps));
+      }
+    } else if(rpmPreviewStart > 0){
+      rpmPreviewStart = 0;
+    }
+
+    if(!previewActive && state.rpmActive){
+      if(state.rpmShift && state.rpmShiftFlash){
+        litSteps = totalSteps;
+        flashAll = (Math.floor(t / RPM_FLASH_MS) % 2) === 0;
+      } else if(state.rpmPit){
+        pitPhase = Math.floor(t / RPM_PIT_MS) % 2;
+      } else {
+        const pct = clamp(state.rpmPct || 0, 0, 1);
+        const fill = state.rpmNative
+          ? pct
+          : clamp((pct - RPM_SWEEP_START) / (RPM_SWEEP_END - RPM_SWEEP_START), 0, 1);
+        litSteps = Math.round(fill * totalSteps);
+      }
+    }
+
+    for(let i = 0; i < rpmLedEls.length; i++){
+      const el = rpmLedEls[i];
+      const step = parseInt(el.dataset.step || "0", 10);
+      const isFlash = flashAll;
+      const isPitBlue = pitPhase >= 0 && ((i + pitPhase) % 2 === 0);
+      const isPitAmber = pitPhase >= 0 && ((i + pitPhase) % 2 === 1);
+      const isOn = !isFlash && pitPhase < 0 && step < litSteps;
+      el.classList.toggle("on", isOn);
+      el.classList.toggle("shift-flash", isFlash);
+      el.classList.toggle("pit-blue", isPitBlue);
+      el.classList.toggle("pit-amber", isPitAmber);
+    }
+  }
+
+  function needsRpmAnim(now){
+    if(!state.rpmLights) return false;
+    if(rpmPreviewStart > 0 && (now - rpmPreviewStart) < RPM_PREVIEW_MS) return true;
+    if(state.rpmActive && ((state.rpmShift && state.rpmShiftFlash) || state.rpmPit)) return true;
+    return false;
+  }
+
+  function rpmAnimTick(now){
+    rpmRafId = null;
+    renderRpmBar(now);
+    if(needsRpmAnim(now)){
+      rpmRafId = requestAnimationFrame(rpmAnimTick);
+    }
+  }
+
+  function syncRpmAnimLoop(){
+    const now = performance.now();
+    renderRpmBar(now);
+    if(needsRpmAnim(now)){
+      if(rpmRafId === null) rpmRafId = requestAnimationFrame(rpmAnimTick);
+    } else if(rpmRafId !== null){
+      cancelAnimationFrame(rpmRafId);
+      rpmRafId = null;
+    }
+  }
+
+  function triggerRpmPreview(){
+    if(!state.rpmLights) return;
+    rpmPreviewStart = performance.now();
+    syncRpmAnimLoop();
+  }
+
+  function resetRpmRuntimeState(){
+    state.rpmActive = false;
+    state.rpmPct = 0;
+    state.rpmNative = false;
+    state.rpmShift = false;
+    state.rpmPit = false;
+    state.rpmValue = 0;
+    state.rpmMax = 0;
+    state.rpmSource = "";
+    state.rpmPorts = [];
+    state.rpmSkipped = [];
+    syncRpmAnimLoop();
+  }
+
+  function setRpmLights(on, fromTap){
+    const next = !!on;
+    const prevVisible = rpmBarEl ? !rpmBarEl.classList.contains("hidden") : false;
+    state.rpmLights = next;
+    rpmLightsBtns.forEach(b => b.classList.toggle("selected", (b.dataset.rpm === "1") === next));
+    if(rpmOptionsEl) rpmOptionsEl.classList.toggle("hidden", !next);
+    if(rpmBarEl) rpmBarEl.classList.toggle("hidden", !next);
+    if(!next){
+      rpmPreviewStart = 0;
+      resetRpmRuntimeState();
+    } else {
+      buildRpmLeds();
+      if(fromTap) triggerRpmPreview();
+      else syncRpmAnimLoop();
+    }
+    renderRpmStatus();
+    if(prevVisible !== next){
+      handleViewportResize();
+    }
+    if(fromTap && next) vibrate(15);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendConfig();
+    }
+  }
+
+  function setRpmPattern(pattern, fromTap){
+    state.rpmPattern = sanitizeRpmPattern(pattern);
+    rpmPatternBtns.forEach(b => b.classList.toggle("selected", b.dataset.rpmPattern === state.rpmPattern));
+    buildRpmLeds();
+    if(fromTap && state.rpmLights){
+      triggerRpmPreview();
+      vibrate(15);
+    } else {
+      syncRpmAnimLoop();
+    }
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+    }
+  }
+
+  function setRpmLedCount(count, fromTap){
+    state.rpmLedCount = sanitizeRpmLedCount(count);
+    rpmCountBtns.forEach(b => b.classList.toggle("selected", parseInt(b.dataset.rpmCount, 10) === state.rpmLedCount));
+    buildRpmLeds();
+    if(fromTap && state.rpmLights){
+      triggerRpmPreview();
+      vibrate(15);
+    } else {
+      syncRpmAnimLoop();
+    }
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+    }
+  }
+
+  function setRpmShiftFlash(on, fromTap){
+    state.rpmShiftFlash = !!on;
+    rpmShiftBtns.forEach(b => b.classList.toggle("selected", (b.dataset.rpmShift === "1") === state.rpmShiftFlash));
+    syncRpmAnimLoop();
+    if(fromTap) vibrate(15);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+    }
+  }
+
+  rpmLightsBtns.forEach(b => b.addEventListener("click", ()=> setRpmLights(b.dataset.rpm === "1", true)));
+  rpmPatternBtns.forEach(b => b.addEventListener("click", ()=> setRpmPattern(b.dataset.rpmPattern, true)));
+  rpmCountBtns.forEach(b => b.addEventListener("click", ()=> setRpmLedCount(b.dataset.rpmCount, true)));
+  rpmShiftBtns.forEach(b => b.addEventListener("click", ()=> setRpmShiftFlash(b.dataset.rpmShift === "1", true)));
+  buildRpmLeds();
 
   /* ====================================================
      STEERING WHEEL CALIBRATION — sweep ±max with FFB spike detection
@@ -10620,6 +10982,10 @@
     base.controllerMode = !!state.controllerMode;
     base.controllerRumbleEnabled = !!state.controllerRumbleEnabled;
     base.controllerRumbleStrength = Math.round(state.controllerRumbleStrength * 100) / 100;
+    base.rpmLights = !!state.rpmLights;
+    base.rpmPattern = sanitizeRpmPattern(state.rpmPattern);
+    base.rpmLedCount = sanitizeRpmLedCount(state.rpmLedCount);
+    base.rpmShiftFlash = !!state.rpmShiftFlash;
     base.flipUI = !!state.flipUI;
     base.layoutSnap = !!state.layoutSnap;
     base.layoutSnapStep = cockpitLayoutApi ? cockpitLayoutApi.getSnapStepPct(state.layoutSnapStep) : 2;
@@ -10850,6 +11216,10 @@
       if(controllerRumbleReadout) controllerRumbleReadout.textContent = rmbPct + "%";
       state.controllerRumbleStrength = rmbPct / 100;
       setControllerRumbleEnabled(typeof merged.controllerRumbleEnabled === "boolean" ? merged.controllerRumbleEnabled : true, false);
+      setRpmPattern(merged.rpmPattern, false);
+      setRpmLedCount(merged.rpmLedCount, false);
+      setRpmShiftFlash(typeof merged.rpmShiftFlash === "boolean" ? merged.rpmShiftFlash : true, false);
+      setRpmLights(!!merged.rpmLights, false);
 
       renderAllCustomButtons();
       buildCustomConfigUI();
@@ -11410,6 +11780,36 @@
       if(!state.controllerMode || !state.controllerRumbleEnabled) return;
       const v = clamp(+m.v || 0, 0, 1);
       haptics.set(clamp(v * state.controllerRumbleStrength, 0, 1));
+    } else if(m.type === "rpm_status"){
+      state.rpmActive = !!m.active;
+      state.rpmSource = typeof m.source === "string" ? m.source : "";
+      state.rpmPorts = Array.isArray(m.ports) ? m.ports : [];
+      state.rpmSkipped = Array.isArray(m.skipped) ? m.skipped : [];
+      if(!state.rpmActive){
+        state.rpmPct = 0;
+        state.rpmShift = false;
+        state.rpmPit = false;
+        state.rpmValue = 0;
+        state.rpmMax = 0;
+        syncRpmAnimLoop();
+      }
+      renderRpmStatus();
+    } else if(m.type === "rpm"){
+      if(!state.rpmLights) return;
+      const prevActive = state.rpmActive;
+      const prevVal = state.rpmValue;
+      state.rpmActive = !!m.active;
+      state.rpmValue = Number.isFinite(+m.rpm) ? Math.max(0, Math.round(+m.rpm)) : 0;
+      state.rpmMax = Number.isFinite(+m.max) ? Math.max(0, Math.round(+m.max)) : 0;
+      state.rpmPct = Number.isFinite(+m.pct) ? clamp(+m.pct, 0, 1) : 0;
+      state.rpmNative = !!m.native;
+      state.rpmShift = !!m.shift;
+      state.rpmPit = !!m.pit;
+      if(typeof m.src === "string" && m.src) state.rpmSource = m.src;
+      syncRpmAnimLoop();
+      if(prevActive !== state.rpmActive || (rpmStatusEl && Math.abs(prevVal - state.rpmValue) >= 25)){
+        renderRpmStatus();
+      }
     } else if(m.type === "users_list"){
       state.knownUsers = Array.isArray(m.users) ? m.users.filter(u => typeof u === "string") : [];
       renderUserChips();

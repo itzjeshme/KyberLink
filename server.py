@@ -47,6 +47,7 @@ import http.server
 import json
 import math
 import os
+import select
 import shutil
 import socket
 import ssl
@@ -119,6 +120,16 @@ FORZA_HANDBRAKE_AXIS = "RZ"     # AxisIndex 5, Invert=0
 # Controller Mode — virtual Xbox 360 gamepad via ViGEmBus (ViGEmClient.dll or vgamepad fallback)
 CONTROLLER_MODE_DEFAULT = False
 VIGEM_CONNECT_RETRY_S = 5.0     # matches x360ce ConnectRetryMs = 5000
+
+# RPM Lights telemetry (auto-detected simultaneously; Fanaleds-compatible formats)
+RPM_HZ = 60                     # telemetry poll & WebSocket stream rate when enabled
+RPM_UDP_HOST = "0.0.0.0"
+RPM_FORZA_PORT = 5300           # Forza Horizon 4/5 & Motorsport Data Out (Dash)
+RPM_F1_PORT = 20777             # Codemasters / EA F1 2019-2025 UDP
+RPM_DIRT_PORT = 30500           # DiRT Rally 2.0 / Codemasters OutSim UDP
+RPM_OUTGAUGE_PORTS = (4444, 30000)  # BeamNG.drive (4444) & LFS/Fanaleds (30000)
+RPM_STALE_S = 1.0               # treat UDP source as idle after 1s without packets
+RPM_SHIFT_RATIO = 0.95          # Fanaleds default shift threshold (95% of max RPM)
 
 OUTPUT_HZ = 120             # how often vJoy is updated (phone sends at 60Hz)
 
@@ -1622,6 +1633,10 @@ DEFAULT_USER_SETTINGS: dict = {
     "controllerMode": False,
     "controllerRumbleEnabled": True,
     "controllerRumbleStrength": 1.0,
+    "rpmLights": False,
+    "rpmPattern": "ltr",
+    "rpmLedCount": 15,
+    "rpmShiftFlash": True,
     "keyboardBindings": False,
     "flipUI": False,
     "layoutSnap": True,
@@ -1964,6 +1979,9 @@ class ControllerState:
         self.xbox_buttons = {}    # button name -> bool
         self.rumble_text = ""
         self.rumble_short = ""
+        # RPM lights telemetry
+        self.rpm_enabled = False
+        self.rpm_text = ""
         self.pedal_direct = False
         # Active user profile
         self.current_user = None
@@ -2276,6 +2294,419 @@ async def ffb_loop():
 
 
 # =====================================================================
+# RPM lights telemetry — Fanaleds-compatible shared memory & UDP parsers
+# =====================================================================
+
+_FILE_MAP_READ = 0x0004
+_F1_HEADER_LAYOUTS = {
+    # Verified from FanaLEDs.exe (FUN_00441f20..FUN_00444690):
+    # format: (header_size, packet_id_off, player_idx_off, pkt6_stride, pkt7_stride)
+    2019: (23, 5, 22, 66, 56),
+    2020: (24, 5, 22, 58, 60),
+    2021: (24, 5, 22, 60, 47),
+    2022: (24, 5, 22, 60, 47),
+    2023: (29, 6, 27, 60, 55),
+    2024: (29, 6, 27, 60, 55),
+    2025: (29, 6, 27, 60, 55),
+}
+_F1_MAX_CARS = 22
+_OUTGAUGE_DL_SHIFT = 0x0001
+_OUTGAUGE_DL_PITSPEED = 0x0008
+
+
+def _read_win_shm(name: str, size: int) -> bytes | None:
+    """Read-only snapshot of an existing Windows named shared memory block (never creates one)."""
+    if os.name != "nt":
+        return None
+    k32 = ctypes.windll.kernel32
+    k32.OpenFileMappingW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+    k32.OpenFileMappingW.restype = wintypes.HANDLE
+    k32.MapViewOfFile.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, ctypes.c_size_t]
+    k32.MapViewOfFile.restype = ctypes.c_void_p
+    k32.UnmapViewOfFile.argtypes = [ctypes.c_void_p]
+    k32.UnmapViewOfFile.restype = wintypes.BOOL
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    k32.CloseHandle.restype = wintypes.BOOL
+
+    handle = k32.OpenFileMappingW(_FILE_MAP_READ, False, name)
+    if not handle:
+        return None
+    view = None
+    try:
+        view = k32.MapViewOfFile(handle, _FILE_MAP_READ, 0, 0, size)
+        if not view:
+            return None
+        return ctypes.string_at(view, size)
+    except Exception:
+        return None
+    finally:
+        if view:
+            k32.UnmapViewOfFile(view)
+        k32.CloseHandle(handle)
+
+
+def _normalize_rpm_sample(
+    source: str,
+    rpm: float,
+    max_rpm: float,
+    gear: int = 0,
+    max_gears: int = 0,
+    pit: bool = False,
+    active: bool = True,
+    native_pct: bool = False,
+    pct_override: float | None = None,
+    shift_override: bool = False,
+) -> dict:
+    if not active:
+        return {
+            "active": False, "rpm": 0, "max": 0, "pct": 0.0,
+            "native": False, "shift": False, "pit": False, "gear": 0, "src": source,
+        }
+    if not math.isfinite(rpm) or rpm < 0.0:
+        rpm = 0.0
+    if not math.isfinite(max_rpm) or max_rpm < 0.0:
+        max_rpm = 0.0
+    if pct_override is not None and math.isfinite(pct_override):
+        pct = _clamp(pct_override, 0.0, 1.0)
+    elif max_rpm > 1000.0:
+        pct = _clamp(rpm / max_rpm, 0.0, 1.0)
+    else:
+        pct = 0.0
+    top_gear = max_gears > 0 and gear >= max_gears
+    shift = False
+    if not top_gear:
+        if shift_override:
+            shift = True
+        elif native_pct and pct >= RPM_SHIFT_RATIO:
+            shift = True
+        elif max_rpm > 1000.0 and rpm >= max_rpm * RPM_SHIFT_RATIO:
+            shift = True
+    return {
+        "active": True,
+        "rpm": int(round(rpm)),
+        "max": int(round(max_rpm)),
+        "pct": round(pct, 4),
+        "native": bool(native_pct),
+        "shift": bool(shift),
+        "pit": bool(pit),
+        "gear": int(gear),
+        "src": source,
+    }
+
+
+def read_ac_shared_memory() -> dict | None:
+    """Read Assetto Corsa / ACC shared memory (acpmf_physics, acpmf_static, acpmf_graphics)."""
+    phys = _read_win_shm("acpmf_physics", 252)
+    static = _read_win_shm("acpmf_static", 0x1A0)
+    gfx = _read_win_shm("acpmf_graphics", 8)
+    if phys is None or static is None or gfx is None:
+        return None
+    status = struct.unpack_from("<i", gfx, 4)[0]
+    if status in (0, 3):  # AC_OFF or AC_PAUSE (matches FUN_0043fa20)
+        return _normalize_rpm_sample("AC / ACC", 0.0, 0.0, active=False)
+    ac_gear = struct.unpack_from("<i", phys, 0x10)[0]
+    rpm = float(struct.unpack_from("<i", phys, 0x14)[0])
+    pit = struct.unpack_from("<i", phys, 0xF8)[0] > 0
+    max_rpm = float(struct.unpack_from("<i", static, 0x19C)[0])
+    # AC gear: 0=R, 1=N, 2=1st... -> normalize to -1=R, 0=N, 1=1st...
+    gear = ac_gear - 1
+    return _normalize_rpm_sample("AC / ACC", rpm, max_rpm, gear=gear, pit=pit, active=True)
+
+
+def parse_forza_packet(data: bytes) -> dict | None:
+    """Parse Forza Horizon 4/5 (324B) & Forza Motorsport 7/2023 (311B/331B) UDP Dash packets."""
+    n = len(data)
+    if n not in (311, 324, 331) and n < 232:
+        return None
+    is_race_on = struct.unpack_from("<i", data, 0)[0]
+    max_rpm = struct.unpack_from("<f", data, 8)[0]
+    rpm = struct.unpack_from("<f", data, 16)[0]
+    if not (math.isfinite(max_rpm) and math.isfinite(rpm)):
+        return None
+    if max_rpm < 0.0 or max_rpm > 30000.0 or rpm < 0.0 or rpm > 30000.0:
+        return None
+    source = "Forza Horizon" if n == 324 else "Forza Motorsport"
+    if is_race_on == 0:
+        return _normalize_rpm_sample(source, 0.0, 0.0, active=False)
+    gear = 0
+    if n == 324:
+        raw_gear = data[0xF4 + 0x4B]
+        gear = -1 if raw_gear == 0 else (0 if raw_gear == 11 else int(raw_gear))
+    elif n in (311, 331):
+        raw_gear = data[0xE8 + 0x4B]
+        gear = -1 if raw_gear == 0 else (0 if raw_gear == 11 else int(raw_gear))
+    return _normalize_rpm_sample(source, rpm, max_rpm, gear=gear, active=True)
+
+
+def parse_outgauge_packet(data: bytes, peak_state: dict) -> dict | None:
+    """Parse LFS / BeamNG.drive OutGauge UDP packets (92 or 96 bytes)."""
+    if len(data) not in (92, 96):
+        return None
+    car = data[4:8].split(b"\x00", 1)[0].decode("ascii", errors="ignore").strip()
+    raw_gear = data[10]
+    rpm = struct.unpack_from("<f", data, 16)[0]
+    show_lights = struct.unpack_from("<I", data, 44)[0]
+    if not math.isfinite(rpm) or rpm < 0.0 or rpm > 30000.0:
+        return None
+    if peak_state.get("car") != car:
+        peak_state["car"] = car
+        peak_state["max_rpm"] = 7000.0
+    if rpm > peak_state["max_rpm"]:
+        peak_state["max_rpm"] = rpm * 1.02
+    gear = raw_gear - 1  # OutGauge: 0=R, 1=N, 2=1st...
+    shift_flag = bool(show_lights & _OUTGAUGE_DL_SHIFT)
+    pit_flag = bool(show_lights & _OUTGAUGE_DL_PITSPEED)
+    return _normalize_rpm_sample(
+        "OutGauge", rpm, peak_state["max_rpm"],
+        gear=gear, pit=pit_flag, active=True, shift_override=shift_flag,
+    )
+
+
+def parse_dirt_packet(data: bytes) -> dict | None:
+    """Parse Codemasters DiRT Rally 2.0 / GRID OutSim UDP packets (FUN_00441720)."""
+    n = len(data)
+    if n < 152:
+        return None
+    if struct.unpack_from("<H", data, 0)[0] in _F1_HEADER_LAYOUTS:
+        return None
+    raw_gear = struct.unpack_from("<f", data, 0x84)[0]
+    raw_rpm = struct.unpack_from("<f", data, 0x94)[0]
+    if not (math.isfinite(raw_gear) and math.isfinite(raw_rpm)):
+        return None
+    scale = 1.0 if n in (0x118, 0x509) else 10.0
+    rpm = raw_rpm * scale
+    max_rpm = 0.0
+    if n >= 0x100:
+        raw_max = struct.unpack_from("<f", data, 0xFC)[0]
+        if math.isfinite(raw_max):
+            max_rpm = raw_max * scale
+    if rpm < 0.0 or rpm > 30000.0 or max_rpm < 0.0 or max_rpm > 30000.0:
+        return None
+    g_int = int(round(raw_gear))
+    if n == 0x118:
+        gear = g_int - 1
+    else:
+        gear = -1 if g_int == 10 else g_int
+    return _normalize_rpm_sample("DiRT / OutSim", rpm, max_rpm, gear=gear, active=True)
+
+
+def parse_f1_packet(data: bytes, f1_state: dict) -> dict | None:
+    """Parse Codemasters / EA F1 2019-2025 UDP Packet 6 (CarTelemetry) and Packet 7 (CarStatus)."""
+    if len(data) < 23:
+        return None
+    pkt_fmt = struct.unpack_from("<H", data, 0)[0]
+    layout = _F1_HEADER_LAYOUTS.get(pkt_fmt)
+    if layout is None:
+        return None
+    hdr_size, pid_off, idx_off, p6_stride, p7_stride = layout
+    if len(data) < hdr_size:
+        return None
+    pkt_id = data[pid_off]
+    player_idx = data[idx_off]
+    if player_idx >= _F1_MAX_CARS:
+        return None
+    if f1_state.get("format") != pkt_fmt:
+        f1_state["format"] = pkt_fmt
+        f1_state["max_rpm"] = 0.0
+        f1_state["max_gears"] = 0
+        f1_state["pit"] = False
+    if pkt_id == 7:
+        base = hdr_size + player_idx * p7_stride
+        if len(data) < base + 22:
+            return None
+        f1_state["pit"] = data[base + 4] == 1
+        f1_state["max_rpm"] = float(struct.unpack_from("<H", data, base + 17)[0])
+        f1_state["max_gears"] = int(data[base + 21])
+        return None
+    if pkt_id == 6:
+        base = hdr_size + player_idx * p6_stride
+        if len(data) < base + 20:
+            return None
+        gear = struct.unpack_from("<b", data, base + 15)[0]
+        rpm = float(struct.unpack_from("<H", data, base + 16)[0])
+        rev_pct = float(data[base + 19])
+        pct = _clamp(rev_pct / 100.0, 0.0, 1.0)
+        return _normalize_rpm_sample(
+            f"F1 {pkt_fmt}",
+            rpm,
+            f1_state.get("max_rpm", 0.0),
+            gear=gear,
+            max_gears=f1_state.get("max_gears", 0),
+            pit=bool(f1_state.get("pit", False)),
+            active=True,
+            native_pct=True,
+            pct_override=pct,
+        )
+    return None
+
+
+class RpmTelemetryEngine:
+    """Simultaneously polls AC/ACC shared memory and listens on standard sim-racing UDP ports."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._stop = threading.Event()
+        self._thread = None
+        self._sockets: dict[socket.socket, str] = {}
+        self.bound_ports: list[int] = []
+        self.skipped_ports: list[str] = []
+        self._last_udp_sample: dict | None = None
+        self._last_udp_time: float = 0.0
+        self._outgauge_peak: dict = {}
+        self._f1_state: dict = {}
+
+    def start(self) -> None:
+        port_specs = [
+            (RPM_FORZA_PORT, "forza"),
+            (RPM_F1_PORT, "f1"),
+            (RPM_DIRT_PORT, "dirt"),
+            *((p, "outgauge") for p in RPM_OUTGAUGE_PORTS),
+        ]
+        seen = set()
+        for port, kind in port_specs:
+            if port in seen:
+                continue
+            seen.add(port)
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            try:
+                sock.bind((RPM_UDP_HOST, port))
+                sock.setblocking(False)
+                self._sockets[sock] = kind
+                self.bound_ports.append(port)
+            except OSError as exc:
+                sock.close()
+                note = f"{port} ({exc.strerror or exc})"
+                self.skipped_ports.append(note)
+                print(f"  [!] RPM UDP port {note} unavailable — skipped")
+        if self._sockets:
+            self._stop.clear()
+            self._thread = threading.Thread(target=self._udp_loop, name="rpm-udp", daemon=True)
+            self._thread.start()
+
+    def close(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=1.0)
+            self._thread = None
+        for sock in list(self._sockets):
+            try:
+                sock.close()
+            except Exception:
+                pass
+        self._sockets.clear()
+
+    def _udp_loop(self) -> None:
+        socks = list(self._sockets.keys())
+        while not self._stop.is_set() and socks:
+            try:
+                readable, _, _ = select.select(socks, [], [], 0.25)
+            except (OSError, ValueError):
+                break
+            for sock in readable:
+                kind = self._sockets.get(sock)
+                latest_sample = None
+                while True:
+                    try:
+                        data, _ = sock.recvfrom(2048)
+                    except BlockingIOError:
+                        break
+                    except OSError:
+                        break
+                    if not controller.rpm_enabled:
+                        continue
+                    sample = self._parse_udp(kind, data)
+                    if sample is not None:
+                        latest_sample = sample
+                if latest_sample is not None:
+                    with self._lock:
+                        self._last_udp_sample = latest_sample
+                        self._last_udp_time = time.monotonic()
+
+    def _parse_udp(self, kind: str | None, data: bytes) -> dict | None:
+        if kind == "forza":
+            return parse_forza_packet(data)
+        if kind == "f1":
+            res = parse_f1_packet(data, self._f1_state)
+            if res is None:
+                return parse_dirt_packet(data)
+            return res
+        if kind == "dirt":
+            res = parse_dirt_packet(data)
+            if res is None:
+                return parse_f1_packet(data, self._f1_state)
+            return res
+        if kind == "outgauge":
+            return parse_outgauge_packet(data, self._outgauge_peak)
+        return None
+
+    def sample(self) -> dict:
+        if not controller.rpm_enabled:
+            return _normalize_rpm_sample("", 0.0, 0.0, active=False)
+        ac = read_ac_shared_memory()
+        if ac is not None and ac.get("active"):
+            return ac
+        with self._lock:
+            udp = self._last_udp_sample
+            udp_t = self._last_udp_time
+        if udp is not None and (time.monotonic() - udp_t) <= RPM_STALE_S:
+            return udp
+        if ac is not None:
+            return ac
+        return _normalize_rpm_sample("", 0.0, 0.0, active=False)
+
+
+rpm_engine = RpmTelemetryEngine()
+
+
+def rpm_status_message(sample: dict | None = None) -> str:
+    active = bool(sample and sample.get("active"))
+    src = sample.get("src", "") if active else ""
+    return json.dumps({
+        "type": "rpm_status",
+        "available": True,
+        "active": active,
+        "source": src,
+        "ports": list(rpm_engine.bound_ports),
+        "skipped": list(rpm_engine.skipped_ports),
+    }, separators=(",", ":"))
+
+
+async def rpm_loop():
+    """Stream RPM light telemetry to the phone at RPM_HZ while enabled."""
+    period = 1.0 / RPM_HZ
+    last_active = False
+    last_status = None
+    while True:
+        await asyncio.sleep(period)
+        try:
+            ws = controller.ws
+            if ws is None or not controller.rpm_enabled:
+                controller.rpm_text = ""
+                last_active = False
+                last_status = None
+                continue
+            sample = rpm_engine.sample()
+            active = bool(sample.get("active"))
+            status = (id(ws), active, sample.get("src", "") if active else "", tuple(rpm_engine.skipped_ports))
+            if status != last_status:
+                last_status = status
+                await ws.send(rpm_status_message(sample))
+            if active or last_active:
+                msg = {"type": "rpm", **sample}
+                await ws.send(json.dumps(msg, separators=(",", ":")))
+                last_active = active
+            if active:
+                controller.rpm_text = f"  RPM {sample['rpm']:5d}/{sample['max']:5d} ({sample['src']})"
+            else:
+                controller.rpm_text = ""
+        except websockets.exceptions.ConnectionClosed:
+            last_active = False
+            last_status = None
+        except Exception:
+            traceback.print_exc()
+
+
+# =====================================================================
 # Keyboard (custom buttons)
 # =====================================================================
 
@@ -2503,6 +2934,12 @@ async def handle_control_message(websocket, data: dict) -> None:
                 wanted_forza = False
         if "controller_rumble" in data:
             controller.controller_rumble_enabled = bool(data.get("controller_rumble"))
+        if "rpm_lights" in data:
+            wanted_rpm = bool(data.get("rpm_lights"))
+            if wanted_rpm != controller.rpm_enabled:
+                controller.rpm_enabled = wanted_rpm
+                print(f"\n[RPM] RPM lights {'ENABLED' if wanted_rpm else 'DISABLED'}")
+                await websocket.send(rpm_status_message(rpm_engine.sample() if wanted_rpm else None))
         if "keyboard_bindings" in data:
             wanted_kb = bool(data.get("keyboard_bindings"))
             if wanted_kb != controller.keyboard_bindings:
@@ -2676,6 +3113,8 @@ async def handle_client(websocket):
     controller.ffb_effect_intensities = {}
     controller.ffb_text = ""
     controller.ffb_short = ""
+    controller.rpm_enabled = False
+    controller.rpm_text = ""
     controller.normal_vjoy_buttons = {}
     controller.keyboard_bindings = False
     controller.current_user = None
@@ -2880,6 +3319,8 @@ async def handle_client(websocket):
             controller.ffb_short = ""
             controller.rumble_text = ""
             controller.rumble_short = ""
+            controller.rpm_enabled = False
+            controller.rpm_text = ""
             controller.current_user = None
             # Reset Forza state
             controller.handbrake = 0.0
@@ -2918,6 +3359,12 @@ def _make_http_handler(directory: Path, tls_enabled: bool = False):
     class SteeringHTTPHandler(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(directory), **kwargs)
+
+        def end_headers(self):
+            req_path = self.path.split("?", 1)[0]
+            if req_path in ("/", "/index.html"):
+                self.send_header("Cache-Control", "no-store")
+            super().end_headers()
 
         def do_GET(self):
             req_path = self.path.split("?", 1)[0]
@@ -2979,6 +3426,10 @@ def format_startup_banner(local_ip: str, tls: bool, ffb_ready: bool, ffb_reason:
         if ffb_ready else
         f"Unavailable ({ffb_reason})"
     )
+    rpm_ports = ", ".join(str(p) for p in rpm_engine.bound_ports) or "none"
+    rpm_status = f"Auto (AC/ACC SHM | UDP {rpm_ports})"
+    if rpm_engine.skipped_ports:
+        rpm_status += f" [skipped: {', '.join(rpm_engine.skipped_ports)}]"
     divider = "=" * 64
     rule = "-" * 64
     lines = [
@@ -2997,6 +3448,7 @@ def format_startup_banner(local_ip: str, tls: bool, ffb_ready: bool, ffb_reason:
         f"  vJoy:     {vjoy_status}",
         f"  X360:     {vigem_status}",
         f"  FFB:      {ffb_status}",
+        f"  RPM:      {rpm_status}",
         f"  TLS:      {tls_status}",
         f"  Profiles: {SETTINGS_FILE}",
         rule,
@@ -3084,6 +3536,7 @@ async def main():
         ffb_reason = "vJoy unavailable (Controller Mode uses XInput rumble)"
 
     tls = load_tls()
+    rpm_engine.start()
     start_http_server(script_dir, tls)
     start_hotkey_listener()
     local_ip = get_local_ip()
@@ -3093,6 +3546,7 @@ async def main():
     asyncio.create_task(output_loop())
     asyncio.create_task(watchdog())
     asyncio.create_task(ffb_loop())
+    asyncio.create_task(rpm_loop())
     async with websockets.serve(handle_client, "0.0.0.0", WS_PORT, ssl=tls, max_size=None):
         await asyncio.Future()
 
@@ -3108,6 +3562,7 @@ if __name__ == "__main__":
         release_all_forza_buttons()
         release_all_normal_buttons()
         release_all_xbox_buttons()
+        rpm_engine.close()
         if xbox_pad:
             xbox_pad.close()
         if vjoy:
