@@ -284,6 +284,12 @@
   }
   #gear-btn:active{ border-color:var(--amber); color:var(--amber); }
 
+  /* ---------- Menu bar position (bottom) ---------- */
+  #app.menu-bar-bottom #rpm-bar{ order:1; }
+  #app.menu-bar-bottom #main{ order:2; }
+  #app.menu-bar-bottom #status-bar{ order:3; border-bottom:none; border-top:1px solid var(--line); }
+  #app.menu-bar-bottom #layout-edit-bar{ order:3; border-bottom:none; border-top:1.5px solid var(--amber-dim); }
+
   /* ---------- RPM Shift Lights bar ---------- */
   #rpm-bar{
     flex:0 0 auto;
@@ -2426,7 +2432,7 @@
     </div>
   </div>
 
-  <div id="rpm-bar" class="hidden" aria-label="RPM Shift Lights" role="status"></div>
+  <div id="rpm-bar" aria-label="RPM Shift Lights" role="status"></div>
 
   <div id="layout-edit-bar" class="hidden" role="toolbar" aria-label="Cockpit Layout Editor Toolbar">
     <div class="layout-bar-left">
@@ -2793,11 +2799,11 @@
               <div class="mode-toggle-row">
                 <span class="mode-label">RPM LIGHTS</span>
                 <div class="mode-toggle-group" id="rpm-lights-group">
-                  <button type="button" class="mode-toggle-btn selected" data-rpm="0">OFF</button>
-                  <button type="button" class="mode-toggle-btn" data-rpm="1">ON</button>
+                  <button type="button" class="mode-toggle-btn" data-rpm="0">OFF</button>
+                  <button type="button" class="mode-toggle-btn selected" data-rpm="1">ON</button>
                 </div>
               </div>
-              <div id="rpm-options" class="hidden">
+              <div id="rpm-options">
                 <div class="mode-toggle-row">
                   <span class="mode-label">PATTERN</span>
                   <div class="mode-toggle-group" id="rpm-pattern-group">
@@ -2809,8 +2815,8 @@
                   <span class="mode-label">LED COUNT</span>
                   <div class="mode-toggle-group" id="rpm-count-group">
                     <button type="button" class="mode-toggle-btn" data-rpm-count="9">9</button>
-                    <button type="button" class="mode-toggle-btn" data-rpm-count="11">11</button>
-                    <button type="button" class="mode-toggle-btn selected" data-rpm-count="15">15</button>
+                    <button type="button" class="mode-toggle-btn selected" data-rpm-count="11">11</button>
+                    <button type="button" class="mode-toggle-btn" data-rpm-count="15">15</button>
                     <button type="button" class="mode-toggle-btn" data-rpm-count="21">21</button>
                   </div>
                 </div>
@@ -3114,7 +3120,7 @@
           <section id="settings-panel-layout" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-layout" data-settings-panel="layout">
             <div class="settings-panel-head">
               <h2 class="settings-panel-title">UI Layout</h2>
-              <span class="settings-panel-sub">Cockpit layout editor, snapping, and flip</span>
+              <span class="settings-panel-sub">Cockpit layout editor, snapping, flip, and menu bar position</span>
             </div>
 
             <div class="drawer-row">
@@ -3156,6 +3162,20 @@
                 </div>
               </div>
               <div class="hint-text">Flips the cockpit UI left-to-right (wheel on the right, pedals and buttons on the left in Touch mode; flips only the pedals in default Gyro mode while keeping buttons in place; mirrors saved custom layouts horizontally). Tip: add <span style="color:var(--amber)">&amp;flip=1</span> to the bookmark to start with a flipped UI.</div>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Menu bar position</span>
+              <div class="mode-toggle-row">
+                <label class="mode-label" for="menu-bar-position-select">POSITION</label>
+                <div class="mode-select-wrap">
+                  <select id="menu-bar-position-select" class="mode-select" aria-label="Menu bar position">
+                    <option value="top">Top</option>
+                    <option value="bottom">Bottom</option>
+                  </select>
+                </div>
+              </div>
+              <div class="hint-text">Places the status and menu bar at the top or bottom of the cockpit view.</div>
             </div>
 
             <div class="drawer-row">
@@ -3445,11 +3465,12 @@
       controllerMode: false,
       controllerRumbleEnabled: true,
       controllerRumbleStrength: 1.0,
-      rpmLights: false,
+      rpmLights: true,
       rpmPattern: "ltr",
-      rpmLedCount: 15,
+      rpmLedCount: 11,
       rpmShiftFlash: true,
       flipUI: false,
+      menuBarPosition: "top",
       gyroMode: false,
       gyroRange: 180,
       gyroExpo: 1.3,
@@ -3587,9 +3608,9 @@
     controllerMode: false, // true = virtual Xbox 360 controller via ViGEmBus
     controllerRumbleEnabled: true,
     controllerRumbleStrength: 1.0,
-    rpmLights: false,
+    rpmLights: true,
     rpmPattern: "ltr",
-    rpmLedCount: 15,
+    rpmLedCount: 11,
     rpmShiftFlash: true,
     rpmActive: false,
     rpmPct: 0,
@@ -3613,6 +3634,7 @@
     normalAux: createDefaultNormalAux(),
     keyboardBindings: false,
     flipUI: false,         // false = wheel left / pedals right, true = pedals left / wheel right (clutch>brake>throttle preserved)
+    menuBarPosition: "top",
     layoutSnap: true,
     layoutSnapStep: 2,
     cockpitLayouts: {
@@ -3748,6 +3770,7 @@
   const appEl          = $("app");
   const mainEl         = $("main");
   const flipUiBtns     = [...document.querySelectorAll("#flip-ui-group .mode-toggle-btn")];
+  const menuBarPositionSelect = $("menu-bar-position-select");
   const cockpitCustomLayer = $("cockpit-custom-layer");
   const layoutEditBar  = $("layout-edit-bar");
   const layoutEditModeBadge = $("layout-edit-mode-badge");
@@ -7651,6 +7674,7 @@
     applySlideKersUI();
     if(fromTap) vibrate(30);
     if(!state.isApplyingProfile){
+      syncRpmDefaultForMode();
       scheduleSaveUserSettings(true);
       sendConfig();
       sendState();
@@ -7706,6 +7730,7 @@
     else updateWheelVisual();
     if(fromTap) vibrate(30);
     if(!state.isApplyingProfile){
+      syncRpmDefaultForMode();
       scheduleSaveUserSettings(true);
       sendConfig();
       sendState();
@@ -7763,6 +7788,7 @@
   let rpmLedEls = [];
   let rpmRafId = null;
   let rpmPreviewStart = 0;
+  let rpmLightsUserSet = false;
 
   function sanitizeRpmPattern(val){
     return val === "symmetric" ? "symmetric" : "ltr";
@@ -7770,7 +7796,7 @@
 
   function sanitizeRpmLedCount(val){
     const n = parseInt(val, 10);
-    return RPM_LED_COUNTS.has(n) ? n : 15;
+    return RPM_LED_COUNTS.has(n) ? n : 11;
   }
 
   function buildRpmLeds(){
@@ -7920,7 +7946,16 @@
     syncRpmAnimLoop();
   }
 
+  function syncRpmDefaultForMode(){
+    if(state.isApplyingProfile || rpmLightsUserSet) return;
+    const defaultOn = !state.controllerMode;
+    if(state.rpmLights !== defaultOn){
+      setRpmLights(defaultOn, false);
+    }
+  }
+
   function setRpmLights(on, fromTap){
+    if(fromTap) rpmLightsUserSet = true;
     const next = !!on;
     const prevVisible = rpmBarEl ? !rpmBarEl.classList.contains("hidden") : false;
     state.rpmLights = next;
@@ -7991,6 +8026,7 @@
   rpmCountBtns.forEach(b => b.addEventListener("click", ()=> setRpmLedCount(b.dataset.rpmCount, true)));
   rpmShiftBtns.forEach(b => b.addEventListener("click", ()=> setRpmShiftFlash(b.dataset.rpmShift === "1", true)));
   buildRpmLeds();
+  renderRpmStatus();
 
   /* ====================================================
      STEERING WHEEL CALIBRATION — sweep ±max with FFB spike detection
@@ -8519,6 +8555,25 @@
     }
   }
   flipUiBtns.forEach(b => b.addEventListener("click", ()=> setFlipUI(b.dataset.flip === "1", true)));
+
+  function sanitizeMenuBarPosition(pos){
+    return pos === "bottom" ? "bottom" : "top";
+  }
+  function setMenuBarPosition(pos, fromTap){
+    state.menuBarPosition = sanitizeMenuBarPosition(pos);
+    if(appEl) appEl.classList.toggle("menu-bar-bottom", state.menuBarPosition === "bottom");
+    if(menuBarPositionSelect && menuBarPositionSelect.value !== state.menuBarPosition){
+      menuBarPositionSelect.value = state.menuBarPosition;
+    }
+    handleViewportResize();
+    if(fromTap) vibrate(15);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+    }
+  }
+  if(menuBarPositionSelect){
+    menuBarPositionSelect.addEventListener("change", ()=> setMenuBarPosition(menuBarPositionSelect.value, true));
+  }
 
   /* ====================================================
      GYRO STEERING MODE — gravity-based roll + split UI
@@ -10987,6 +11042,7 @@
     base.rpmLedCount = sanitizeRpmLedCount(state.rpmLedCount);
     base.rpmShiftFlash = !!state.rpmShiftFlash;
     base.flipUI = !!state.flipUI;
+    base.menuBarPosition = sanitizeMenuBarPosition(state.menuBarPosition);
     base.layoutSnap = !!state.layoutSnap;
     base.layoutSnapStep = cockpitLayoutApi ? cockpitLayoutApi.getSnapStepPct(state.layoutSnapStep) : 2;
     base.cockpitLayouts = cockpitLayoutApi ? cockpitLayoutApi.cloneLayouts(state.cockpitLayouts) : { touch: null, gyro: null, "gyro-circle": null };
@@ -11216,10 +11272,13 @@
       if(controllerRumbleReadout) controllerRumbleReadout.textContent = rmbPct + "%";
       state.controllerRumbleStrength = rmbPct / 100;
       setControllerRumbleEnabled(typeof merged.controllerRumbleEnabled === "boolean" ? merged.controllerRumbleEnabled : true, false);
+      const defaultRpmLights = !merged.controllerMode;
+      const nextRpmLights = typeof merged.rpmLights === "boolean" ? merged.rpmLights : defaultRpmLights;
+      rpmLightsUserSet = nextRpmLights !== defaultRpmLights;
       setRpmPattern(merged.rpmPattern, false);
       setRpmLedCount(merged.rpmLedCount, false);
       setRpmShiftFlash(typeof merged.rpmShiftFlash === "boolean" ? merged.rpmShiftFlash : true, false);
-      setRpmLights(!!merged.rpmLights, false);
+      setRpmLights(nextRpmLights, false);
 
       renderAllCustomButtons();
       buildCustomConfigUI();
@@ -11240,6 +11299,7 @@
         ? cockpitLayoutApi.sanitizeAllLayouts(merged.cockpitLayouts)
         : { touch: null, gyro: null, "gyro-circle": null };
       setFlipUI(!!merged.flipUI, false);
+      setMenuBarPosition(merged.menuBarPosition, false);
       setGridLock(!!merged.gridLock, false);
       setGyroMode(!!merged.gyroMode, false);
     } finally {
