@@ -57,6 +57,9 @@
       transform:rotate(90deg);
     }
   }
+  #app.gyro-flip-180{
+    transform:rotate(180deg);
+  }
 
   /* ---------- Start overlay ---------- */
   #start-overlay{
@@ -1073,8 +1076,8 @@
 
   /* ---------- Gyro settings drawer controls ---------- */
   #gyro-options{ margin-top:12px; }
-  #gyro-range-slider, #gyro-expo-slider{ width:100%; accent-color:var(--amber); }
-  #gyro-range-readout, #gyro-expo-readout{ font-family:var(--mono); font-size:12px; color:var(--amber); }
+  #gyro-expo-slider{ width:100%; accent-color:var(--amber); }
+  #gyro-expo-readout{ font-family:var(--mono); font-size:12px; color:var(--amber); }
   #gyro-live{ font-family:var(--mono); font-size:11px; color:var(--text-1); }
   #gyro-status.gyro-ok{ color:var(--green-glow); }
   #gyro-status.gyro-warn{ color:var(--amber); }
@@ -1500,6 +1503,9 @@
   #rpm-status.rpm-ok{ color:var(--green-glow); }
   #rpm-status.rpm-warn{ color:var(--amber); }
   #rpm-status.rpm-bad{ color:var(--red-glow); }
+  #pedal-rumble-container{ display:flex; flex-direction:column; gap:4px; margin-bottom:4px; }
+  #pedal-rumble-status.pr-ok{ color:var(--green-glow); }
+  #pedal-rumble-status.pr-warn{ color:var(--amber); }
   #ffb-options{ margin-top:12px; }
   .ffb-gap{ margin-top:16px; }
   .slider-head{ display:flex; align-items:baseline; justify-content:space-between; }
@@ -1584,6 +1590,23 @@
   /* ---------- FFB Effects List ---------- */
   .ffb-effects-header{
     display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;
+  }
+  .reverse-pedal-group{
+    display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:4px;
+  }
+  .reverse-pedal-check{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    min-height:36px; padding:6px 8px; border-radius:6px;
+    background:var(--bg-2); border:1px solid var(--line);
+    color:var(--text-0); font-family:var(--mono); font-size:11px; font-weight:600;
+    letter-spacing:.04em; cursor:pointer; user-select:none;
+    transition:border-color .15s, background .15s;
+  }
+  .reverse-pedal-check input[type="checkbox"]{
+    width:15px; height:15px; margin:0; accent-color:var(--amber); cursor:pointer;
+  }
+  .reverse-pedal-check:has(input:checked){
+    border-color:var(--amber-dim); background:rgba(255,106,0,.1); color:#fff;
   }
   .ffb-effects-actions{
     display:flex; gap:6px;
@@ -2356,7 +2379,7 @@
 </style>
 </head>
 <body>
-<div id="app">
+<div id="app" class="menu-bar-bottom">
 
   <!-- Tap-to-start gate: lets us request fullscreen / orientation-lock
        from a real user gesture, and attempt a haptic test. -->
@@ -2852,23 +2875,13 @@
                   <button type="button" id="gyro-settings-enable-btn">TAP TO ENABLE MOTION</button>
                 </div>
                 <div class="slider-head">
-                  <span class="drawer-label">Phone tilt for full lock</span>
-                  <div class="slider-head-right">
-                    <span id="gyro-range-readout">180°</span>
-                    <button type="button" class="setting-reset-btn icon-only" id="gyro-range-reset-btn" title="Reset Phone Tilt Range to 180°" aria-label="Reset Phone Tilt Range to default">↺</button>
-                  </div>
-                </div>
-                <input type="range" id="gyro-range-slider" min="30" max="180" step="5" value="180">
-                <div class="hint-text">Phone roll degrees from center to full steering lock (both sides).</div>
-
-                <div class="slider-head ffb-gap">
                   <span class="drawer-label">Steering expo</span>
                   <div class="slider-head-right">
-                    <span id="gyro-expo-readout">1.30</span>
-                    <button type="button" class="setting-reset-btn icon-only" id="gyro-expo-reset-btn" title="Reset Steering Expo to 1.30" aria-label="Reset Steering Expo to default">↺</button>
+                    <span id="gyro-expo-readout">1.00</span>
+                    <button type="button" class="setting-reset-btn icon-only" id="gyro-expo-reset-btn" title="Reset Steering Expo to 1.00" aria-label="Reset Steering Expo to default">↺</button>
                   </div>
                 </div>
-                <input type="range" id="gyro-expo-slider" min="1.0" max="2.5" step="0.05" value="1.3">
+                <input type="range" id="gyro-expo-slider" min="1.0" max="2.5" step="0.05" value="1.0">
                 <div class="hint-text">1.00 = linear; higher values give finer precision near straight-ahead.</div>
 
                 <div class="mode-toggle-row ffb-gap">
@@ -2948,7 +2961,7 @@
               <div class="hint-text" id="steering-mode-hint">NORMAL: plain steering, the wheel springs back to centre when you let go. FFB: the game's force feedback turns the wheel (no auto-centring, as on a real wheel) and shakes the phone. Tip: add <span style="color:var(--amber)">&amp;ffb=1</span> to the bookmark to start in FFB mode.</div>
             </div>
 
-            <div class="drawer-row">
+            <div class="drawer-row" id="sens-section">
               <div class="drawer-label-row">
                 <span class="drawer-label">Steering sensitivity</span>
                 <button type="button" class="setting-reset-btn" id="sens-reset-btn" title="Reset Steering Sensitivity to 1.00" aria-label="Reset Steering Sensitivity to default">↺ RESET</button>
@@ -2959,7 +2972,7 @@
                 <button type="button" class="sens-step-btn" id="sens-inc-btn" aria-label="Increase steering sensitivity">+</button>
               </div>
               <div id="sens-readout">1.00× (900° equiv.)</div>
-              <div class="hint-text">Default 1.00 matches a 900° wheel (±450° = ±1.00). Scales the steering value sent to the server across all modes (Normal, Forza, and Controller) without changing wheel drag movement (e.g., 2.00 sends ±1.00 at ±225°). Must be positive (0.1–10).</div>
+              <div class="hint-text" id="sens-hint">Default 1.00 matches a 900° wheel (±450° = ±1.00). Scales the steering value sent to the server across all modes (Normal, Forza, and Controller) without changing wheel drag movement (e.g., 2.00 sends ±1.00 at ±225°). Must be positive (0.1–10).</div>
             </div>
 
             <div class="drawer-row">
@@ -3018,7 +3031,7 @@
           <section id="settings-panel-pedals" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-pedals" data-settings-panel="pedals">
             <div class="settings-panel-head">
               <h2 class="settings-panel-title">Pedals</h2>
-              <span class="settings-panel-sub">Click, slide, and custom response curves</span>
+              <span class="settings-panel-sub">Click, slide, custom response curves, and pedal rumble</span>
             </div>
 
             <div class="drawer-row">
@@ -3075,20 +3088,61 @@
               <span class="drawer-label">Pedal modes</span>
               <div id="pedal-modes-container"></div>
             </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Reverse pedal</span>
+              <div class="reverse-pedal-group" id="reverse-pedal-group">
+                <label class="reverse-pedal-check" for="reverse-pedal-throttle">
+                  <input type="checkbox" id="reverse-pedal-throttle">
+                  <span>THROTTLE</span>
+                </label>
+                <label class="reverse-pedal-check" for="reverse-pedal-brake">
+                  <input type="checkbox" id="reverse-pedal-brake">
+                  <span>BRAKE</span>
+                </label>
+                <label class="reverse-pedal-check" for="reverse-pedal-clutch">
+                  <input type="checkbox" id="reverse-pedal-clutch">
+                  <span>CLUTCH</span>
+                </label>
+              </div>
+              <div class="hint-text">Inverts each checked pedal's output axis (released = full, pressed = zero) for games that expect reversed pedal polarity.</div>
+            </div>
+
+            <div class="drawer-row">
+              <div class="ffb-effects-header">
+                <span class="drawer-label" style="margin-bottom:0;">Pedal rumble effects</span>
+                <div class="ffb-effects-actions">
+                  <button type="button" class="ffb-action-btn" id="pedal-rumble-all-on">ALL ON</button>
+                  <button type="button" class="ffb-action-btn" id="pedal-rumble-all-off">ALL OFF</button>
+                  <button type="button" class="ffb-action-btn" id="pedal-rumble-reset" title="Reset all pedal rumble effects and intensities to defaults" aria-label="Reset all pedal rumble effects to defaults">↺ RESET</button>
+                </div>
+              </div>
+              <div class="hint-text" style="margin-top:2px; margin-bottom:8px;">Phone haptic feedback driven by live game telemetry (AC/ACC, Forza, F1 2019–25, DiRT Rally 2.0, BeamNG/LFS). Choose which effects vibrate and adjust each intensity:</div>
+              <div id="pedal-rumble-container"></div>
+              <div id="pedal-rumble-status" class="hint-text" style="margin-top:6px;"></div>
+            </div>
           </section>
 
           <section id="settings-panel-buttons" class="settings-panel hidden" role="tabpanel" aria-labelledby="settings-tab-buttons" data-settings-panel="buttons">
             <div class="settings-panel-head">
               <h2 class="settings-panel-title">Buttons Grid</h2>
-              <span class="settings-panel-sub">Custom button labels and PC key bindings</span>
+              <span id="buttons-panel-sub" class="settings-panel-sub">Custom button labels and bindings for Normal (Wheel) mode</span>
             </div>
 
-            <div class="drawer-row" id="controller-cfg-section">
+            <div class="drawer-row hidden" id="controller-cfg-section">
               <span class="drawer-label">Controller mode buttons (label / Xbox 360 button)</span>
               <div id="controller-cfg-list"></div>
               <span class="drawer-label" style="margin-top:12px;">Wheel auxiliary buttons (Controller mode)</span>
               <div id="controller-aux-cfg-list"></div>
               <div class="hint-text">Used when <span style="color:#c4b5fd">Controller Mode (X360)</span> is ON. Auxiliary buttons can trigger Xbox 360 buttons or fall back to their default PC keyboard keys.</div>
+            </div>
+
+            <div class="drawer-row hidden" id="forza-cfg-section">
+              <span class="drawer-label">Forza preset grid buttons (vJoy)</span>
+              <div id="forza-preset-grid" class="vjoy-map-grid"></div>
+              <span class="drawer-label" style="margin-top:12px;">Wheel auxiliary buttons (Forza vJoy)</span>
+              <div id="forza-aux-grid" class="vjoy-map-grid"></div>
+              <div class="hint-text">Forza Horizon mode uses fixed preset vJoy buttons (Buttons 1–13, 17–18) matching the GameInput RacingWheel descriptor. Normal mode's custom button and keyboard bindings are kept separate and are not sent in Forza mode.</div>
             </div>
 
             <div class="drawer-row" id="normal-cfg-section">
@@ -3171,11 +3225,23 @@
                 <div class="mode-select-wrap">
                   <select id="menu-bar-position-select" class="mode-select" aria-label="Menu bar position">
                     <option value="top">Top</option>
-                    <option value="bottom">Bottom</option>
+                    <option value="bottom" selected>Bottom</option>
                   </select>
                 </div>
               </div>
               <div class="hint-text">Places the status and menu bar at the top or bottom of the cockpit view.</div>
+            </div>
+
+            <div class="drawer-row">
+              <span class="drawer-label">Copy UI Layout from mode</span>
+              <div class="mode-toggle-row">
+                <label class="mode-label" for="layout-copy-source-select">SOURCE MODE</label>
+                <div class="mode-select-wrap">
+                  <select id="layout-copy-source-select" class="mode-select" aria-label="Source mode to copy UI Layout from"></select>
+                  <button type="button" id="layout-copy-btn" class="layout-reset-btn" style="flex:0 0 auto; padding:7px 12px;">COPY</button>
+                </div>
+              </div>
+              <div id="layout-copy-status" class="hint-text">Copies Flip UI, Menu bar position, snapping, and all cockpit layouts (Touch, Gyro, Gyro + Grid Lock) into the active mode.</div>
             </div>
 
             <div class="drawer-row">
@@ -3451,34 +3517,79 @@
     };
   }
 
-  function createDefaultUserSettings(){
+  function createDefaultPedalRumbleEffects(){
+    return {
+      lockup: true,
+      wheelspin: true,
+      shift: false,
+      revlimit: false,
+      crash: true,
+      gearchange: true,
+      offtrack: false,
+      kerbs: true,
+      road: false,
+      understeer: true
+    };
+  }
+
+  function createDefaultPedalRumbleIntensities(){
+    return {
+      lockup: 1.0,
+      wheelspin: 0.8,
+      shift: 1.0,
+      revlimit: 0.4,
+      crash: 1.0,
+      gearchange: 1.0,
+      offtrack: 1.0,
+      kerbs: 1.0,
+      road: 1.0,
+      understeer: 1.0
+    };
+  }
+
+  const GAME_MODES = ["normal", "forza", "controller"];
+  const GAME_MODE_LABELS = {
+    normal: "Normal (Wheel)",
+    forza: "Forza Horizon",
+    controller: "Controller (Xbox 360)"
+  };
+
+  function sanitizeGameMode(val){
+    const s = String(val || "").trim().toLowerCase();
+    return GAME_MODES.includes(s) ? s : "normal";
+  }
+
+  function createCommonModeDefaults(rpmLights){
     return {
       maxAngle: 900,
       steeringSensitivity: 1,
-      ffbMode: false,
-      ffbForce: 1.0,
-      ffbInvert: false,
-      ffbStrength: 1.0,
-      ffbEffects: createDefaultFfbEffects(),
-      ffbEffectIntensities: createDefaultFfbEffectIntensities(),
-      forzaMode: false,
-      controllerMode: false,
-      controllerRumbleEnabled: true,
-      controllerRumbleStrength: 1.0,
-      rpmLights: true,
+      rpmLights: !!rpmLights,
       rpmPattern: "ltr",
       rpmLedCount: 11,
       rpmShiftFlash: true,
+      pedalRumbleEffects: createDefaultPedalRumbleEffects(),
+      pedalRumbleIntensities: createDefaultPedalRumbleIntensities(),
       flipUI: false,
-      menuBarPosition: "top",
+      menuBarPosition: "bottom",
+      layoutSnap: true,
+      layoutSnapStep: 2,
+      cockpitLayouts: {
+        touch: null,
+        gyro: null,
+        "gyro-circle": null
+      },
       gyroMode: false,
-      gyroRange: 180,
-      gyroExpo: 1.3,
+      gyroExpo: 1.0,
       gridLock: false,
       throttleMode: "click",
       brakeMode: "click",
       clutchMode: "click",
       clutchEnabled: true,
+      reversePedals: {
+        throttle: false,
+        brake: false,
+        clutch: false
+      },
       slideToKers: false,
       slideToShift: {
         throttle: false,
@@ -3490,19 +3601,61 @@
         brake: false,
         clutch: false
       },
-      pedalCurves: createDefaultPedalCurves(),
-      customButtons: createDefaultCustomButtons(),
-      controllerButtons: createDefaultControllerButtons(),
-      controllerAux: createDefaultControllerAux(),
-      normalAux: createDefaultNormalAux(),
+      pedalCurves: createDefaultPedalCurves()
+    };
+  }
+
+  function createFfbModeDefaults(){
+    return {
+      ffbMode: false,
+      ffbForce: 1.0,
+      ffbInvert: false,
+      ffbStrength: 1.0,
+      ffbEffects: createDefaultFfbEffects(),
+      ffbEffectIntensities: createDefaultFfbEffectIntensities()
+    };
+  }
+
+  function createNormalOnlyDefaults(){
+    return {
       keyboardBindings: false,
-      layoutSnap: true,
-      layoutSnapStep: 2,
-      cockpitLayouts: {
-        touch: null,
-        gyro: null,
-        "gyro-circle": null
-      }
+      customButtons: createDefaultCustomButtons(),
+      normalAux: createDefaultNormalAux()
+    };
+  }
+
+  function createControllerOnlyDefaults(){
+    return {
+      controllerRumbleEnabled: true,
+      controllerRumbleStrength: 1.0,
+      controllerButtons: createDefaultControllerButtons(),
+      controllerAux: createDefaultControllerAux()
+    };
+  }
+
+  function createDefaultModeSettings(mode){
+    const m = sanitizeGameMode(mode);
+    if(m === "controller"){
+      return { ...createCommonModeDefaults(false), ...createControllerOnlyDefaults() };
+    }
+    if(m === "forza"){
+      return { ...createCommonModeDefaults(true), ...createFfbModeDefaults() };
+    }
+    return { ...createCommonModeDefaults(true), ...createFfbModeDefaults(), ...createNormalOnlyDefaults() };
+  }
+
+  function createDefaultAllModeSettings(){
+    return {
+      normal: createDefaultModeSettings("normal"),
+      forza: createDefaultModeSettings("forza"),
+      controller: createDefaultModeSettings("controller")
+    };
+  }
+
+  function createDefaultUserSettings(){
+    return {
+      activeMode: "normal",
+      modes: createDefaultAllModeSettings()
     };
   }
 
@@ -3535,7 +3688,61 @@
     return deepClone(override);
   }
 
-  const KNOWN_USER_SETTING_KEYS = new Set(Object.keys(createDefaultUserSettings()));
+  const MODE_SETTING_KEYS = {
+    normal: new Set(Object.keys(createDefaultModeSettings("normal"))),
+    forza: new Set(Object.keys(createDefaultModeSettings("forza"))),
+    controller: new Set(Object.keys(createDefaultModeSettings("controller")))
+  };
+  const ALL_KNOWN_MODE_KEYS = new Set([
+    ...MODE_SETTING_KEYS.normal,
+    ...MODE_SETTING_KEYS.forza,
+    ...MODE_SETTING_KEYS.controller,
+    "forzaMode",
+    "controllerMode"
+  ]);
+  const KNOWN_USER_SETTING_KEYS = ALL_KNOWN_MODE_KEYS;
+
+  function sanitizeModeSettings(mode, raw){
+    const m = sanitizeGameMode(mode);
+    const defaults = createDefaultModeSettings(m);
+    const allowed = MODE_SETTING_KEYS[m];
+    const incoming = isPlainObject(raw) ? raw : {};
+    const filtered = {};
+    for(const key of Object.keys(incoming)){
+      if(allowed.has(key) || !ALL_KNOWN_MODE_KEYS.has(key)){
+        filtered[key] = incoming[key];
+      }
+    }
+    return deepMerge(defaults, filtered);
+  }
+
+  function normalizeUserSettings(rawSettings){
+    const incoming = isPlainObject(rawSettings) ? rawSettings : {};
+    if(isPlainObject(incoming.modes)){
+      const activeMode = sanitizeGameMode(incoming.activeMode);
+      const modes = {
+        normal: sanitizeModeSettings("normal", incoming.modes.normal),
+        forza: sanitizeModeSettings("forza", incoming.modes.forza),
+        controller: sanitizeModeSettings("controller", incoming.modes.controller)
+      };
+      const extraTop = {};
+      for(const key of Object.keys(incoming)){
+        if(key !== "activeMode" && key !== "modes" && !ALL_KNOWN_MODE_KEYS.has(key)){
+          extraTop[key] = deepClone(incoming[key]);
+        }
+      }
+      return { activeMode, modes, extraTop };
+    }
+
+    // Legacy v1 flat profile: migrate only into its previously active mode;
+    // the other two modes start fresh with their own defaults.
+    let prevMode = "normal";
+    if(incoming.controllerMode) prevMode = "controller";
+    else if(incoming.forzaMode) prevMode = "forza";
+    const modes = createDefaultAllModeSettings();
+    modes[prevMode] = sanitizeModeSettings(prevMode, incoming);
+    return { activeMode: prevMode, modes, extraTop: {} };
+  }
   const STEER_REF_MAX_ANGLE = 900;
   const STEER_REF_HALF_RANGE = STEER_REF_MAX_ANGLE / 2; // fixed 900° sensitivity (±450° = ±1.00)
   const STEER_SENS_DEFAULT = 1;
@@ -3570,6 +3777,11 @@
     brakeMode: 'click',
     clutchMode: 'click',
     clutchEnabled: true,
+    reversePedals: {
+      throttle: false,
+      brake: false,
+      clutch: false
+    },
     slideToKers: false,
     slideKers: false,
     slideToShift: {
@@ -3612,6 +3824,8 @@
     rpmPattern: "ltr",
     rpmLedCount: 11,
     rpmShiftFlash: true,
+    pedalRumbleEffects: createDefaultPedalRumbleEffects(),
+    pedalRumbleIntensities: createDefaultPedalRumbleIntensities(),
     rpmActive: false,
     rpmPct: 0,
     rpmNative: false,
@@ -3634,7 +3848,7 @@
     normalAux: createDefaultNormalAux(),
     keyboardBindings: false,
     flipUI: false,         // false = wheel left / pedals right, true = pedals left / wheel right (clutch>brake>throttle preserved)
-    menuBarPosition: "top",
+    menuBarPosition: "bottom",
     layoutSnap: true,
     layoutSnapStep: 2,
     cockpitLayouts: {
@@ -3644,8 +3858,7 @@
     },
     layoutEditActive: false,
     gyroMode: false,       // false = touch wheel, true = phone tilt steering with split pedals
-    gyroRange: 180,        // phone tilt degrees for full steering lock
-    gyroExpo: 1.3,         // expo curve around center
+    gyroExpo: 1.0,         // expo curve around center (1.00 = linear)
     gridLock: false,       // true = fit center buttons inside a horizon-locked circle in gyro mode
     gyroNeedsTap: false,   // iOS requires tap to grant DeviceOrientationEvent permission
     gyroSecureError: false,
@@ -3663,6 +3876,9 @@
     pendingRename: null,
     startRenameTarget: null,
     startRenameNotice: null,
+    activeMode: "normal",
+    modeSettings: createDefaultAllModeSettings(),
+    extraTopLevelSettings: {},
     extraUserSettings: {},
   };
 
@@ -3750,6 +3966,11 @@
   const ctrlMenuBtn         = $("ctrl-menu-btn");
   const controllerOptions   = $("controller-options");
   const keyboardBindingsBtns = [...document.querySelectorAll("#keyboard-bindings-group .mode-toggle-btn")];
+  const buttonsPanelSub = $("buttons-panel-sub");
+  const controllerCfgSection = $("controller-cfg-section");
+  const forzaCfgSection = $("forza-cfg-section");
+  const forzaPresetGrid = $("forza-preset-grid");
+  const forzaAuxGrid = $("forza-aux-grid");
   const normalCfgSection = $("normal-cfg-section");
   const customCfgLabel = $("custom-cfg-label");
   const normalKbCfgWrap = $("normal-kb-cfg-wrap");
@@ -3767,6 +3988,16 @@
   const rpmCountBtns        = [...document.querySelectorAll("#rpm-count-group .mode-toggle-btn")];
   const rpmShiftBtns        = [...document.querySelectorAll("#rpm-shift-group .mode-toggle-btn")];
   const rpmStatusEl         = $("rpm-status");
+  const pedalRumbleContainer = $("pedal-rumble-container");
+  const pedalRumbleAllOnBtn  = $("pedal-rumble-all-on");
+  const pedalRumbleAllOffBtn = $("pedal-rumble-all-off");
+  const pedalRumbleResetBtn  = $("pedal-rumble-reset");
+  const pedalRumbleStatusEl  = $("pedal-rumble-status");
+  const reversePedalEls      = {
+    throttle: $("reverse-pedal-throttle"),
+    brake: $("reverse-pedal-brake"),
+    clutch: $("reverse-pedal-clutch")
+  };
   const appEl          = $("app");
   const mainEl         = $("main");
   const flipUiBtns     = [...document.querySelectorAll("#flip-ui-group .mode-toggle-btn")];
@@ -3790,6 +4021,9 @@
   const resetCurrentLayoutBtn = $("reset-current-layout-btn");
   const resetAllLayoutsBtn = $("reset-all-layouts-btn");
   const layoutResetStatus = $("layout-reset-status");
+  const layoutCopySourceSelect = $("layout-copy-source-select");
+  const layoutCopyBtn = $("layout-copy-btn");
+  const layoutCopyStatus = $("layout-copy-status");
   const gyroHudEl      = $("gyro-hud");
   const pedalZone      = $("pedal-zone");
   const controlsTopRow = $("controls-top-row");
@@ -3827,9 +4061,6 @@
   const gyroOptions    = $("gyro-options");
   const gyroActionRow  = $("gyro-action-row");
   const gyroSettingsEnableBtn = $("gyro-settings-enable-btn");
-  const gyroRangeSlider  = $("gyro-range-slider");
-  const gyroRangeReadout = $("gyro-range-readout");
-  const gyroRangeResetBtn = $("gyro-range-reset-btn");
   const gyroExpoSlider   = $("gyro-expo-slider");
   const gyroExpoReadout  = $("gyro-expo-readout");
   const gyroExpoResetBtn = $("gyro-expo-reset-btn");
@@ -3850,10 +4081,12 @@
   const calStatusEl    = $("cal-status");
   const angleReadoutEl = $("angle-readout");
   const angleResetBtn  = $("angle-reset-btn");
+  const sensSectionEl  = $("sens-section");
   const sensInputEl    = $("sens-input");
   const sensDecBtn     = $("sens-dec-btn");
   const sensIncBtn     = $("sens-inc-btn");
   const sensReadoutEl  = $("sens-readout");
+  const sensHintEl     = $("sens-hint");
   const sensResetBtn   = $("sens-reset-btn");
 
   /* ---------------- helpers ---------------- */
@@ -3907,7 +4140,16 @@
     sizeGyroCircle();
   }
   window.addEventListener("resize", handleViewportResize);
-  window.addEventListener("orientationchange", ()=>setTimeout(handleViewportResize, 60));
+  window.addEventListener("orientationchange", ()=>{
+    updateGyroOrientationLock();
+    setTimeout(()=>{ updateGyroOrientationLock(); handleViewportResize(); }, 60);
+  });
+  if(typeof screen !== "undefined" && screen.orientation && screen.orientation.addEventListener){
+    screen.orientation.addEventListener("change", ()=>{
+      updateGyroOrientationLock();
+      setTimeout(handleViewportResize, 40);
+    });
+  }
   sizeWheel();
   sizeDpad();
 
@@ -3944,8 +4186,17 @@
     return Math.round(clamp(n, STEER_SENS_MIN, STEER_SENS_MAX) * 100) / 100;
   }
 
+  const SENS_HINT_DEFAULT = "Default 1.00 matches a 900° wheel (±450° = ±1.00). Scales the steering value sent to the server across all modes (Normal, Forza, and Controller) without changing wheel drag movement (e.g., 2.00 sends ±1.00 at ±225°). Must be positive (0.1–10).";
+
   function updateSteeringSensitivityUI(){
+    if(sensSectionEl) sensSectionEl.classList.remove("setting-disabled");
+    if(sensHintEl) sensHintEl.textContent = SENS_HINT_DEFAULT;
     const sens = state.steeringSensitivity;
+    if(sensInputEl){
+      sensInputEl.disabled = false;
+      sensInputEl.value = String(sens);
+    }
+    if(sensResetBtn) sensResetBtn.disabled = false;
     if(sensReadoutEl){
       const equivDeg = Math.round(STEER_REF_MAX_ANGLE / sens);
       sensReadoutEl.textContent = `${sens.toFixed(2)}× (${equivDeg}° equiv.)`;
@@ -5895,17 +6146,19 @@
     }
   }
   function renderAllCustomButtons(){
-    state.customButtons.forEach((_, i)=>renderCustomButton(i));
+    customBtnEls.forEach((_, i)=>renderCustomButton(i));
   }
 
   function setupCustomButton(el, index){
     let pid = null;
     function setPressed(on){
-      if(state.customButtons[index]) state.customButtons[index].pressed = on;
-      if(state.controllerButtons[index]) state.controllerButtons[index].pressed = on;
-      if(state.forzaMode){
+      if(state.controllerMode){
+        if(state.controllerButtons[index]) state.controllerButtons[index].pressed = on;
+      } else if(state.forzaMode){
         const f = FORZA_PRESET_BUTTONS[index];
         if(f && f.vjoyBtn) state.forzaButtons[f.vjoyBtn] = on;
+      } else if(state.customButtons[index]){
+        state.customButtons[index].pressed = on;
       }
       el.classList.toggle("active", on);
     }
@@ -6175,6 +6428,33 @@
     return !!state.clutchEnabled;
   }
 
+  function applyReversePedalUI(){
+    const rp = isPlainObject(state.reversePedals) ? state.reversePedals : { throttle: false, brake: false, clutch: false };
+    ["throttle", "brake", "clutch"].forEach(pk => {
+      if(reversePedalEls[pk]) reversePedalEls[pk].checked = !!rp[pk];
+    });
+  }
+
+  function setReversePedal(pedal, on, fromTap){
+    if(pedal !== "throttle" && pedal !== "brake" && pedal !== "clutch") return;
+    if(!isPlainObject(state.reversePedals)){
+      state.reversePedals = { throttle: false, brake: false, clutch: false };
+    }
+    state.reversePedals[pedal] = !!on;
+    applyReversePedalUI();
+    if(fromTap) vibrate(20);
+    if(!state.isApplyingProfile){
+      scheduleSaveUserSettings(true);
+      sendConfig();
+    }
+  }
+  ["throttle", "brake", "clutch"].forEach(pk => {
+    if(reversePedalEls[pk]){
+      reversePedalEls[pk].addEventListener("change", ()=> setReversePedal(pk, reversePedalEls[pk].checked, true));
+    }
+  });
+  applyReversePedalUI();
+
   function applyClutchUI(){
     const active = isClutchActive();
     clutchEnabledBtns.forEach(b => {
@@ -6223,6 +6503,9 @@
     const enterPx = Math.max(26, Math.min(48, Math.round(span * 0.16)));
     if(isPortraitRot){
       return state.slideKers ? (e.clientX >= cmpRect.right - 4) : (e.clientX > cmpRect.right + enterPx);
+    }
+    if(gyro.flipped180){
+      return state.slideKers ? (e.clientY >= cmpRect.bottom - 4) : (e.clientY > cmpRect.bottom + enterPx);
     }
     return state.slideKers ? (e.clientY <= cmpRect.top + 4) : (e.clientY < cmpRect.top - enterPx);
   }
@@ -6283,6 +6566,14 @@
         y: cr.right - domRect.right,
         w: domRect.height,
         h: domRect.width
+      };
+    }
+    if(gyro.flipped180){
+      return {
+        x: cr.right - domRect.right,
+        y: cr.bottom - domRect.bottom,
+        w: domRect.width,
+        h: domRect.height
       };
     }
     return {
@@ -6483,7 +6774,9 @@
     const isPortraitRot = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
     const relX = isPortraitRot
       ? (e.clientY - rect.top) / rect.height
-      : (e.clientX - rect.left) / rect.width;
+      : gyro.flipped180
+        ? (rect.right - e.clientX) / rect.width
+        : (e.clientX - rect.left) / rect.width;
     const cur = (state.slideShiftActive && state.slideShiftActive[pedalKey]) || null;
     // Small 3% hysteresis prevents flicker/double-shifts on the 20% boundary.
     const leftEnter = 0.20, leftExit = 0.23;
@@ -6548,9 +6841,10 @@
   }));
   applySlideShiftUI();
 
+  const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
   function renderNormalVjoyMap(){
     if(!normalVjoyMapGrid) return;
-    const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const rows = [
       { name: "Horn", btn: NORMAL_AUX_VJOY_BTNS.horn },
       { name: "Left Indicator", btn: NORMAL_AUX_VJOY_BTNS.leftInd },
@@ -6785,6 +7079,27 @@
   }
   buildControllerConfigUI();
 
+  function buildForzaConfigUI(){
+    if(forzaPresetGrid){
+      forzaPresetGrid.innerHTML = FORZA_PRESET_BUTTONS.map(fb =>
+        `<div class="vjoy-map-item"><span class="vjoy-map-name">${esc(fb.label)}</span><span class="vjoy-map-pill">${esc(fb.glyph.replace(/^\[|\]$/g, ""))}</span></div>`
+      ).join("");
+    }
+    if(forzaAuxGrid){
+      const auxRows = [
+        { name: "Horn", btn: FORZA_HORN_BTN },
+        { name: "Left Indicator", btn: FORZA_LEFT_IND_BTN },
+        { name: "Right Indicator", btn: FORZA_RIGHT_IND_BTN },
+        { name: "Lights", btn: FORZA_LIGHT_BTN },
+        { name: "Wiper", btn: FORZA_WIPER_BTN },
+      ];
+      forzaAuxGrid.innerHTML = auxRows.map(r =>
+        `<div class="vjoy-map-item"><span class="vjoy-map-name">${esc(r.name)}</span><span class="vjoy-map-pill">BTN ${r.btn}</span></div>`
+      ).join("");
+    }
+  }
+  buildForzaConfigUI();
+
   /* ====================================================
      WEBSOCKET — connect + 60Hz send loop + auto-reconnect
      ==================================================== */
@@ -6858,10 +7173,12 @@
       }
       setConnUI(false, false);
       haptics.silence();
+      clearPedalRumbleRuntime();
       resetRpmRuntimeState();
       renderFfbStatus();
       renderControllerStatus();
       renderRpmStatus();
+      renderPedalRumbleStatus();
       scheduleReconnect();
     };
     ws.onmessage = (ev)=>{
@@ -6959,7 +7276,6 @@
         }
       } else {
         if(state.forzaMode){
-          state.customButtons.forEach(cfg=>{ if(cfg.key) customKeys[cfg.key] = !!cfg.pressed; });
           if(shiftUpActive){
             const idx = findButtonIndexByLabel(FORZA_PRESET_BUTTONS, "GEAR UP", 2);
             const f = FORZA_PRESET_BUTTONS[idx] || FORZA_PRESET_BUTTONS[2];
@@ -7285,13 +7601,317 @@
   if(ffbEffectsResetBtn) ffbEffectsResetBtn.addEventListener("click", resetAllFfbEffects);
   if(ffbAllOffBtn) ffbAllOffBtn.addEventListener("click", () => setAllFfbEffects(false));
 
+  const PEDAL_RUMBLE_DEFINITIONS = [
+    { id: "crash",      name: "CRASH / IMPACT",     desc: "One 200 ms hit on sudden G-force spikes (AC/ACC)" },
+    { id: "gearchange", name: "GEAR CHANGE",        desc: "Crisp 40 ms thump on every gear shift" },
+    { id: "lockup",     name: "BRAKE LOCKUP / ABS", desc: "ABS-style stutter when tires lock or ABS activates while braking" },
+    { id: "offtrack",   name: "OFF TRACK",          desc: "Rough, irregular bursts when tyres leave the track (AC/ACC)" },
+    { id: "kerbs",      name: "KERBS & BUMPS",      desc: "Fast rattle from suspension travel spikes (AC/ACC)" },
+    { id: "wheelspin",  name: "WHEELSPIN / TC",     desc: "Throttle rumble when tires lose grip under acceleration" },
+    { id: "shift",      name: "SHIFT POINT",        desc: "Pulse when reaching shift RPM (suppressed in top gear)" },
+    { id: "revlimit",   name: "ENGINE / RPM",       desc: "Continuous vibration scaling with engine RPM" },
+    { id: "road",       name: "ROAD SURFACE",       desc: "Faint speed-scaled ticks across the road surface" },
+    { id: "understeer", name: "UNDERSTEER",         desc: "Silences road ticks when front tires slip (AC/ACC)" }
+  ];
+
+  function hasActivePedalRumble(){
+    if(!state.pedalRumbleEffects) return false;
+    return PEDAL_RUMBLE_DEFINITIONS.some(def => {
+      if(state.pedalRumbleEffects[def.id] === false) return false;
+      const intensity = sanitizeEffectIntensity(
+        state.pedalRumbleIntensities ? state.pedalRumbleIntensities[def.id] : 1.0
+      );
+      return intensity > 0;
+    });
+  }
+
+  function renderPedalRumbleUI(){
+    if(!pedalRumbleContainer) return;
+    const defaultIntensities = createDefaultPedalRumbleIntensities();
+    pedalRumbleContainer.innerHTML = "";
+    PEDAL_RUMBLE_DEFINITIONS.forEach(def => {
+      const isOn = state.pedalRumbleEffects[def.id] !== false;
+      const defIntensity = sanitizeEffectIntensity(defaultIntensities[def.id]);
+      const defPct = Math.round(defIntensity * 100);
+      const intensity = sanitizeEffectIntensity(
+        state.pedalRumbleIntensities ? state.pedalRumbleIntensities[def.id] : defIntensity
+      );
+      const pct = Math.round(intensity * 100);
+      const row = document.createElement("div");
+      row.className = "ffb-effect-item" + (isOn ? "" : " effect-off");
+      row.dataset.id = def.id;
+      row.innerHTML = `
+        <div class="ffb-effect-top">
+          <div class="ffb-effect-meta">
+            <div class="ffb-effect-title-row">
+              <span class="ffb-effect-title">${def.name}</span>
+              <span class="ffb-effect-pill">ACTIVE</span>
+            </div>
+            <span class="ffb-effect-desc">${def.desc}</span>
+          </div>
+          <div class="ffb-effect-toggles">
+            <button type="button" class="ffb-effect-toggle-btn ${!isOn ? 'selected' : ''}" data-val="0">OFF</button>
+            <button type="button" class="ffb-effect-toggle-btn ${isOn ? 'selected' : ''}" data-val="1">ON</button>
+          </div>
+        </div>
+        <div class="ffb-effect-slider-row">
+          <span class="ffb-effect-slider-label">INTENSITY</span>
+          <input type="range" class="ffb-effect-slider" min="0" max="200" step="5" value="${pct}" aria-label="${def.name} intensity">
+          <span class="ffb-effect-readout">${pct}%</span>
+          <button type="button" class="setting-reset-btn icon-only pedal-rumble-reset-btn" title="Reset ${def.name} intensity to ${defPct}%" aria-label="Reset ${def.name} intensity to default"${!isOn ? " disabled" : ""}>↺</button>
+        </div>
+      `;
+      const offBtn = row.querySelector('.ffb-effect-toggle-btn[data-val="0"]');
+      const onBtn = row.querySelector('.ffb-effect-toggle-btn[data-val="1"]');
+      const sliderEl = row.querySelector(".ffb-effect-slider");
+      const readoutEl = row.querySelector(".ffb-effect-readout");
+      const resetEl = row.querySelector(".pedal-rumble-reset-btn");
+
+      offBtn.addEventListener("click", (e)=>{
+        e.preventDefault();
+        state.pedalRumbleEffects[def.id] = false;
+        offBtn.classList.add("selected");
+        onBtn.classList.remove("selected");
+        row.classList.add("effect-off");
+        row.classList.remove("effect-active");
+        if(resetEl) resetEl.disabled = true;
+        if(!hasActivePedalRumble()) haptics.setPedal(0);
+        syncHapticsEnabled();
+        renderPedalRumbleStatus();
+        scheduleSaveUserSettings(true);
+        sendConfig();
+      });
+
+      onBtn.addEventListener("click", (e)=>{
+        e.preventDefault();
+        state.pedalRumbleEffects[def.id] = true;
+        onBtn.classList.add("selected");
+        offBtn.classList.remove("selected");
+        row.classList.remove("effect-off");
+        if(resetEl) resetEl.disabled = false;
+        syncHapticsEnabled();
+        renderPedalRumbleStatus();
+        scheduleSaveUserSettings(true);
+        sendConfig();
+        vibrate(15);
+      });
+
+      sliderEl.addEventListener("input", ()=>{
+        const nextPct = parseInt(sliderEl.value, 10);
+        const nextVal = sanitizeEffectIntensity(nextPct / 100);
+        state.pedalRumbleIntensities[def.id] = nextVal;
+        readoutEl.textContent = nextPct + "%";
+        if(nextPct > 0 && state.pedalRumbleEffects[def.id] === false){
+          state.pedalRumbleEffects[def.id] = true;
+          onBtn.classList.add("selected");
+          offBtn.classList.remove("selected");
+          row.classList.remove("effect-off");
+          if(resetEl) resetEl.disabled = false;
+        }
+        syncHapticsEnabled();
+        renderPedalRumbleStatus();
+        scheduleSaveUserSettings(false);
+        sendConfig();
+      });
+
+      sliderEl.addEventListener("change", ()=>{
+        syncHapticsEnabled();
+        scheduleSaveUserSettings(true);
+        sendConfig();
+        const nextVal = sanitizeEffectIntensity(state.pedalRumbleIntensities[def.id]);
+        if(state.pedalRumbleEffects[def.id] !== false && nextVal > 0){
+          haptics.preview(Math.pow(clamp(0.55 * nextVal, 0, 1), FFB_CURVE), 220);
+        }
+      });
+
+      resetEl.addEventListener("click", (e)=>{
+        e.preventDefault();
+        if(state.pedalRumbleEffects[def.id] === false) return;
+        state.pedalRumbleIntensities[def.id] = defIntensity;
+        sliderEl.value = defPct;
+        readoutEl.textContent = defPct + "%";
+        syncHapticsEnabled();
+        scheduleSaveUserSettings(true);
+        sendConfig();
+        vibrate(15);
+      });
+
+      pedalRumbleContainer.appendChild(row);
+    });
+  }
+
+  function renderPedalRumbleStatus(){
+    if(!pedalRumbleStatusEl) return;
+    if(!hasActivePedalRumble()){
+      pedalRumbleStatusEl.textContent = "All pedal rumble effects are OFF.";
+      pedalRumbleStatusEl.className = "hint-text";
+      return;
+    }
+    let text, cls = "pr-warn";
+    if(!state.wsConnected){
+      text = "Not connected to the PC.";
+    } else if(state.rpmActive){
+      text = `Receiving telemetry from ${state.rpmSource || "game"}.`;
+      cls = "pr-ok";
+    } else {
+      text = "Listening for game telemetry (AC/ACC, Forza, F1 2019–25, DiRT Rally 2.0, BeamNG/LFS).";
+    }
+    if(!haptics.supported){
+      text += " This browser can't vibrate (iOS Safari has no vibration support).";
+    }
+    pedalRumbleStatusEl.textContent = text;
+    pedalRumbleStatusEl.className = "hint-text " + cls;
+  }
+
+  let prevTelemActive = false;
+  let prevTelemGear = null;
+  let crashPillUntil = 0;
+  let gearPillUntil = 0;
+
+  function clearPedalRumbleRuntime(){
+    prevTelemActive = false;
+    prevTelemGear = null;
+    crashPillUntil = 0;
+    gearPillUntil = 0;
+    haptics.setPedal(0);
+    haptics.setEvents(null);
+    if(pedalRumbleContainer){
+      pedalRumbleContainer.querySelectorAll(".ffb-effect-item.effect-active").forEach(el => {
+        el.classList.remove("effect-active");
+      });
+    }
+  }
+
+  function updatePedalRumbleFromTelemetry(m){
+    if(!m || !m.active || !hasActivePedalRumble()){
+      clearPedalRumbleRuntime();
+      return;
+    }
+    const now = performance.now();
+    const isEffectOn = (id) => state.pedalRumbleEffects[id] !== false;
+    const getIntensity = (id) => sanitizeEffectIntensity(
+      state.pedalRumbleIntensities ? state.pedalRumbleIntensities[id] : 1.0
+    );
+
+    const rawPct = Number.isFinite(+m.pct) ? clamp(+m.pct, 0, 1) : 0;
+    const signals = {
+      lockup: Number.isFinite(+m.lk) ? clamp(+m.lk, 0, 1) : 0,
+      wheelspin: Number.isFinite(+m.ws) ? clamp(+m.ws, 0, 1) : 0,
+      shift: m.shift ? 1.0 : 0.0,
+      revlimit: rawPct > 0.15 ? clamp((rawPct - 0.15) / 0.85, 0, 1) : 0
+    };
+    let lockupEvent = 0;
+    let otherPeak = 0;
+    const activeIds = new Set();
+    ["lockup", "wheelspin", "shift", "revlimit"].forEach(id => {
+      if(!isEffectOn(id)) return;
+      const intensity = getIntensity(id);
+      const raw = signals[id] || 0;
+      if(raw > 0.05 && intensity > 0){
+        activeIds.add(id);
+        const scaled = clamp(raw * intensity, 0, 1);
+        if(id === "lockup") lockupEvent = scaled;
+        else otherPeak = Math.max(otherPeak, scaled);
+      }
+    });
+
+    const rawCrash = Number.isFinite(+m.cr) ? clamp(+m.cr, 0, 1) : 0;
+    if(isEffectOn("crash") && rawCrash > 0.05){
+      const cInt = getIntensity("crash");
+      if(cInt > 0 && haptics.trigger("crash", clamp(200 * cInt, 40, 320), 600)){
+        crashPillUntil = now + 350;
+      }
+    }
+    if(now < crashPillUntil) activeIds.add("crash");
+
+    const gear = Number.isFinite(+m.gear) ? Math.trunc(+m.gear) : null;
+    if(isEffectOn("gearchange") && prevTelemActive && prevTelemGear !== null && gear !== null && gear !== prevTelemGear){
+      const gInt = getIntensity("gearchange");
+      if(gInt > 0 && haptics.trigger("gear", clamp(40 * gInt, 15, 100), 120)){
+        gearPillUntil = now + 250;
+      }
+    }
+    if(now < gearPillUntil) activeIds.add("gearchange");
+    prevTelemActive = true;
+    prevTelemGear = gear;
+
+    const rawTo = Number.isFinite(+m.to) ? clamp(Math.trunc(+m.to), 0, 4) : 0;
+    const toInt = isEffectOn("offtrack") ? getIntensity("offtrack") : 0;
+    const tyresOut = (toInt > 0 && rawTo > 0) ? rawTo : 0;
+    if(tyresOut > 0) activeIds.add("offtrack");
+
+    const rawKb = Number.isFinite(+m.kb) ? clamp(+m.kb, 0, 1) : 0;
+    const kbInt = isEffectOn("kerbs") ? getIntensity("kerbs") : 0;
+    const kbEvent = (kbInt > 0 && rawKb > 0.05) ? clamp(rawKb * kbInt, 0, 1) : 0;
+    if(kbEvent > 0) activeIds.add("kerbs");
+
+    const rawSpd = Number.isFinite(+m.spd) ? Math.max(0, +m.spd) : 0;
+    const roadInt = isEffectOn("road") ? getIntensity("road") : 0;
+    const roadSpd = (roadInt > 0 && rawSpd > 15) ? rawSpd : 0;
+
+    const rawUs = Number.isFinite(+m.us) ? clamp(+m.us, 0, 1) : 0;
+    const usInt = isEffectOn("understeer") ? getIntensity("understeer") : 0;
+    const usActive = usInt > 0 && rawUs > 0.05 && (rawUs * usInt) >= 0.3;
+    if(usActive) activeIds.add("understeer");
+    if(roadSpd > 0 && !usActive) activeIds.add("road");
+
+    haptics.setEvents({
+      lk: lockupEvent,
+      to: tyresOut,
+      toScale: toInt,
+      kb: kbEvent,
+      spd: roadSpd,
+      roadScale: roadInt,
+      us: usActive ? 1 : 0
+    });
+    haptics.setPedal(Math.pow(otherPeak, FFB_CURVE));
+    if(pedalRumbleContainer){
+      pedalRumbleContainer.querySelectorAll(".ffb-effect-item").forEach(item => {
+        item.classList.toggle("effect-active", activeIds.has(item.dataset.id));
+      });
+    }
+  }
+
+  function setAllPedalRumbleEffects(val){
+    PEDAL_RUMBLE_DEFINITIONS.forEach(def => {
+      state.pedalRumbleEffects[def.id] = val;
+    });
+    renderPedalRumbleUI();
+    if(!val) clearPedalRumbleRuntime();
+    syncHapticsEnabled();
+    renderPedalRumbleStatus();
+    scheduleSaveUserSettings(true);
+    sendConfig();
+    if(val) vibrate(25);
+  }
+
+  function resetAllPedalRumbleEffects(){
+    state.pedalRumbleEffects = createDefaultPedalRumbleEffects();
+    state.pedalRumbleIntensities = createDefaultPedalRumbleIntensities();
+    renderPedalRumbleUI();
+    syncHapticsEnabled();
+    renderPedalRumbleStatus();
+    scheduleSaveUserSettings(true);
+    sendConfig();
+    vibrate(20);
+  }
+
+  if(pedalRumbleAllOnBtn) pedalRumbleAllOnBtn.addEventListener("click", () => setAllPedalRumbleEffects(true));
+  if(pedalRumbleResetBtn) pedalRumbleResetBtn.addEventListener("click", resetAllPedalRumbleEffects);
+  if(pedalRumbleAllOffBtn) pedalRumbleAllOffBtn.addEventListener("click", () => setAllPedalRumbleEffects(false));
+
   const NO_CONDS = [];
   const ffbIn = { force: 0, vib: 0, conds: NO_CONDS, types: [], stamp: 0 };   // the latest message from the PC
   const phys  = { w: 0, a: 0, target: 0, grip: false, raf: 0, last: 0, hit: 0, thumpAt: 0, liveAt: 0, painted: NaN, cf: 0, smoothForce: 0 };
 
   const haptics = (function(){
     const supported = typeof navigator.vibrate === "function";
-    let level = 0, stamp = 0, acc = 0, buzzing = false, timer = null, preview = null, painted = -1;
+    const SHOT_PRIO = { crash: 1, gear: 2 };
+    let ffbLevel = 0, ffbStamp = 0, pedalLevel = 0, pedalStamp = 0;
+    let events = { lk: 0, to: 0, toScale: 1, kb: 0, spd: 0, roadScale: 1, us: 0, stamp: 0 };
+    let acc = 0, buzzing = false, timer = null, preview = null, painted = -1, running = false;
+    let busyUntil = 0, nextAt = 0, activeShotPrio = 99;
+    const lastTrigger = {};
 
     function paint(lv){                  // the badge glows with the vibration, even where vibrating isn't supported
       const q = Math.round(lv * 20) / 20;
@@ -7305,33 +7925,152 @@
         ffbBadge.style.color = q > 0.5 ? "var(--bg-0)" : "";
       }
     }
-    function quiet(){ acc = 0; if(buzzing){ buzzing = false; vibrate(0); } }
+    function quiet(){
+      acc = 0;
+      if(buzzing){ buzzing = false; vibrate(0); }
+    }
+    function firePulse(now, onMs, offMs, badgeLv){
+      acc = 0;
+      vibrate(onMs);
+      buzzing = true;
+      busyUntil = now + onMs;
+      nextAt = busyUntil + Math.max(0, offMs);
+      paint(badgeLv);
+    }
     function tick(){
       const now = performance.now();
-      let lv = level;
-      if(preview && now < preview.until) lv = preview.level;
-      else if(now - stamp > FFB_STALE_MS) lv = 0;          // the PC went quiet: never get stuck buzzing
-      paint(lv);
-      if(lv < FFB_MIN_LEVEL){ quiet(); return; }
-      acc += lv;
-      if(acc >= 1){
-        acc -= 1;
-        vibrate(lv > 0.92 ? FFB_TICK_MS + 12 : FFB_TICK_MS);   // overlap at full tilt so pulses fuse into one buzz
-        buzzing = true;
+      if(preview && now < preview.until){
+        const lv = preview.level;
+        paint(lv);
+        if(lv < FFB_MIN_LEVEL){ quiet(); return; }
+        acc += lv;
+        if(acc >= 1){
+          acc -= 1;
+          vibrate(lv > 0.92 ? FFB_TICK_MS + 12 : FFB_TICK_MS);
+          buzzing = true;
+        }
+        return;
       }
+      if(now < busyUntil) return;        // let discrete hits & burst pulses finish intact
+      activeShotPrio = 99;
+
+      const evFresh = (now - events.stamp) <= FFB_STALE_MS;
+      const lk = evFresh ? events.lk : 0;
+      const tyresOut = evFresh ? events.to : 0;
+      const toScale = evFresh ? events.toScale : 1;
+      const kb = evFresh ? events.kb : 0;
+      const spd = evFresh ? events.spd : 0;
+      const roadScale = evFresh ? events.roadScale : 1;
+      const us = evFresh ? events.us : 0;
+      const fLv = (now - ffbStamp > FFB_STALE_MS) ? 0 : ffbLevel;
+      const pLv = (now - pedalStamp > FFB_STALE_MS) ? 0 : pedalLevel;
+
+      // Priority order: crash/gear (one-shots) -> lock-up -> off track -> kerbs/bumps -> FFB/other rumble -> road ticks (muted on understeer)
+      if(lk > 0.05){
+        if(now >= nextAt) firePulse(now, Math.round(24 + 14 * lk), 36, Math.max(0.6, lk));
+        else paint(Math.max(0.4, lk));
+        return;
+      }
+      if(tyresOut > 0){
+        if(now >= nextAt){
+          const onMs = Math.round(clamp((18 + Math.random() * 34) * toScale, 10, 80));
+          const offMs = Math.round(18 + Math.random() * Math.max(16, 68 - tyresOut * 8));
+          firePulse(now, onMs, offMs, clamp(0.45 + tyresOut * 0.14, 0.5, 1.0));
+        } else {
+          paint(0.5);
+        }
+        return;
+      }
+      if(kb > 0.05){
+        if(now >= nextAt) firePulse(now, Math.round(12 + 10 * kb), 20, Math.max(0.45, kb));
+        else paint(Math.max(0.35, kb));
+        return;
+      }
+      const lv = Math.max(fLv, pLv);
+      if(lv >= FFB_MIN_LEVEL){
+        paint(lv);
+        acc += lv;
+        if(acc >= 1){
+          acc -= 1;
+          vibrate(lv > 0.92 ? FFB_TICK_MS + 12 : FFB_TICK_MS);   // overlap at full tilt so pulses fuse into one buzz
+          buzzing = true;
+        }
+        return;
+      }
+      if(spd > 15 && us <= 0.05){
+        const intervalMs = clamp(240 - spd * 0.65, 45, 220);
+        const onMs = Math.round(clamp(8 * roadScale, 4, 20));
+        if(now >= nextAt) firePulse(now, onMs, Math.max(20, intervalMs - onMs), 0.22);
+        else paint(0.08);
+        return;
+      }
+      paint(0);
+      quiet();
     }
     return {
       supported,
-      enable(on){                                          // the scheduler only runs in FFB mode
+      enable(on){
+        const next = !!on;
+        if(running === next) return;
+        running = next;
         clearInterval(timer); timer = null;
-        level = 0; preview = null; quiet(); paint(0);
-        if(on) timer = setInterval(tick, FFB_TICK_MS);
+        if(!next){
+          ffbLevel = 0; pedalLevel = 0; preview = null;
+          events = { lk: 0, to: 0, toScale: 1, kb: 0, spd: 0, roadScale: 1, us: 0, stamp: 0 };
+          busyUntil = 0; nextAt = 0; activeShotPrio = 99;
+          quiet(); paint(0);
+        } else {
+          timer = setInterval(tick, FFB_TICK_MS);
+        }
       },
-      set(lv){ level = clamp(lv, 0, 1); stamp = performance.now(); },
-      silence(){ level = 0; preview = null; quiet(); paint(0); },
+      set(lv){ ffbLevel = clamp(lv, 0, 1); ffbStamp = performance.now(); },
+      setPedal(lv){ pedalLevel = clamp(lv, 0, 1); pedalStamp = performance.now(); },
+      setEvents(ev){
+        if(!ev){
+          events = { lk: 0, to: 0, toScale: 1, kb: 0, spd: 0, roadScale: 1, us: 0, stamp: 0 };
+          return;
+        }
+        events = {
+          lk: clamp(ev.lk || 0, 0, 1),
+          to: clamp(ev.to || 0, 0, 4),
+          toScale: clamp(ev.toScale !== undefined ? ev.toScale : 1, 0, 2),
+          kb: clamp(ev.kb || 0, 0, 1),
+          spd: Math.max(0, ev.spd || 0),
+          roadScale: clamp(ev.roadScale !== undefined ? ev.roadScale : 1, 0, 2),
+          us: clamp(ev.us || 0, 0, 1),
+          stamp: performance.now()
+        };
+      },
+      trigger(id, ms, cooldownMs = 0){
+        if(!running) return false;
+        const now = performance.now();
+        if(preview && now < preview.until) return false;
+        if(cooldownMs > 0 && (now - (lastTrigger[id] || -Infinity)) < cooldownMs) return false;
+        const prio = SHOT_PRIO[id] || 10;
+        if(now < busyUntil && prio >= activeShotPrio) return false;
+        lastTrigger[id] = now;
+        activeShotPrio = prio;
+        const dur = Math.max(10, Math.round(ms));
+        firePulse(now, dur, 12, prio === 1 ? 1.0 : prio === 2 ? 0.9 : 0.65);
+        return true;
+      },
+      silence(){
+        ffbLevel = 0; pedalLevel = 0; preview = null;
+        events = { lk: 0, to: 0, toScale: 1, kb: 0, spd: 0, roadScale: 1, us: 0, stamp: 0 };
+        busyUntil = 0; nextAt = 0; activeShotPrio = 99;
+        quiet(); paint(0);
+      },
       preview(lv, ms){ preview = { level: clamp(lv, 0, 1), until: performance.now() + ms }; },
     };
   })();
+
+  function syncHapticsEnabled(){
+    haptics.enable(
+      (state.ffbMode && !state.controllerMode) ||
+      (state.controllerMode && state.controllerRumbleEnabled) ||
+      hasActivePedalRumble()
+    );
+  }
 
   /* A game condition effect, [kind, centre, k+, k-, sat+, sat-, deadband], -> force (-1..1) on the wheel.
      kind 1 spring (reacts to position), 2 damper (speed), 3 friction (speed), 4 inertia (acceleration).
@@ -7467,6 +8206,12 @@
         controller: state.controllerMode,
         controller_rumble: state.controllerRumbleEnabled,
         rpm_lights: !!state.rpmLights,
+        pedal_rumble: hasActivePedalRumble(),
+        reverse_pedals: {
+          throttle: !!(state.reversePedals && state.reversePedals.throttle),
+          brake: !!(state.reversePedals && state.reversePedals.brake),
+          clutch: !!(state.reversePedals && state.reversePedals.clutch)
+        },
         keyboard_bindings: !!state.keyboardBindings,
         ffb_effects: state.ffbEffects,
         ffb_effect_intensities: state.ffbEffectIntensities
@@ -7563,7 +8308,7 @@
     }
     state.ffbMode = !!on;
     applySteeringModeUI();
-    haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
+    syncHapticsEnabled();
     if(state.ffbMode && !state.controllerMode){
       cancelReturn();
       phys.w = 0; phys.a = 0; phys.target = state.rotation; phys.grip = state.dragging;
@@ -7591,9 +8336,24 @@
   ffbDirBtns.forEach(b => b.addEventListener("click", ()=> setFfbInvert(b.dataset.inv === "1")));
 
   function getGameMode(){
+    if(state.activeMode && GAME_MODES.includes(state.activeMode)) return state.activeMode;
     if(state.controllerMode) return "controller";
     if(state.forzaMode) return "forza";
     return "normal";
+  }
+
+  function updateLayoutCopyModeUI(){
+    if(!layoutCopySourceSelect) return;
+    const active = getGameMode();
+    const prev = layoutCopySourceSelect.value;
+    const sources = GAME_MODES.filter(m => m !== active);
+    layoutCopySourceSelect.innerHTML = sources.map(m =>
+      `<option value="${m}">${esc(GAME_MODE_LABELS[m] || m)}</option>`
+    ).join("");
+    layoutCopySourceSelect.value = sources.includes(prev) ? prev : sources[0];
+    if(layoutCopyBtn){
+      layoutCopyBtn.disabled = sources.length === 0;
+    }
   }
 
   function updateGameModeUI(){
@@ -7601,9 +8361,22 @@
     if(gameModeSelect && gameModeSelect.value !== mode){
       gameModeSelect.value = mode;
     }
+    if(normalCfgSection) normalCfgSection.classList.toggle("hidden", mode !== "normal");
+    if(forzaCfgSection) forzaCfgSection.classList.toggle("hidden", mode !== "forza");
+    if(controllerCfgSection) controllerCfgSection.classList.toggle("hidden", mode !== "controller");
+    if(buttonsPanelSub){
+      if(mode === "forza"){
+        buttonsPanelSub.textContent = "Read-only preset vJoy buttons for Forza Horizon mode";
+      } else if(mode === "controller"){
+        buttonsPanelSub.textContent = "Custom button labels and Xbox 360 bindings for Controller mode";
+      } else {
+        buttonsPanelSub.textContent = "Custom button labels and bindings for Normal (Wheel) mode";
+      }
+    }
+    updateLayoutCopyModeUI();
     if(gameModeHintEl){
       if(mode === "forza"){
-        gameModeHintEl.innerHTML = 'Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and configures Forza wheel buttons (Cancel, Accept, Gear Up/Down). Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark.';
+        gameModeHintEl.innerHTML = 'Enables Forza Horizon compatibility: inverts pedal axes (0=full press, max=released) to match the GameInput RacingWheel descriptor (<span style="color:var(--amber)">vjoy.reg</span>), maps handbrake to a wheel button, adds top-bar Map, Rewind, View, and Pause controls, and uses preset Forza wheel buttons. Tip: add <span style="color:var(--amber)">&amp;forza=1</span> to the bookmark.';
       } else if(mode === "controller"){
         gameModeHintEl.innerHTML = 'Emulates a virtual Xbox 360 controller via ViGEmBus (<span style="color:#c4b5fd">ViGEmClient.dll</span> or <span style="color:#c4b5fd">vgamepad</span>) for games that don\'t support steering wheels. Steering maps to Left Stick X, Throttle to RT, Brake to LT, and Clutch is disabled in Controller Mode. Neutralizes vJoy while active and adds Xbox View/Menu/A/B controls. Customize Xbox buttons under <span style="color:var(--amber)">Buttons Grid</span>. Tip: add <span style="color:var(--amber)">&amp;controller=1</span> to the bookmark.';
       } else {
@@ -7612,16 +8385,35 @@
     }
   }
 
-  function setGameMode(mode, fromTap){
-    if(mode === "controller"){
-      setControllerMode(true, fromTap);
-    } else if(mode === "forza"){
-      setForzaMode(true, fromTap);
-    } else {
-      setControllerMode(false, false);
-      setForzaMode(false, fromTap);
+  function switchGameMode(targetMode, fromTap){
+    const nextMode = sanitizeGameMode(targetMode);
+    if(state.isApplyingProfile){
+      state.activeMode = nextMode;
+      state.forzaMode = nextMode === "forza";
+      state.controllerMode = nextMode === "controller";
+      updateGameModeUI();
+      return;
     }
-    updateGameModeUI();
+    const prevMode = getGameMode();
+    if(nextMode === prevMode){
+      updateGameModeUI();
+      return;
+    }
+    // Cancel any pending debounced save and snapshot the previous mode before loading the target mode.
+    if(saveDebounceTimer){
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = null;
+    }
+    state.modeSettings[prevMode] = extractCurrentModeSettings(prevMode);
+    const nextSettings = sanitizeModeSettings(nextMode, state.modeSettings[nextMode]);
+    state.modeSettings[nextMode] = deepClone(nextSettings);
+    applyModeSettings(nextMode, nextSettings);
+    if(fromTap) vibrate(30);
+    scheduleSaveUserSettings(true);
+  }
+
+  function setGameMode(mode, fromTap){
+    switchGameMode(mode, fromTap);
   }
   if(gameModeSelect){
     gameModeSelect.addEventListener("change", ()=> setGameMode(gameModeSelect.value, true));
@@ -7632,108 +8424,19 @@
 
   function setForzaMode(on, fromTap){
     const next = !!on;
-    if(next && state.controllerMode){
-      state.controllerMode = false;
-      state.controllerNavButtons = {};
-      state.controllerButtons.forEach(b => { b.pressed = false; });
-      if(controllerOptions) controllerOptions.classList.add("hidden");
-      if(controllerBadge) controllerBadge.classList.add("hidden");
-      if(controllerNavGroup) controllerNavGroup.classList.add("hidden");
-      if(ffbBadge) ffbBadge.classList.toggle("hidden", !state.ffbMode);
-      haptics.enable(state.ffbMode);
-      if(state.ffbMode){
-        cancelReturn();
-        phys.w = 0; phys.a = 0; phys.target = state.rotation; phys.grip = state.dragging;
-        startPhysics();
-      }
-      renderControllerStatus();
-      renderFfbStatus();
-      applySteeringModeUI();
-      applyClutchUI();
-      if(state.gyroMode) applyGyroRotation();
-      else updateWheelVisual();
-    }
-    state.forzaMode = next;
-    if(forzaBadge) forzaBadge.classList.toggle("hidden", !state.forzaMode);
-    if(forzaNavGroup) forzaNavGroup.classList.toggle("hidden", !state.forzaMode);
-    if(!state.forzaMode){
-      state.handbrake = 0.0;
-      state.forzaButtons = {};
-    } else {
-      if(state.horn) state.forzaButtons[FORZA_HORN_BTN] = true;
-      if(state.leftIndicatorPulse) state.forzaButtons[FORZA_LEFT_IND_BTN] = true;
-      if(state.rightIndicatorPulse) state.forzaButtons[FORZA_RIGHT_IND_BTN] = true;
-      if(state.lightPulse) state.forzaButtons[FORZA_LIGHT_BTN] = true;
-      if(lightPressTimer){ clearTimeout(lightPressTimer); lightPressTimer = null; }
-      if(state.lightFlash) releaseLightFlash();
-      if(state.wiper) state.forzaButtons[FORZA_WIPER_BTN] = true;
-    }
-    updateGameModeUI();
-    updateAuxTooltips();
-    renderAllCustomButtons();
-    applySlideKersUI();
-    if(fromTap) vibrate(30);
-    if(!state.isApplyingProfile){
-      syncRpmDefaultForMode();
-      scheduleSaveUserSettings(true);
-      sendConfig();
-      sendState();
+    if(next){
+      switchGameMode("forza", fromTap);
+    } else if(getGameMode() === "forza"){
+      switchGameMode("normal", fromTap);
     }
   }
 
   function setControllerMode(on, fromTap){
     const next = !!on;
-    if(next && cal.active && !state.isApplyingProfile){
-      stopCalibration("Calibration cancelled (switched to Controller Mode).", "warn");
-    }
-    if(next && state.forzaMode){
-      state.forzaMode = false;
-      state.handbrake = 0.0;
-      state.forzaButtons = {};
-      if(forzaBadge) forzaBadge.classList.add("hidden");
-      if(forzaNavGroup) forzaNavGroup.classList.add("hidden");
-    }
-    state.controllerMode = next;
-    if(controllerOptions) controllerOptions.classList.toggle("hidden", !state.controllerMode);
-    if(controllerBadge){
-      controllerBadge.classList.toggle("hidden", !state.controllerMode);
-      controllerBadge.style.background = "rgba(167,139,250,.14)";
-      controllerBadge.style.color = "#c4b5fd";
-    }
-    if(controllerNavGroup) controllerNavGroup.classList.toggle("hidden", !state.controllerMode);
-    if(ffbBadge) ffbBadge.classList.toggle("hidden", !state.ffbMode || state.controllerMode);
-    if(!state.controllerMode){
-      state.controllerNavButtons = {};
-      state.controllerButtons.forEach(b => { b.pressed = false; });
-      if(state.ffbMode){
-        cancelReturn();
-        phys.w = 0; phys.a = 0; phys.target = state.rotation; phys.grip = state.dragging;
-        startPhysics();
-      }
-    } else {
-      stopPhysics();
-      resetClutchPedal();
-      if(lightPressTimer){ clearTimeout(lightPressTimer); lightPressTimer = null; }
-      if(state.lightFlash) releaseLightFlash();
-      if(!state.gyroMode && !state.dragging && Math.abs(state.rotation) > 0.01) animateReturnToCenter();
-    }
-    haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
-    updateGameModeUI();
-    updateAuxTooltips();
-    renderAllCustomButtons();
-    renderControllerStatus();
-    renderFfbStatus();
-    applySteeringModeUI();
-    applyClutchUI();
-    applySlideKersUI();
-    if(state.gyroMode) applyGyroRotation();
-    else updateWheelVisual();
-    if(fromTap) vibrate(30);
-    if(!state.isApplyingProfile){
-      syncRpmDefaultForMode();
-      scheduleSaveUserSettings(true);
-      sendConfig();
-      sendState();
+    if(next){
+      switchGameMode("controller", fromTap);
+    } else if(getGameMode() === "controller"){
+      switchGameMode("normal", fromTap);
     }
   }
 
@@ -7741,7 +8444,7 @@
     state.controllerRumbleEnabled = !!on;
     controllerRumbleBtns.forEach(b => b.classList.toggle("selected", (b.dataset.rmb === "1") === state.controllerRumbleEnabled));
     if(controllerRumbleResetBtn) controllerRumbleResetBtn.disabled = !state.controllerRumbleEnabled;
-    haptics.enable((state.ffbMode && !state.controllerMode) || (state.controllerMode && state.controllerRumbleEnabled));
+    syncHapticsEnabled();
     renderControllerStatus();
     if(fromTap && state.controllerRumbleEnabled) vibrate(30);
     if(!state.isApplyingProfile){
@@ -7788,7 +8491,6 @@
   let rpmLedEls = [];
   let rpmRafId = null;
   let rpmPreviewStart = 0;
-  let rpmLightsUserSet = false;
 
   function sanitizeRpmPattern(val){
     return val === "symmetric" ? "symmetric" : "ltr";
@@ -7947,15 +8649,10 @@
   }
 
   function syncRpmDefaultForMode(){
-    if(state.isApplyingProfile || rpmLightsUserSet) return;
-    const defaultOn = !state.controllerMode;
-    if(state.rpmLights !== defaultOn){
-      setRpmLights(defaultOn, false);
-    }
+    // Each game mode now stores its own rpmLights setting independently.
   }
 
   function setRpmLights(on, fromTap){
-    if(fromTap) rpmLightsUserSet = true;
     const next = !!on;
     const prevVisible = rpmBarEl ? !rpmBarEl.classList.contains("hidden") : false;
     state.rpmLights = next;
@@ -7964,7 +8661,16 @@
     if(rpmBarEl) rpmBarEl.classList.toggle("hidden", !next);
     if(!next){
       rpmPreviewStart = 0;
-      resetRpmRuntimeState();
+      if(!hasActivePedalRumble()){
+        resetRpmRuntimeState();
+      } else {
+        state.rpmPct = 0;
+        state.rpmShift = false;
+        state.rpmPit = false;
+        state.rpmValue = 0;
+        state.rpmMax = 0;
+        syncRpmAnimLoop();
+      }
     } else {
       buildRpmLeds();
       if(fromTap) triggerRpmPreview();
@@ -8027,6 +8733,9 @@
   rpmShiftBtns.forEach(b => b.addEventListener("click", ()=> setRpmShiftFlash(b.dataset.rpmShift === "1", true)));
   buildRpmLeds();
   renderRpmStatus();
+  renderPedalRumbleUI();
+  renderPedalRumbleStatus();
+  syncHapticsEnabled();
 
   /* ====================================================
      STEERING WHEEL CALIBRATION — sweep ±max with FFB spike detection
@@ -8557,7 +9266,7 @@
   flipUiBtns.forEach(b => b.addEventListener("click", ()=> setFlipUI(b.dataset.flip === "1", true)));
 
   function sanitizeMenuBarPosition(pos){
-    return pos === "bottom" ? "bottom" : "top";
+    return pos === "top" ? "top" : "bottom";
   }
   function setMenuBarPosition(pos, fromTap){
     state.menuBarPosition = sanitizeMenuBarPosition(pos);
@@ -8605,11 +9314,31 @@
     hzCount: 0,
     hzWindowStart: 0,
     liveAt: 0,
+    baseLandscape: null,
+    flipped180: false,
     permissionState: "unknown",
   };
   const D2R = Math.PI / 180;
   const wrap180 = (a) => ((((a % 360) + 540) % 360) - 180);
   let currentLayoutKey = "touch";
+
+  function getCurrentLandscapeType(){
+    const t = (typeof screen !== "undefined" && screen.orientation && screen.orientation.type) ? screen.orientation.type : "";
+    if(t.startsWith("landscape")) return t;
+    if(typeof window.orientation === "number"){
+      if(window.orientation === 90) return "landscape-primary";
+      if(window.orientation === -90 || window.orientation === 270) return "landscape-secondary";
+    }
+    return null;
+  }
+
+  function updateGyroOrientationLock(){
+    const isPortrait = !!(window.matchMedia && window.matchMedia("(orientation:portrait)").matches);
+    const cur = isPortrait ? null : getCurrentLandscapeType();
+    const shouldFlip = !!(state.gyroMode && gyro.baseLandscape && cur && cur !== gyro.baseLandscape);
+    gyro.flipped180 = shouldFlip;
+    if(appEl) appEl.classList.toggle("gyro-flip-180", shouldFlip);
+  }
 
   function needsIosMotionPermission(){
     return typeof DeviceOrientationEvent !== "undefined" &&
@@ -8785,15 +9514,17 @@
   function applyGyroRotation(){
     if(cal.active) return;
     if(!state.gyroMode || !gyro.haveSample || !gyro.haveZero) return;
-    const a = wrap180(gyro.roll - gyro.zero);
-    let n = clamp(a / state.gyroRange, -1, 1);
+    const a = gyro.roll - gyro.zero;
+    let n = state.halfRange > 0 ? clamp(a / state.halfRange, -1, 1) : 0;
     n = Math.sign(n) * Math.pow(Math.abs(n), state.gyroExpo);
-    state.rotation = clamp(n * STEER_REF_HALF_RANGE, -state.halfRange, state.halfRange);
+    state.rotation = clamp(n * state.halfRange, -state.halfRange, state.halfRange);
     updateWheelVisual();
     updateGyroCircleTransform();
   }
 
   function gyroCenter(snap){
+    gyro.baseLandscape = getCurrentLandscapeType();
+    updateGyroOrientationLock();
     if(!gyro.haveSample){
       gyro.haveZero = false;
       gyro.pendingSnap = !!snap;
@@ -8829,7 +9560,8 @@
       return;
     }
     gyro.isFlat = false;
-    gyro.roll = Math.atan2(Math.cos(b) * Math.sin(g), Math.sin(b)) / D2R;
+    const roll = Math.atan2(Math.cos(b) * Math.sin(g), Math.sin(b)) / D2R;
+    gyro.roll = gyro.haveSample ? gyro.roll + wrap180(roll - gyro.roll) : roll;
     gyro.haveSample = true;
     gyro.stamp = now;
     if(!gyro.haveZero) gyroCenter(gyro.pendingSnap !== false);
@@ -8855,7 +9587,9 @@
     gyro.hz = 0;
     gyro.hzCount = 0;
     gyro.hzWindowStart = gyro.stamp;
+    gyro.baseLandscape = getCurrentLandscapeType();
     gyro.listening = true;
+    updateGyroOrientationLock();
     window.addEventListener("deviceorientation", onOrientation);
   }
 
@@ -8868,8 +9602,10 @@
     gyro.haveSample = false;
     gyro.haveAnyEvent = false;
     gyro.isFlat = false;
+    gyro.baseLandscape = null;
     gyro.hz = 0;
     gyro.hzCount = 0;
+    updateGyroOrientationLock();
     updateGyroCircleTransform();
   }
 
@@ -10794,18 +11530,9 @@
     gyroLive.textContent = `roll ${gyro.roll.toFixed(1)}°${flatTxt} · zero ${zeroTxt} · ${gyro.hz.toFixed(0)} Hz`;
   }
 
-  function applyGyroRangeUI(val){
-    const raw = parseInt(val, 10);
-    const range = !isNaN(raw) ? clamp(raw, 30, 180) : 180;
-    state.gyroRange = range;
-    if(gyroRangeSlider) gyroRangeSlider.value = range;
-    if(gyroRangeReadout) gyroRangeReadout.textContent = range + "°";
-    applyGyroRotation();
-  }
-
   function applyGyroExpoUI(val){
     const raw = parseFloat(val);
-    const expo = (!isNaN(raw) && isFinite(raw)) ? Math.round(clamp(raw, 1.0, 2.5) * 100) / 100 : 1.3;
+    const expo = (!isNaN(raw) && isFinite(raw)) ? Math.round(clamp(raw, 1.0, 2.5) * 100) / 100 : 1.0;
     state.gyroExpo = expo;
     if(gyroExpoSlider) gyroExpoSlider.value = expo.toFixed(2);
     if(gyroExpoReadout) gyroExpoReadout.textContent = expo.toFixed(2);
@@ -10897,8 +11624,11 @@
     }
 
     try{ localStorage.setItem(GYRO_USED_STORAGE_KEY, state.gyroMode ? "1" : "0"); }catch(e){}
+    updateSteeringSensitivityUI();
+    updateGyroOrientationLock();
     updateGyroControlsUI();
     updateGyroHud();
+    updateWheelVisual();
     renderGyroStatus();
     renderGyroLive(performance.now(), true);
     if(!state.isApplyingProfile){
@@ -10950,21 +11680,6 @@
   }
 
   gyroModeBtns.forEach(b => b.addEventListener("click", ()=> setGyroMode(b.dataset.gyro === "1", true)));
-  if(gyroRangeSlider){
-    gyroRangeSlider.addEventListener("input", ()=>{
-      applyGyroRangeUI(gyroRangeSlider.value);
-      scheduleSaveUserSettings(false);
-    });
-    gyroRangeSlider.addEventListener("change", ()=> scheduleSaveUserSettings(true));
-  }
-  if(gyroRangeResetBtn){
-    gyroRangeResetBtn.addEventListener("click", ()=>{
-      if(!state.gyroMode) return;
-      applyGyroRangeUI(180);
-      scheduleSaveUserSettings(true);
-      vibrate(15);
-    });
-  }
   if(gyroExpoSlider){
     gyroExpoSlider.addEventListener("input", ()=>{
       applyGyroExpoUI(gyroExpoSlider.value);
@@ -10975,7 +11690,7 @@
   if(gyroExpoResetBtn){
     gyroExpoResetBtn.addEventListener("click", ()=>{
       if(!state.gyroMode) return;
-      applyGyroExpoUI(1.3);
+      applyGyroExpoUI(1.0);
       scheduleSaveUserSettings(true);
       vibrate(15);
     });
@@ -11023,55 +11738,121 @@
      ==================================================== */
   let saveDebounceTimer = null;
 
+  function extractCurrentModeSettings(mode){
+    const m = sanitizeGameMode(mode);
+    const out = deepClone(state.extraUserSettings || {});
+    out.maxAngle = state.maxAngle;
+    out.steeringSensitivity = sanitizeSteeringSensitivity(state.steeringSensitivity);
+    out.rpmLights = !!state.rpmLights;
+    out.rpmPattern = sanitizeRpmPattern(state.rpmPattern);
+    out.rpmLedCount = sanitizeRpmLedCount(state.rpmLedCount);
+    out.rpmShiftFlash = !!state.rpmShiftFlash;
+    out.pedalRumbleEffects = deepClone(state.pedalRumbleEffects);
+    out.pedalRumbleIntensities = deepClone(state.pedalRumbleIntensities);
+    out.flipUI = !!state.flipUI;
+    out.menuBarPosition = sanitizeMenuBarPosition(state.menuBarPosition);
+    out.layoutSnap = !!state.layoutSnap;
+    out.layoutSnapStep = cockpitLayoutApi ? cockpitLayoutApi.getSnapStepPct(state.layoutSnapStep) : 2;
+    out.cockpitLayouts = cockpitLayoutApi ? cockpitLayoutApi.cloneLayouts(state.cockpitLayouts) : { touch: null, gyro: null, "gyro-circle": null };
+    out.gyroMode = !!state.gyroMode;
+    out.gyroExpo = Math.round(state.gyroExpo * 100) / 100;
+    out.gridLock = !!state.gridLock;
+    out.throttleMode = state.throttleMode;
+    out.brakeMode = state.brakeMode;
+    out.clutchMode = state.clutchMode;
+    out.clutchEnabled = !!state.clutchEnabled;
+    out.reversePedals = {
+      throttle: !!(state.reversePedals && state.reversePedals.throttle),
+      brake: !!(state.reversePedals && state.reversePedals.brake),
+      clutch: !!(state.reversePedals && state.reversePedals.clutch)
+    };
+    out.slideToKers = !!state.slideToKers;
+    out.slideToShift = deepClone(state.slideToShift);
+    out.pedalCurveSlideMode = deepClone(state.pedalCurveSlideMode);
+    out.pedalCurves = deepClone(state.pedalCurves);
+
+    if(m === "controller"){
+      out.controllerRumbleEnabled = !!state.controllerRumbleEnabled;
+      out.controllerRumbleStrength = Math.round(state.controllerRumbleStrength * 100) / 100;
+      out.controllerButtons = state.controllerButtons.map(btn => {
+        const copyBtn = deepClone(btn);
+        delete copyBtn.pressed;
+        return copyBtn;
+      });
+      out.controllerAux = deepClone(state.controllerAux);
+    } else {
+      out.ffbMode = !!state.ffbMode;
+      out.ffbForce = Math.round(state.ffbForce * 100) / 100;
+      out.ffbInvert = !!state.ffbInvert;
+      out.ffbStrength = Math.round(state.ffbStrength * 100) / 100;
+      out.ffbEffects = deepClone(state.ffbEffects);
+      out.ffbEffectIntensities = deepClone(state.ffbEffectIntensities);
+      if(m === "normal"){
+        out.keyboardBindings = !!state.keyboardBindings;
+        out.customButtons = state.customButtons.map(btn => {
+          const copyBtn = deepClone(btn);
+          delete copyBtn.pressed;
+          return copyBtn;
+        });
+        out.normalAux = deepClone(state.normalAux);
+      }
+    }
+    return sanitizeModeSettings(m, out);
+  }
+
   function extractUserSettings(){
-    const base = deepClone(state.extraUserSettings || {});
-    base.maxAngle = state.maxAngle;
-    base.steeringSensitivity = sanitizeSteeringSensitivity(state.steeringSensitivity);
-    base.ffbMode = !!state.ffbMode;
-    base.ffbForce = Math.round(state.ffbForce * 100) / 100;
-    base.ffbInvert = !!state.ffbInvert;
-    base.ffbStrength = Math.round(state.ffbStrength * 100) / 100;
-    base.ffbEffects = deepClone(state.ffbEffects);
-    base.ffbEffectIntensities = deepClone(state.ffbEffectIntensities);
-    base.forzaMode = !!state.forzaMode;
-    base.controllerMode = !!state.controllerMode;
-    base.controllerRumbleEnabled = !!state.controllerRumbleEnabled;
-    base.controllerRumbleStrength = Math.round(state.controllerRumbleStrength * 100) / 100;
-    base.rpmLights = !!state.rpmLights;
-    base.rpmPattern = sanitizeRpmPattern(state.rpmPattern);
-    base.rpmLedCount = sanitizeRpmLedCount(state.rpmLedCount);
-    base.rpmShiftFlash = !!state.rpmShiftFlash;
-    base.flipUI = !!state.flipUI;
-    base.menuBarPosition = sanitizeMenuBarPosition(state.menuBarPosition);
-    base.layoutSnap = !!state.layoutSnap;
-    base.layoutSnapStep = cockpitLayoutApi ? cockpitLayoutApi.getSnapStepPct(state.layoutSnapStep) : 2;
-    base.cockpitLayouts = cockpitLayoutApi ? cockpitLayoutApi.cloneLayouts(state.cockpitLayouts) : { touch: null, gyro: null, "gyro-circle": null };
-    base.gyroMode = !!state.gyroMode;
-    base.gyroRange = state.gyroRange;
-    base.gyroExpo = Math.round(state.gyroExpo * 100) / 100;
-    base.gridLock = !!state.gridLock;
-    base.throttleMode = state.throttleMode;
-    base.brakeMode = state.brakeMode;
-    base.clutchMode = state.clutchMode;
-    base.clutchEnabled = !!state.clutchEnabled;
-    base.slideToKers = !!state.slideToKers;
-    base.slideToShift = deepClone(state.slideToShift);
-    base.pedalCurveSlideMode = deepClone(state.pedalCurveSlideMode);
-    base.pedalCurves = deepClone(state.pedalCurves);
-    base.customButtons = state.customButtons.map(btn => {
-      const out = deepClone(btn);
-      delete out.pressed;
-      return out;
+    const activeMode = getGameMode();
+    state.modeSettings[activeMode] = extractCurrentModeSettings(activeMode);
+    const out = deepClone(state.extraTopLevelSettings || {});
+    out.activeMode = activeMode;
+    out.modes = {
+      normal: sanitizeModeSettings("normal", state.modeSettings.normal),
+      forza: sanitizeModeSettings("forza", state.modeSettings.forza),
+      controller: sanitizeModeSettings("controller", state.modeSettings.controller)
+    };
+    return out;
+  }
+
+  function copyUiLayoutFromMode(sourceMode){
+    const activeMode = getGameMode();
+    const srcMode = sanitizeGameMode(sourceMode);
+    if(srcMode === activeMode) return;
+    if(state.layoutEditActive && cockpitLayoutApi){
+      cockpitLayoutApi.exitEditMode(false, true);
+    }
+    const src = sanitizeModeSettings(srcMode, state.modeSettings[srcMode]);
+    const prevApplying = state.isApplyingProfile;
+    state.isApplyingProfile = true;
+    try{
+      state.layoutSnap = typeof src.layoutSnap === "boolean" ? src.layoutSnap : true;
+      state.layoutSnapStep = cockpitLayoutApi ? cockpitLayoutApi.getSnapStepPct(src.layoutSnapStep) : 2;
+      state.cockpitLayouts = cockpitLayoutApi
+        ? cockpitLayoutApi.sanitizeAllLayouts(src.cockpitLayouts)
+        : { touch: null, gyro: null, "gyro-circle": null };
+      setFlipUI(!!src.flipUI, false);
+      setMenuBarPosition(src.menuBarPosition, false);
+    } finally {
+      state.isApplyingProfile = prevApplying;
+    }
+    if(cockpitLayoutApi){
+      cockpitLayoutApi.detach();
+      applyGyroLayout(state.gyroMode, true);
+      cockpitLayoutApi.applyIfSaved();
+      cockpitLayoutApi.updateSettingsUI();
+    }
+    if(layoutCopyStatus){
+      layoutCopyStatus.textContent = `Copied UI Layout from ${GAME_MODE_LABELS[srcMode] || srcMode} into ${GAME_MODE_LABELS[activeMode] || activeMode}.`;
+      layoutCopyStatus.className = "hint-text ok";
+    }
+    vibrate(20);
+    scheduleSaveUserSettings(true);
+  }
+  if(layoutCopyBtn){
+    layoutCopyBtn.addEventListener("click", ()=>{
+      if(layoutCopySourceSelect && layoutCopySourceSelect.value){
+        copyUiLayoutFromMode(layoutCopySourceSelect.value);
+      }
     });
-    base.controllerButtons = state.controllerButtons.map(btn => {
-      const out = deepClone(btn);
-      delete out.pressed;
-      return out;
-    });
-    base.controllerAux = deepClone(state.controllerAux);
-    base.normalAux = deepClone(state.normalAux);
-    base.keyboardBindings = !!state.keyboardBindings;
-    return base;
   }
 
   function releaseAllTransientInputs(){
@@ -11113,21 +11894,19 @@
     updateAngleReadout();
   }
 
-  function applyUserSettings(rawSettings){
+  function applyModeSettings(mode, rawModeSettings){
     if(state.layoutEditActive && cockpitLayoutApi){
       cockpitLayoutApi.exitEditMode(false, true);
     }
     if(cal.active){
       stopCalibration("", "", true);
     }
-    const incoming = isPlainObject(rawSettings) ? rawSettings : {};
-    const defaults = createDefaultUserSettings();
-    const merged = deepMerge(defaults, incoming);
-
+    const targetMode = sanitizeGameMode(mode);
+    const merged = sanitizeModeSettings(targetMode, rawModeSettings);
     const extra = {};
-    for(const key of Object.keys(incoming)){
-      if(!KNOWN_USER_SETTING_KEYS.has(key)){
-        extra[key] = deepClone(incoming[key]);
+    for(const key of Object.keys(merged)){
+      if(!ALL_KNOWN_MODE_KEYS.has(key)){
+        extra[key] = deepClone(merged[key]);
       }
     }
 
@@ -11135,34 +11914,27 @@
     try{
       releaseAllTransientInputs();
       state.extraUserSettings = extra;
+      state.activeMode = targetMode;
+      state.forzaMode = targetMode === "forza";
+      state.controllerMode = targetMode === "controller";
+
+      // Reset cross-mode runtime overlays cleanly.
+      state.handbrake = 0.0;
+      state.forzaButtons = {};
+      state.controllerNavButtons = {};
+      if(forzaBadge) forzaBadge.classList.toggle("hidden", !state.forzaMode);
+      if(forzaNavGroup) forzaNavGroup.classList.toggle("hidden", !state.forzaMode);
+      if(controllerOptions) controllerOptions.classList.toggle("hidden", !state.controllerMode);
+      if(controllerBadge){
+        controllerBadge.classList.toggle("hidden", !state.controllerMode);
+        controllerBadge.style.background = "rgba(167,139,250,.14)";
+        controllerBadge.style.color = "#c4b5fd";
+      }
+      if(controllerNavGroup) controllerNavGroup.classList.toggle("hidden", !state.controllerMode);
 
       applyMaxAngleUI(merged.maxAngle);
       applySteeringSensitivityUI(merged.steeringSensitivity, true);
-      applyGyroRangeUI(merged.gyroRange);
       applyGyroExpoUI(merged.gyroExpo);
-
-      const forcePct = Math.round(clamp(Number(merged.ffbForce) || 1.0, 0.25, 3.0) * 100);
-      ffbfSlider.value = forcePct;
-      ffbfReadout.textContent = forcePct + "%";
-      state.ffbForce = forcePct / 100;
-
-      const strengthPct = Math.round(clamp(Number(merged.ffbStrength) || 1.0, 0.25, 3.0) * 100);
-      ffbSlider.value = strengthPct;
-      ffbReadout.textContent = strengthPct + "%";
-      state.ffbStrength = strengthPct / 100;
-
-      setFfbInvert(!!merged.ffbInvert);
-      state.ffbEffects = isPlainObject(merged.ffbEffects) ? deepClone(merged.ffbEffects) : createDefaultFfbEffects();
-      const defIntensities = createDefaultFfbEffectIntensities();
-      const rawIntensities = isPlainObject(merged.ffbEffectIntensities) ? merged.ffbEffectIntensities : {};
-      const nextIntensities = {};
-      for(const def of FFB_EFFECT_DEFINITIONS){
-        nextIntensities[def.id] = sanitizeEffectIntensity(
-          Object.prototype.hasOwnProperty.call(rawIntensities, def.id) ? rawIntensities[def.id] : defIntensities[def.id]
-        );
-      }
-      state.ffbEffectIntensities = nextIntensities;
-      renderFfbEffectsUI();
 
       state.throttleMode = sanitizePedalMode(merged.throttleMode);
       state.brakeMode = sanitizePedalMode(merged.brakeMode);
@@ -11196,6 +11968,13 @@
       state.pedalCurves = mergedCurves;
       renderPedalModes();
       setClutchEnabled(typeof merged.clutchEnabled === "boolean" ? merged.clutchEnabled : true, false);
+      const rawRevPedals = isPlainObject(merged.reversePedals) ? merged.reversePedals : {};
+      state.reversePedals = {
+        throttle: !!rawRevPedals.throttle,
+        brake: !!rawRevPedals.brake,
+        clutch: !!rawRevPedals.clutch
+      };
+      applyReversePedalUI();
       setSlideToKers(!!merged.slideToKers, false);
       const rawSlideShift = isPlainObject(merged.slideToShift) ? merged.slideToShift : {};
       state.slideToShift = {
@@ -11210,89 +11989,140 @@
         initEditorForCurrentCurve();
       }
 
-      const defBtns = createDefaultCustomButtons();
-      const rawBtns = Array.isArray(merged.customButtons) ? merged.customButtons : defBtns;
-      const count = Math.max(6, rawBtns.length);
-      const nextBtns = [];
-      for(let i = 0; i < count; i++){
-        const fallback = defBtns[i] || { label: `BUTTON ${i+1}`, key: "" };
-        const src = isPlainObject(rawBtns[i]) ? rawBtns[i] : {};
-        const btn = {
-          ...deepClone(src),
-          label: (typeof src.label === "string" ? src.label : fallback.label).trim().toUpperCase().slice(0, 14),
-          key: (typeof src.key === "string" ? src.key : fallback.key).trim().toLowerCase().slice(0, 10),
-          pressed: false
-        };
-        nextBtns.push(btn);
-      }
-      state.customButtons = nextBtns;
-
-      const defCtrlBtns = createDefaultControllerButtons();
-      const rawCtrlBtns = Array.isArray(merged.controllerButtons) ? merged.controllerButtons : defCtrlBtns;
-      const nextCtrlBtns = [];
-      for(let i = 0; i < 6; i++){
-        const fb = defCtrlBtns[i] || { label: `BUTTON ${i+1}`, xboxBtn: "" };
-        const src = isPlainObject(rawCtrlBtns[i]) ? rawCtrlBtns[i] : {};
-        nextCtrlBtns.push({
-          ...deepClone(src),
-          label: (typeof src.label === "string" ? src.label : fb.label).trim().toUpperCase().slice(0, 14),
-          xboxBtn: sanitizeXboxBtn(src.xboxBtn !== undefined ? src.xboxBtn : fb.xboxBtn),
-          pressed: false
-        });
-      }
-      state.controllerButtons = nextCtrlBtns;
-
-      const defAux = createDefaultControllerAux();
-      const rawAux = isPlainObject(merged.controllerAux) ? merged.controllerAux : {};
-      const nextAux = {};
-      CONTROLLER_AUX_DEFS.forEach(def => {
-        nextAux[def.id] = sanitizeControllerAuxBinding(
-          Object.prototype.hasOwnProperty.call(rawAux, def.id) ? rawAux[def.id] : defAux[def.id],
-          def.keyDefault
-        );
-      });
-      state.controllerAux = nextAux;
-
-      const defNormalAux = createDefaultNormalAux();
-      const rawNormalAux = isPlainObject(merged.normalAux) ? merged.normalAux : {};
-      const nextNormalAux = {};
-      NORMAL_AUX_DEFS.forEach(def => {
-        nextNormalAux[def.id] = sanitizeNormalAuxKey(
-          Object.prototype.hasOwnProperty.call(rawNormalAux, def.id) ? rawNormalAux[def.id] : defNormalAux[def.id],
-          def.keyDefault
-        );
-      });
-      state.normalAux = nextNormalAux;
-
-      const rmbPct = Math.round(clamp(
-        typeof merged.controllerRumbleStrength === "number" ? merged.controllerRumbleStrength : 1.0,
-        0.0, 2.0
-      ) * 100);
-      if(controllerRumbleSlider) controllerRumbleSlider.value = rmbPct;
-      if(controllerRumbleReadout) controllerRumbleReadout.textContent = rmbPct + "%";
-      state.controllerRumbleStrength = rmbPct / 100;
-      setControllerRumbleEnabled(typeof merged.controllerRumbleEnabled === "boolean" ? merged.controllerRumbleEnabled : true, false);
-      const defaultRpmLights = !merged.controllerMode;
+      const defaultRpmLights = targetMode !== "controller";
       const nextRpmLights = typeof merged.rpmLights === "boolean" ? merged.rpmLights : defaultRpmLights;
-      rpmLightsUserSet = nextRpmLights !== defaultRpmLights;
       setRpmPattern(merged.rpmPattern, false);
       setRpmLedCount(merged.rpmLedCount, false);
       setRpmShiftFlash(typeof merged.rpmShiftFlash === "boolean" ? merged.rpmShiftFlash : true, false);
       setRpmLights(nextRpmLights, false);
 
-      renderAllCustomButtons();
-      buildCustomConfigUI();
-      buildControllerConfigUI();
-      setKeyboardBindings(!!merged.keyboardBindings, false);
+      const defPrEffects = createDefaultPedalRumbleEffects();
+      state.pedalRumbleEffects = isPlainObject(merged.pedalRumbleEffects)
+        ? deepMerge(defPrEffects, merged.pedalRumbleEffects)
+        : defPrEffects;
+      const defPrIntensities = createDefaultPedalRumbleIntensities();
+      const rawPrIntensities = isPlainObject(merged.pedalRumbleIntensities) ? merged.pedalRumbleIntensities : {};
+      const nextPrIntensities = {};
+      PEDAL_RUMBLE_DEFINITIONS.forEach(def => {
+        nextPrIntensities[def.id] = sanitizeEffectIntensity(
+          Object.prototype.hasOwnProperty.call(rawPrIntensities, def.id) ? rawPrIntensities[def.id] : defPrIntensities[def.id]
+        );
+      });
+      state.pedalRumbleIntensities = nextPrIntensities;
+      renderPedalRumbleUI();
+      renderPedalRumbleStatus();
 
-      setFfbMode(!!merged.ffbMode, false);
-      if(merged.controllerMode){
-        setForzaMode(false, false);
-        setControllerMode(true, false);
+      if(targetMode === "controller"){
+        const rmbPct = Math.round(clamp(
+          typeof merged.controllerRumbleStrength === "number" ? merged.controllerRumbleStrength : 1.0,
+          0.0, 2.0
+        ) * 100);
+        if(controllerRumbleSlider) controllerRumbleSlider.value = rmbPct;
+        if(controllerRumbleReadout) controllerRumbleReadout.textContent = rmbPct + "%";
+        state.controllerRumbleStrength = rmbPct / 100;
+        setControllerRumbleEnabled(typeof merged.controllerRumbleEnabled === "boolean" ? merged.controllerRumbleEnabled : true, false);
+
+        const defCtrlBtns = createDefaultControllerButtons();
+        const rawCtrlBtns = Array.isArray(merged.controllerButtons) ? merged.controllerButtons : defCtrlBtns;
+        const nextCtrlBtns = [];
+        for(let i = 0; i < 6; i++){
+          const fb = defCtrlBtns[i] || { label: `BUTTON ${i+1}`, xboxBtn: "" };
+          const src = isPlainObject(rawCtrlBtns[i]) ? rawCtrlBtns[i] : {};
+          nextCtrlBtns.push({
+            ...deepClone(src),
+            label: (typeof src.label === "string" ? src.label : fb.label).trim().toUpperCase().slice(0, 14),
+            xboxBtn: sanitizeXboxBtn(src.xboxBtn !== undefined ? src.xboxBtn : fb.xboxBtn),
+            pressed: false
+          });
+        }
+        state.controllerButtons = nextCtrlBtns;
+
+        const defAux = createDefaultControllerAux();
+        const rawAux = isPlainObject(merged.controllerAux) ? merged.controllerAux : {};
+        const nextAux = {};
+        CONTROLLER_AUX_DEFS.forEach(def => {
+          nextAux[def.id] = sanitizeControllerAuxBinding(
+            Object.prototype.hasOwnProperty.call(rawAux, def.id) ? rawAux[def.id] : defAux[def.id],
+            def.keyDefault
+          );
+        });
+        state.controllerAux = nextAux;
+
+        stopPhysics();
+        if(ffbBadge) ffbBadge.classList.add("hidden");
+        if(lightPressTimer){ clearTimeout(lightPressTimer); lightPressTimer = null; }
+        if(state.lightFlash) releaseLightFlash();
+        buildControllerConfigUI();
       } else {
-        setControllerMode(false, false);
-        setForzaMode(!!merged.forzaMode, false);
+        const forcePct = Math.round(clamp(Number(merged.ffbForce) || 1.0, 0.25, 3.0) * 100);
+        ffbfSlider.value = forcePct;
+        ffbfReadout.textContent = forcePct + "%";
+        state.ffbForce = forcePct / 100;
+
+        const strengthPct = Math.round(clamp(Number(merged.ffbStrength) || 1.0, 0.25, 3.0) * 100);
+        ffbSlider.value = strengthPct;
+        ffbReadout.textContent = strengthPct + "%";
+        state.ffbStrength = strengthPct / 100;
+
+        setFfbInvert(!!merged.ffbInvert);
+        state.ffbEffects = isPlainObject(merged.ffbEffects) ? deepClone(merged.ffbEffects) : createDefaultFfbEffects();
+        const defIntensities = createDefaultFfbEffectIntensities();
+        const rawIntensities = isPlainObject(merged.ffbEffectIntensities) ? merged.ffbEffectIntensities : {};
+        const nextIntensities = {};
+        for(const def of FFB_EFFECT_DEFINITIONS){
+          nextIntensities[def.id] = sanitizeEffectIntensity(
+            Object.prototype.hasOwnProperty.call(rawIntensities, def.id) ? rawIntensities[def.id] : defIntensities[def.id]
+          );
+        }
+        state.ffbEffectIntensities = nextIntensities;
+        renderFfbEffectsUI();
+        setFfbMode(!!merged.ffbMode, false);
+
+        if(targetMode === "normal"){
+          const defBtns = createDefaultCustomButtons();
+          const rawBtns = Array.isArray(merged.customButtons) ? merged.customButtons : defBtns;
+          const count = Math.max(6, rawBtns.length);
+          const nextBtns = [];
+          for(let i = 0; i < count; i++){
+            const fallback = defBtns[i] || { label: `BUTTON ${i+1}`, key: "" };
+            const src = isPlainObject(rawBtns[i]) ? rawBtns[i] : {};
+            nextBtns.push({
+              ...deepClone(src),
+              label: (typeof src.label === "string" ? src.label : fallback.label).trim().toUpperCase().slice(0, 14),
+              key: (typeof src.key === "string" ? src.key : fallback.key).trim().toLowerCase().slice(0, 10),
+              pressed: false
+            });
+          }
+          state.customButtons = nextBtns;
+
+          const defNormalAux = createDefaultNormalAux();
+          const rawNormalAux = isPlainObject(merged.normalAux) ? merged.normalAux : {};
+          const nextNormalAux = {};
+          NORMAL_AUX_DEFS.forEach(def => {
+            nextNormalAux[def.id] = sanitizeNormalAuxKey(
+              Object.prototype.hasOwnProperty.call(rawNormalAux, def.id) ? rawNormalAux[def.id] : defNormalAux[def.id],
+              def.keyDefault
+            );
+          });
+          state.normalAux = nextNormalAux;
+          buildCustomConfigUI();
+          setKeyboardBindings(!!merged.keyboardBindings, false);
+        } else {
+          if(lightPressTimer){ clearTimeout(lightPressTimer); lightPressTimer = null; }
+          if(state.lightFlash) releaseLightFlash();
+        }
       }
+
+      syncHapticsEnabled();
+      renderAllCustomButtons();
+      updateAuxTooltips();
+      updateGameModeUI();
+      renderControllerStatus();
+      renderFfbStatus();
+      applySteeringModeUI();
+      applyClutchUI();
+      applySlideKersUI();
+
       state.layoutSnap = typeof merged.layoutSnap === "boolean" ? merged.layoutSnap : true;
       state.layoutSnapStep = cockpitLayoutApi ? cockpitLayoutApi.getSnapStepPct(merged.layoutSnapStep) : 2;
       state.cockpitLayouts = cockpitLayoutApi
@@ -11302,6 +12132,12 @@
       setMenuBarPosition(merged.menuBarPosition, false);
       setGridLock(!!merged.gridLock, false);
       setGyroMode(!!merged.gyroMode, false);
+      if(state.gyroMode) applyGyroRotation();
+      else updateWheelVisual();
+      if(layoutCopyStatus){
+        layoutCopyStatus.textContent = "Copies Flip UI, Menu bar position, snapping, and all cockpit layouts (Touch, Gyro, Gyro + Grid Lock) into the active mode.";
+        layoutCopyStatus.className = "hint-text";
+      }
     } finally {
       state.isApplyingProfile = false;
     }
@@ -11314,6 +12150,17 @@
     }
     sendConfig();
     sendState();
+  }
+
+  function applyUserSettings(rawSettings){
+    const normalized = normalizeUserSettings(rawSettings);
+    state.extraTopLevelSettings = deepClone(normalized.extraTop || {});
+    state.modeSettings = {
+      normal: sanitizeModeSettings("normal", normalized.modes.normal),
+      forza: sanitizeModeSettings("forza", normalized.modes.forza),
+      controller: sanitizeModeSettings("controller", normalized.modes.controller)
+    };
+    applyModeSettings(normalized.activeMode, state.modeSettings[normalized.activeMode]);
   }
 
   function updateUserUI(){
@@ -11851,24 +12698,31 @@
         state.rpmPit = false;
         state.rpmValue = 0;
         state.rpmMax = 0;
+        clearPedalRumbleRuntime();
         syncRpmAnimLoop();
       }
       renderRpmStatus();
+      renderPedalRumbleStatus();
     } else if(m.type === "rpm"){
-      if(!state.rpmLights) return;
       const prevActive = state.rpmActive;
       const prevVal = state.rpmValue;
       state.rpmActive = !!m.active;
-      state.rpmValue = Number.isFinite(+m.rpm) ? Math.max(0, Math.round(+m.rpm)) : 0;
-      state.rpmMax = Number.isFinite(+m.max) ? Math.max(0, Math.round(+m.max)) : 0;
-      state.rpmPct = Number.isFinite(+m.pct) ? clamp(+m.pct, 0, 1) : 0;
-      state.rpmNative = !!m.native;
-      state.rpmShift = !!m.shift;
-      state.rpmPit = !!m.pit;
       if(typeof m.src === "string" && m.src) state.rpmSource = m.src;
-      syncRpmAnimLoop();
-      if(prevActive !== state.rpmActive || (rpmStatusEl && Math.abs(prevVal - state.rpmValue) >= 25)){
+      updatePedalRumbleFromTelemetry(m);
+      if(state.rpmLights){
+        state.rpmValue = Number.isFinite(+m.rpm) ? Math.max(0, Math.round(+m.rpm)) : 0;
+        state.rpmMax = Number.isFinite(+m.max) ? Math.max(0, Math.round(+m.max)) : 0;
+        state.rpmPct = Number.isFinite(+m.pct) ? clamp(+m.pct, 0, 1) : 0;
+        state.rpmNative = !!m.native;
+        state.rpmShift = !!m.shift;
+        state.rpmPit = !!m.pit;
+        syncRpmAnimLoop();
+      }
+      if(prevActive !== state.rpmActive || (state.rpmLights && rpmStatusEl && Math.abs(prevVal - state.rpmValue) >= 25)){
         renderRpmStatus();
+      }
+      if(prevActive !== state.rpmActive){
+        renderPedalRumbleStatus();
       }
     } else if(m.type === "users_list"){
       state.knownUsers = Array.isArray(m.users) ? m.users.filter(u => typeof u === "string") : [];
@@ -12256,6 +13110,15 @@
       if(lastUser && usernameInput) usernameInput.value = lastUser;
     } catch(e){}
 
+    // Switch game mode first so subsequent URL query overrides apply to the chosen mode.
+    if(params.get("controller") !== null && (params.get("controller") === "1" || params.get("controller") === "true")){
+      setControllerMode(true, false);
+    } else if(params.get("forza") === "1"){
+      setForzaMode(true, false);
+    } else if(params.get("forza") === "0" || params.get("controller") === "0" || params.get("controller") === "false"){
+      setGameMode("normal", false);
+    }
+
     // Apply URL query overrides as initial pre-login defaults (useful offline or via bookmark)
     const angle = parseInt(params.get("maxAngle"), 10);
     if(!isNaN(angle) && angle >= 90 && angle <= 1800) applyMaxAngleUI(angle);
@@ -12293,18 +13156,15 @@
     }
     if(params.get("ffbinv") !== null) setFfbInvert(params.get("ffbinv") === "1");
     if(params.get("ffb") !== null) setFfbMode(params.get("ffb") === "1", false);
-    if(params.get("forza") !== null) setForzaMode(params.get("forza") === "1", false);
-    if(params.get("controller") !== null) setControllerMode(params.get("controller") === "1" || params.get("controller") === "true", false);
     const flipParam = params.get("flip") !== null ? params.get("flip") : params.get("flipui");
     if(flipParam !== null) setFlipUI(flipParam === "1" || flipParam === "true", false);
-    const gRangeParam = params.get("gyroRange") || params.get("grange");
-    if(gRangeParam !== null) applyGyroRangeUI(gRangeParam);
     const gExpoParam = params.get("gyroExpo") || params.get("gexpo");
     if(gExpoParam !== null) applyGyroExpoUI(gExpoParam);
     const gridLockParam = params.get("gridlock") !== null ? params.get("gridlock") : params.get("gridLock");
     if(gridLockParam !== null) setGridLock(gridLockParam === "1" || gridLockParam === "true", false);
     if(params.get("gyro") !== null) setGyroMode(params.get("gyro") === "1" || params.get("gyro") === "true", false);
 
+    updateGameModeUI();
     updateUserUI();
     updateStartOverlayUI();
 
@@ -12349,8 +13209,16 @@
      START OVERLAY — user login + fullscreen / orientation-lock
      ==================================================== */
   function triggerCockpitDisplayPrefs(){
-    try{ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }catch(e){}
-    try{ screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(()=>{}); }catch(e){}
+    try{
+      document.documentElement.requestFullscreen?.()
+        ?.then(() => {
+          const t = getCurrentLandscapeType();
+          if(screen.orientation && screen.orientation.lock){
+            return screen.orientation.lock(t || "landscape-primary");
+          }
+        })
+        .catch(() => {});
+    }catch(e){}
     requestWakeLock();
     vibrate(15);
   }

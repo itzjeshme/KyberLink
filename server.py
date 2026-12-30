@@ -1587,7 +1587,8 @@ ffb_bridge: "VJoyFfb | None" = None
 # =====================================================================
 
 SETTINGS_FILE = Path(__file__).resolve().parent / "settings.txt"
-SETTINGS_SCHEMA_VERSION = 1
+SETTINGS_SCHEMA_VERSION = 2
+VALID_GAME_MODES = ("normal", "forza", "controller")
 
 
 def _utc_now_iso() -> str:
@@ -1612,96 +1613,207 @@ def _default_pedal_curve(press: bool) -> dict:
     }
 
 
-DEFAULT_USER_SETTINGS: dict = {
-    "maxAngle": 900,
-    "steeringSensitivity": 1.0,
-    "ffbMode": False,
-    "ffbForce": 1.0,
-    "ffbInvert": False,
-    "ffbStrength": 1.0,
-    "ffbEffects": {
-        "1": True, "2": False, "3": True, "4": True, "5": True,
-        "6": True, "7": True, "8": False, "9": False, "10": False,
-        "11": True, "texture": True,
-    },
-    "ffbEffectIntensities": {
-        "1": 0.3, "2": 1.0, "3": 1.2, "4": 0.8, "5": 0.7,
-        "6": 0.7, "7": 0.7, "8": 1.0, "9": 1.0, "10": 1.0,
-        "11": 0.3, "texture": 1.3,
-    },
-    "forzaMode": False,
-    "controllerMode": False,
-    "controllerRumbleEnabled": True,
-    "controllerRumbleStrength": 1.0,
-    "rpmLights": True,
-    "rpmPattern": "ltr",
-    "rpmLedCount": 11,
-    "rpmShiftFlash": True,
-    "keyboardBindings": False,
-    "flipUI": False,
-    "menuBarPosition": "top",
-    "layoutSnap": True,
-    "layoutSnapStep": 2,
-    "cockpitLayouts": {
-        "touch": None,
-        "gyro": None,
-        "gyro-circle": None,
-    },
-    "gyroMode": False,
-    "gyroRange": 180,
-    "gyroExpo": 1.3,
-    "gridLock": False,
-    "throttleMode": "click",
-    "brakeMode": "click",
-    "clutchMode": "click",
-    "clutchEnabled": True,
-    "slideToKers": False,
-    "slideToShift": {
-        "throttle": False,
-        "brake": False,
-        "clutch": False,
-    },
-    "pedalCurveSlideMode": {
-        "throttle": False,
-        "brake": False,
-        "clutch": False,
-    },
-    "pedalCurves": {
-        "throttle": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
-        "brake": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
-        "clutch": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
-    },
-    "customButtons": [
-        {"label": "KERS", "key": "l"},
-        {"label": "DRS", "key": "i"},
-        {"label": "GEAR UP", "key": "e"},
-        {"label": "LOOK BACK", "key": "k"},
-        {"label": "HANDBRAKE", "key": "space"},
-        {"label": "GEAR DOWN", "key": "q"},
-    ],
-    "controllerButtons": [
-        {"label": "ACCEPT", "xboxBtn": "a"},
-        {"label": "NITRO", "xboxBtn": "x"},
-        {"label": "GEAR UP", "xboxBtn": "rb"},
-        {"label": "CANCEL", "xboxBtn": "b"},
-        {"label": "HANDBRAKE", "xboxBtn": "b"},
-        {"label": "GEAR DOWN", "xboxBtn": "lb"},
-    ],
-    "controllerAux": {
-        "horn": "xbox:ls",
-        "leftInd": "xbox:dpad_left",
-        "rightInd": "xbox:dpad_right",
-        "light": "xbox:dpad_up",
-        "wiper": "xbox:rs",
-    },
-    "normalAux": {
-        "leftInd": "9",
-        "rightInd": "0",
-        "lightFlash": "6",
-        "light": "7",
-        "wiper": "8",
-    },
+def _common_mode_defaults(rpm_lights: bool) -> dict:
+    return {
+        "maxAngle": 900,
+        "steeringSensitivity": 1.0,
+        "rpmLights": rpm_lights,
+        "rpmPattern": "ltr",
+        "rpmLedCount": 11,
+        "rpmShiftFlash": True,
+        "pedalRumbleEffects": {
+            "lockup": True,
+            "wheelspin": True,
+            "shift": False,
+            "revlimit": False,
+            "crash": True,
+            "gearchange": True,
+            "offtrack": False,
+            "kerbs": True,
+            "road": False,
+            "understeer": True,
+        },
+        "pedalRumbleIntensities": {
+            "lockup": 1.0,
+            "wheelspin": 0.8,
+            "shift": 1.0,
+            "revlimit": 0.4,
+            "crash": 1.0,
+            "gearchange": 1.0,
+            "offtrack": 1.0,
+            "kerbs": 1.0,
+            "road": 1.0,
+            "understeer": 1.0,
+        },
+        "flipUI": False,
+        "menuBarPosition": "bottom",
+        "layoutSnap": True,
+        "layoutSnapStep": 2,
+        "cockpitLayouts": {
+            "touch": None,
+            "gyro": None,
+            "gyro-circle": None,
+        },
+        "gyroMode": False,
+        "gyroExpo": 1.0,
+        "gridLock": False,
+        "throttleMode": "click",
+        "brakeMode": "click",
+        "clutchMode": "click",
+        "clutchEnabled": True,
+        "reversePedals": {
+            "throttle": False,
+            "brake": False,
+            "clutch": False,
+        },
+        "slideToKers": False,
+        "slideToShift": {
+            "throttle": False,
+            "brake": False,
+            "clutch": False,
+        },
+        "pedalCurveSlideMode": {
+            "throttle": False,
+            "brake": False,
+            "clutch": False,
+        },
+        "pedalCurves": {
+            "throttle": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
+            "brake": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
+            "clutch": {"press": _default_pedal_curve(True), "release": _default_pedal_curve(False)},
+        },
+    }
+
+
+def _ffb_mode_defaults() -> dict:
+    return {
+        "ffbMode": False,
+        "ffbForce": 1.0,
+        "ffbInvert": False,
+        "ffbStrength": 1.0,
+        "ffbEffects": {
+            "1": True, "2": False, "3": True, "4": True, "5": True,
+            "6": True, "7": True, "8": False, "9": False, "10": False,
+            "11": True, "texture": True,
+        },
+        "ffbEffectIntensities": {
+            "1": 0.3, "2": 1.0, "3": 1.2, "4": 0.8, "5": 0.7,
+            "6": 0.7, "7": 0.7, "8": 1.0, "9": 1.0, "10": 1.0,
+            "11": 0.3, "texture": 1.3,
+        },
+    }
+
+
+def _normal_only_defaults() -> dict:
+    return {
+        "keyboardBindings": False,
+        "customButtons": [
+            {"label": "KERS", "key": "l"},
+            {"label": "DRS", "key": "i"},
+            {"label": "GEAR UP", "key": "e"},
+            {"label": "LOOK BACK", "key": "k"},
+            {"label": "HANDBRAKE", "key": "space"},
+            {"label": "GEAR DOWN", "key": "q"},
+        ],
+        "normalAux": {
+            "leftInd": "9",
+            "rightInd": "0",
+            "lightFlash": "6",
+            "light": "7",
+            "wiper": "8",
+        },
+    }
+
+
+def _controller_only_defaults() -> dict:
+    return {
+        "controllerRumbleEnabled": True,
+        "controllerRumbleStrength": 1.0,
+        "controllerButtons": [
+            {"label": "ACCEPT", "xboxBtn": "a"},
+            {"label": "NITRO", "xboxBtn": "x"},
+            {"label": "GEAR UP", "xboxBtn": "rb"},
+            {"label": "CANCEL", "xboxBtn": "b"},
+            {"label": "HANDBRAKE", "xboxBtn": "b"},
+            {"label": "GEAR DOWN", "xboxBtn": "lb"},
+        ],
+        "controllerAux": {
+            "horn": "xbox:ls",
+            "leftInd": "xbox:dpad_left",
+            "rightInd": "xbox:dpad_right",
+            "light": "xbox:dpad_up",
+            "wiper": "xbox:rs",
+        },
+    }
+
+
+DEFAULT_MODE_SETTINGS: dict[str, dict] = {
+    "normal": {**_common_mode_defaults(True), **_ffb_mode_defaults(), **_normal_only_defaults()},
+    "forza": {**_common_mode_defaults(True), **_ffb_mode_defaults()},
+    "controller": {**_common_mode_defaults(False), **_controller_only_defaults()},
 }
+
+ALL_KNOWN_MODE_KEYS: set[str] = set().union(*(d.keys() for d in DEFAULT_MODE_SETTINGS.values())) | {
+    "forzaMode",
+    "controllerMode",
+}
+
+DEFAULT_USER_SETTINGS: dict = {
+    "activeMode": "normal",
+    "modes": copy.deepcopy(DEFAULT_MODE_SETTINGS),
+}
+
+
+def normalize_mode_name(value) -> str:
+    if isinstance(value, str):
+        clean = value.strip().lower()
+        if clean in VALID_GAME_MODES:
+            return clean
+    return "normal"
+
+
+def _sanitize_mode_settings(mode: str, raw) -> dict:
+    mode_key = normalize_mode_name(mode)
+    defaults = DEFAULT_MODE_SETTINGS[mode_key]
+    incoming = raw if isinstance(raw, dict) else {}
+    filtered = {}
+    for key, value in incoming.items():
+        if key in defaults or key not in ALL_KNOWN_MODE_KEYS:
+            filtered[key] = value
+    return deep_merge(defaults, filtered)
+
+
+def normalize_user_settings(stored_settings) -> dict:
+    """Normalize v2 settings or migrate legacy v1 flat settings into schema v2."""
+    if not isinstance(stored_settings, dict):
+        return copy.deepcopy(DEFAULT_USER_SETTINGS)
+
+    if isinstance(stored_settings.get("modes"), dict):
+        active_mode = normalize_mode_name(stored_settings.get("activeMode"))
+        raw_modes = stored_settings["modes"]
+        modes = {m: _sanitize_mode_settings(m, raw_modes.get(m)) for m in VALID_GAME_MODES}
+        extra_top = {
+            k: copy.deepcopy(v)
+            for k, v in stored_settings.items()
+            if k not in ("activeMode", "modes") and k not in ALL_KNOWN_MODE_KEYS
+        }
+        return {**extra_top, "activeMode": active_mode, "modes": modes}
+
+    # Legacy v1 flat profile: migrate only into its previously active mode;
+    # the other two modes start fresh with their own defaults.
+    if stored_settings.get("controllerMode"):
+        prev_mode = "controller"
+    elif stored_settings.get("forzaMode"):
+        prev_mode = "forza"
+    else:
+        prev_mode = "normal"
+
+    modes = {m: copy.deepcopy(DEFAULT_MODE_SETTINGS[m]) for m in VALID_GAME_MODES}
+    modes[prev_mode] = _sanitize_mode_settings(prev_mode, stored_settings)
+    return {
+        "activeMode": prev_mode,
+        "modes": modes,
+    }
 
 
 def deep_merge(base, override):
@@ -1778,7 +1890,7 @@ class UserSettingsDB:
                 if not isinstance(stored_settings, dict):
                     stored_settings = {}
                     changed = True
-                merged_settings = deep_merge(DEFAULT_USER_SETTINGS, stored_settings)
+                merged_settings = normalize_user_settings(stored_settings)
                 if merged_settings != stored_settings:
                     changed = True
                 rec_copy["settings"] = merged_settings
@@ -1868,7 +1980,7 @@ class UserSettingsDB:
                     "settings": copy.deepcopy(record["settings"]),
                 }
 
-            resolved = deep_merge(DEFAULT_USER_SETTINGS, existing.get("settings", {}))
+            resolved = normalize_user_settings(existing.get("settings", {}))
             if resolved != existing.get("settings"):
                 existing["settings"] = resolved
                 existing["updated_at"] = _utc_now_iso()
@@ -1889,7 +2001,7 @@ class UserSettingsDB:
             now_iso = _utc_now_iso()
             existing = users.get(key)
             if existing is None:
-                merged = deep_merge(DEFAULT_USER_SETTINGS, settings_patch)
+                merged = normalize_user_settings(settings_patch)
                 users[key] = {
                     "username": display_name,
                     "created_at": now_iso,
@@ -1898,8 +2010,41 @@ class UserSettingsDB:
                 }
                 canonical_name = display_name
             else:
-                base = DEFAULT_USER_SETTINGS if replace else existing.get("settings", {})
-                merged = deep_merge(DEFAULT_USER_SETTINGS, deep_merge(base, settings_patch))
+                base = copy.deepcopy(DEFAULT_USER_SETTINGS) if replace else normalize_user_settings(existing.get("settings", {}))
+                if isinstance(settings_patch.get("modes"), dict):
+                    active_mode = normalize_mode_name(
+                        settings_patch.get("activeMode", base.get("activeMode", "normal"))
+                    )
+                    raw_modes = settings_patch["modes"]
+                    merged_modes = {}
+                    for mode in VALID_GAME_MODES:
+                        patch_mode = raw_modes.get(mode)
+                        if isinstance(patch_mode, dict):
+                            if replace:
+                                merged_modes[mode] = _sanitize_mode_settings(mode, patch_mode)
+                            else:
+                                merged_modes[mode] = _sanitize_mode_settings(
+                                    mode, deep_merge(base["modes"][mode], patch_mode)
+                                )
+                        else:
+                            merged_modes[mode] = copy.deepcopy(base["modes"][mode])
+                    extra_top = {
+                        k: copy.deepcopy(v)
+                        for k, v in base.items()
+                        if k not in ("activeMode", "modes") and k not in ALL_KNOWN_MODE_KEYS
+                    }
+                    for k, v in settings_patch.items():
+                        if k not in ("activeMode", "modes") and k not in ALL_KNOWN_MODE_KEYS:
+                            extra_top[k] = copy.deepcopy(v)
+                    merged = {**extra_top, "activeMode": active_mode, "modes": merged_modes}
+                elif replace:
+                    merged = normalize_user_settings(settings_patch)
+                else:
+                    target_mode = normalize_mode_name(base.get("activeMode", "normal"))
+                    merged = copy.deepcopy(base)
+                    merged["modes"][target_mode] = _sanitize_mode_settings(
+                        target_mode, deep_merge(base["modes"][target_mode], settings_patch)
+                    )
                 existing["settings"] = merged
                 existing["updated_at"] = now_iso
                 canonical_name = existing.get("username", display_name)
@@ -1982,6 +2127,8 @@ class ControllerState:
         self.rumble_short = ""
         # RPM lights telemetry
         self.rpm_enabled = False
+        self.pedal_rumble_enabled = False
+        self.reverse_pedals = {"throttle": False, "brake": False, "clutch": False}
         self.rpm_text = ""
         self.pedal_direct = False
         # Active user profile
@@ -2078,20 +2225,26 @@ async def output_loop():
                 controller.out_brake = approach(controller.out_brake, brk_target, BRAKE_RISE, BRAKE_FALL, dt)
                 controller.out_clutch = approach(controller.out_clutch, clt_target, CLUTCH_RISE, CLUTCH_FALL, dt)
 
+            rev = controller.reverse_pedals
+            thr_axis = (1.0 - controller.out_throttle) if rev.get("throttle") else controller.out_throttle
+            brk_axis = (1.0 - controller.out_brake) if rev.get("brake") else controller.out_brake
+            clt_axis = (1.0 - controller.out_clutch) if rev.get("clutch") else controller.out_clutch
+
             if controller.controller_mode:
                 if xbox_pad is not None:
                     if not xbox_pad.attached:
                         xbox_pad.connect()
                     if xbox_pad.attached:
                         lx = _encode_axis_i16(controller.out_steer)
-                        rt = _encode_trigger_u8(controller.out_throttle)
-                        lt = _encode_trigger_u8(controller.out_brake)
+                        rt = _encode_trigger_u8(thr_axis)
+                        lt = _encode_trigger_u8(brk_axis)
                         if live:
                             mask = _buttons_to_mask(controller.xbox_buttons)
                             for d_key in ("up", "down", "left", "right"):
                                 if controller.dpad.get(d_key):
                                     mask |= XUSB_BUTTON_BITS[d_key]
-                            if controller.clutch > 0.0:
+                            clt_active = (controller.clutch == 0.0) if rev.get("clutch") else (controller.clutch > 0.0)
+                            if clt_active:
                                 mask |= XUSB_BUTTON_BITS["a"]
                         else:
                             mask = 0
@@ -2100,9 +2253,9 @@ async def output_loop():
                 if controller.forza_mode:
                     # Forza mode: steer normal, pedals inverted (0=full, max=released)
                     vjoy.set_axis(FORZA_STEER_AXIS, (controller.out_steer + 1.0) / 2.0)
-                    vjoy.set_axis(FORZA_THROTTLE_AXIS, 1.0 - controller.out_throttle)
-                    vjoy.set_axis(FORZA_BRAKE_AXIS, 1.0 - controller.out_brake)
-                    vjoy.set_axis(FORZA_CLUTCH_AXIS, 1.0 - controller.out_clutch)
+                    vjoy.set_axis(FORZA_THROTTLE_AXIS, 1.0 - thr_axis)
+                    vjoy.set_axis(FORZA_BRAKE_AXIS, 1.0 - brk_axis)
+                    vjoy.set_axis(FORZA_CLUTCH_AXIS, 1.0 - clt_axis)
                     if FORZA_HANDBRAKE_AXIS in vjoy.max:
                         vjoy.set_axis(FORZA_HANDBRAKE_AXIS, controller.handbrake)
                     # Forza buttons (1-based)
@@ -2119,9 +2272,9 @@ async def output_loop():
                         pass
                 else:
                     vjoy.set_axis(STEER_AXIS, (controller.out_steer + 1.0) / 2.0)
-                    vjoy.set_axis(THROTTLE_AXIS, controller.out_throttle)
-                    vjoy.set_axis(BRAKE_AXIS, controller.out_brake)
-                    vjoy.set_axis(CLUTCH_AXIS, controller.out_clutch)
+                    vjoy.set_axis(THROTTLE_AXIS, thr_axis)
+                    vjoy.set_axis(BRAKE_AXIS, brk_axis)
+                    vjoy.set_axis(CLUTCH_AXIS, clt_axis)
                     # Normal mode vJoy buttons (1-based) when Keyboard Bindings is OFF
                     if not controller.keyboard_bindings:
                         for btn_id, pressed in list(controller.normal_vjoy_buttons.items()):
@@ -2313,6 +2466,8 @@ _F1_HEADER_LAYOUTS = {
 _F1_MAX_CARS = 22
 _OUTGAUGE_DL_SHIFT = 0x0001
 _OUTGAUGE_DL_PITSPEED = 0x0008
+_OUTGAUGE_DL_TC = 0x0010
+_OUTGAUGE_DL_ABS = 0x0400
 
 
 def _read_win_shm(name: str, size: int) -> bytes | None:
@@ -2357,16 +2512,33 @@ def _normalize_rpm_sample(
     native_pct: bool = False,
     pct_override: float | None = None,
     shift_override: bool = False,
+    speed: float = 0.0,
+    throttle: float = 0.0,
+    brake: float = 0.0,
+    abs_active: bool = False,
+    tc_active: bool = False,
+    acc_g: tuple[float, float, float] | None = None,
+    susp_travel: tuple[float, float, float, float] | None = None,
+    front_slip: float = 0.0,
+    tyres_out: int = 0,
 ) -> dict:
     if not active:
         return {
             "active": False, "rpm": 0, "max": 0, "pct": 0.0,
             "native": False, "shift": False, "pit": False, "gear": 0, "src": source,
+            "lk": 0.0, "ws": 0.0, "spd": 0.0, "cr": 0.0, "to": 0, "kb": 0.0, "us": 0.0,
         }
     if not math.isfinite(rpm) or rpm < 0.0:
         rpm = 0.0
     if not math.isfinite(max_rpm) or max_rpm < 0.0:
         max_rpm = 0.0
+    if not math.isfinite(speed) or speed < 0.0:
+        speed = 0.0
+    throttle = _clamp(throttle, 0.0, 1.0) if math.isfinite(throttle) else 0.0
+    brake = _clamp(brake, 0.0, 1.0) if math.isfinite(brake) else 0.0
+    if not math.isfinite(front_slip) or front_slip < 0.0:
+        front_slip = 0.0
+    tyres_out = max(0, min(4, int(tyres_out)))
     if pct_override is not None and math.isfinite(pct_override):
         pct = _clamp(pct_override, 0.0, 1.0)
     elif max_rpm > 1000.0:
@@ -2392,6 +2564,22 @@ def _normalize_rpm_sample(
         "pit": bool(pit),
         "gear": int(gear),
         "src": source,
+        "lk": 0.0,
+        "ws": 0.0,
+        "spd": 0.0,
+        "cr": 0.0,
+        "to": 0,
+        "kb": 0.0,
+        "us": 0.0,
+        "_spd": speed,
+        "_thr": throttle,
+        "_brk": brake,
+        "_abs": bool(abs_active),
+        "_tc": bool(tc_active),
+        "_acc_g": acc_g,
+        "_susp": susp_travel,
+        "_fslip": front_slip,
+        "_tout": tyres_out,
     }
 
 
@@ -2405,13 +2593,36 @@ def read_ac_shared_memory() -> dict | None:
     status = struct.unpack_from("<i", gfx, 4)[0]
     if status in (0, 3):  # AC_OFF or AC_PAUSE (matches FUN_0043fa20)
         return _normalize_rpm_sample("AC / ACC", 0.0, 0.0, active=False)
+    throttle = struct.unpack_from("<f", phys, 0x04)[0]
+    brake = struct.unpack_from("<f", phys, 0x08)[0]
     ac_gear = struct.unpack_from("<i", phys, 0x10)[0]
     rpm = float(struct.unpack_from("<i", phys, 0x14)[0])
+    speed_kmh = struct.unpack_from("<f", phys, 0x1C)[0]
+    vx, vy, vz = struct.unpack_from("<fff", phys, 0x20)
+    if math.isfinite(speed_kmh) and speed_kmh >= 0.0:
+        speed = speed_kmh / 3.6
+    elif all(math.isfinite(c) for c in (vx, vy, vz)):
+        speed = math.sqrt(vx * vx + vy * vy + vz * vz)
+    else:
+        speed = 0.0
+    acc_g = struct.unpack_from("<fff", phys, 0x2C)
+    if not all(math.isfinite(c) for c in acc_g):
+        acc_g = None
+    wheel_slip = struct.unpack_from("<ffff", phys, 0x38)
+    front_slip = max(abs(wheel_slip[0]), abs(wheel_slip[1])) if all(math.isfinite(c) for c in wheel_slip[:2]) else 0.0
+    susp_travel = struct.unpack_from("<ffff", phys, 0xB8)
+    if not all(math.isfinite(c) for c in susp_travel):
+        susp_travel = None
+    tyres_out = max(0, min(4, struct.unpack_from("<i", phys, 0xF4)[0]))
     pit = struct.unpack_from("<i", phys, 0xF8)[0] > 0
     max_rpm = float(struct.unpack_from("<i", static, 0x19C)[0])
     # AC gear: 0=R, 1=N, 2=1st... -> normalize to -1=R, 0=N, 1=1st...
     gear = ac_gear - 1
-    return _normalize_rpm_sample("AC / ACC", rpm, max_rpm, gear=gear, pit=pit, active=True)
+    return _normalize_rpm_sample(
+        "AC / ACC", rpm, max_rpm, gear=gear, pit=pit, active=True,
+        speed=speed, throttle=throttle, brake=brake,
+        acc_g=acc_g, susp_travel=susp_travel, front_slip=front_slip, tyres_out=tyres_out,
+    )
 
 
 def parse_forza_packet(data: bytes) -> dict | None:
@@ -2430,13 +2641,20 @@ def parse_forza_packet(data: bytes) -> dict | None:
     if is_race_on == 0:
         return _normalize_rpm_sample(source, 0.0, 0.0, active=False)
     gear = 0
-    if n == 324:
-        raw_gear = data[0xF4 + 0x4B]
+    speed = 0.0
+    throttle = 0.0
+    brake = 0.0
+    dash_off = 0xF4 if n == 324 else (0xE8 if n in (311, 331) else None)
+    if dash_off is not None and n >= dash_off + 0x4C:
+        speed = struct.unpack_from("<f", data, dash_off + 0x0C)[0]
+        throttle = data[dash_off + 0x47] / 255.0
+        brake = data[dash_off + 0x48] / 255.0
+        raw_gear = data[dash_off + 0x4B]
         gear = -1 if raw_gear == 0 else (0 if raw_gear == 11 else int(raw_gear))
-    elif n in (311, 331):
-        raw_gear = data[0xE8 + 0x4B]
-        gear = -1 if raw_gear == 0 else (0 if raw_gear == 11 else int(raw_gear))
-    return _normalize_rpm_sample(source, rpm, max_rpm, gear=gear, active=True)
+    return _normalize_rpm_sample(
+        source, rpm, max_rpm, gear=gear, active=True,
+        speed=speed, throttle=throttle, brake=brake,
+    )
 
 
 def parse_outgauge_packet(data: bytes, peak_state: dict) -> dict | None:
@@ -2445,8 +2663,11 @@ def parse_outgauge_packet(data: bytes, peak_state: dict) -> dict | None:
         return None
     car = data[4:8].split(b"\x00", 1)[0].decode("ascii", errors="ignore").strip()
     raw_gear = data[10]
+    speed = struct.unpack_from("<f", data, 12)[0]
     rpm = struct.unpack_from("<f", data, 16)[0]
     show_lights = struct.unpack_from("<I", data, 44)[0]
+    throttle = struct.unpack_from("<f", data, 48)[0]
+    brake = struct.unpack_from("<f", data, 52)[0]
     if not math.isfinite(rpm) or rpm < 0.0 or rpm > 30000.0:
         return None
     if peak_state.get("car") != car:
@@ -2457,9 +2678,13 @@ def parse_outgauge_packet(data: bytes, peak_state: dict) -> dict | None:
     gear = raw_gear - 1  # OutGauge: 0=R, 1=N, 2=1st...
     shift_flag = bool(show_lights & _OUTGAUGE_DL_SHIFT)
     pit_flag = bool(show_lights & _OUTGAUGE_DL_PITSPEED)
+    abs_flag = bool(show_lights & _OUTGAUGE_DL_ABS)
+    tc_flag = bool(show_lights & _OUTGAUGE_DL_TC)
     return _normalize_rpm_sample(
         "OutGauge", rpm, peak_state["max_rpm"],
         gear=gear, pit=pit_flag, active=True, shift_override=shift_flag,
+        speed=speed, throttle=throttle, brake=brake,
+        abs_active=abs_flag, tc_active=tc_flag,
     )
 
 
@@ -2470,6 +2695,9 @@ def parse_dirt_packet(data: bytes) -> dict | None:
         return None
     if struct.unpack_from("<H", data, 0)[0] in _F1_HEADER_LAYOUTS:
         return None
+    speed = struct.unpack_from("<f", data, 0x1C)[0]
+    throttle = struct.unpack_from("<f", data, 0x74)[0]
+    brake = struct.unpack_from("<f", data, 0x7C)[0]
     raw_gear = struct.unpack_from("<f", data, 0x84)[0]
     raw_rpm = struct.unpack_from("<f", data, 0x94)[0]
     if not (math.isfinite(raw_gear) and math.isfinite(raw_rpm)):
@@ -2488,7 +2716,10 @@ def parse_dirt_packet(data: bytes) -> dict | None:
         gear = g_int - 1
     else:
         gear = -1 if g_int == 10 else g_int
-    return _normalize_rpm_sample("DiRT / OutSim", rpm, max_rpm, gear=gear, active=True)
+    return _normalize_rpm_sample(
+        "DiRT / OutSim", rpm, max_rpm, gear=gear, active=True,
+        speed=speed, throttle=throttle, brake=brake,
+    )
 
 
 def parse_f1_packet(data: bytes, f1_state: dict) -> dict | None:
@@ -2523,6 +2754,9 @@ def parse_f1_packet(data: bytes, f1_state: dict) -> dict | None:
         base = hdr_size + player_idx * p6_stride
         if len(data) < base + 20:
             return None
+        speed = float(struct.unpack_from("<H", data, base + 0)[0]) / 3.6
+        throttle = struct.unpack_from("<f", data, base + 2)[0]
+        brake = struct.unpack_from("<f", data, base + 10)[0]
         gear = struct.unpack_from("<b", data, base + 15)[0]
         rpm = float(struct.unpack_from("<H", data, base + 16)[0])
         rev_pct = float(data[base + 19])
@@ -2537,6 +2771,9 @@ def parse_f1_packet(data: bytes, f1_state: dict) -> dict | None:
             active=True,
             native_pct=True,
             pct_override=pct,
+            speed=speed,
+            throttle=throttle,
+            brake=brake,
         )
     return None
 
@@ -2555,6 +2792,103 @@ class RpmTelemetryEngine:
         self._last_udp_time: float = 0.0
         self._outgauge_peak: dict = {}
         self._f1_state: dict = {}
+        self._ratio_hist: dict[int, list[float]] = {}
+        self._ratio_src: str = ""
+        self._prev_acc_g: tuple[float, float, float] | None = None
+        self._prev_susp: tuple[float, float, float, float] | None = None
+
+    @staticmethod
+    def telemetry_active() -> bool:
+        return bool(controller.rpm_enabled or controller.pedal_rumble_enabled or controller.ffb_enabled)
+
+    def reset_pedal_history(self) -> None:
+        self._ratio_hist.clear()
+        self._ratio_src = ""
+        self._prev_acc_g = None
+        self._prev_susp = None
+
+    def _finalize_sample(self, sample: dict) -> dict:
+        if not sample.get("active"):
+            self.reset_pedal_history()
+            return sample
+        src = sample.get("src", "")
+        if src != self._ratio_src:
+            self._ratio_hist.clear()
+            self._ratio_src = src
+            self._prev_acc_g = None
+            self._prev_susp = None
+        spd = float(sample.pop("_spd", 0.0))
+        thr = float(sample.pop("_thr", 0.0))
+        brk = float(sample.pop("_brk", 0.0))
+        abs_on = bool(sample.pop("_abs", False))
+        tc_on = bool(sample.pop("_tc", False))
+        acc_g = sample.pop("_acc_g", None)
+        susp = sample.pop("_susp", None)
+        fslip = float(sample.pop("_fslip", 0.0))
+        tyres_out = max(0, min(4, int(sample.pop("_tout", 0))))
+        spd_kmh = max(0.0, spd * 3.6) if math.isfinite(spd) else 0.0
+        gear = int(sample.get("gear", 0))
+        rpm = float(sample.get("rpm", 0.0))
+        hist = self._ratio_hist.setdefault(gear, [])
+        if gear >= 1 and spd > 6.0 and rpm > 1200.0 and brk < 0.05:
+            ratio = rpm / spd
+            if len(hist) < 12 or ratio <= (sum(hist) / len(hist)) * 1.25:
+                hist.append(ratio)
+                if len(hist) > 50:
+                    del hist[0]
+        lockup = 0.0
+        wheelspin = 0.0
+        if brk > 0.1:
+            if abs_on:
+                lockup = 1.0
+            elif thr < 0.1 and gear >= 1 and spd > 5.0 and len(hist) >= 12:
+                base = sum(hist) / len(hist)
+                if base > 0.0 and (rpm / spd) < base * 0.90:
+                    lockup = _clamp((0.90 - (rpm / spd) / base) / 0.25, 0.35, 1.0)
+        if thr > 0.15:
+            if tc_on:
+                wheelspin = 1.0
+            elif gear >= 1 and spd > 5.0 and len(hist) >= 12:
+                base = sum(hist) / len(hist)
+                if base > 0.0 and (rpm / spd) > base * 1.12:
+                    wheelspin = _clamp(((rpm / spd) / base - 1.12) / 0.30, 0.30, 1.0)
+
+        crash = 0.0
+        if acc_g is not None:
+            gx, gy, gz = acc_g
+            g_mag = math.sqrt(gx * gx + gy * gy + gz * gz)
+            g_delta = 0.0
+            if self._prev_acc_g is not None:
+                px, py, pz = self._prev_acc_g
+                g_delta = math.sqrt((gx - px) ** 2 + (gy - py) ** 2 + (gz - pz) ** 2)
+            self._prev_acc_g = acc_g
+            if spd_kmh >= 5.0 and (g_delta >= 3.5 or g_mag >= 8.5):
+                crash = _clamp(max((g_delta - 3.5) / 3.0, (g_mag - 8.5) / 3.0), 0.3, 1.0)
+        else:
+            self._prev_acc_g = None
+
+        kerb = 0.0
+        if susp is not None:
+            if self._prev_susp is not None and spd_kmh >= 10.0:
+                max_ds = max(abs(susp[i] - self._prev_susp[i]) for i in range(4))
+                if max_ds > 0.004:
+                    kerb = _clamp((max_ds - 0.004) / 0.014, 0.2, 1.0)
+            self._prev_susp = susp
+        else:
+            self._prev_susp = None
+
+        understeer = 0.0
+        if spd_kmh > 30.0 and brk < 0.25 and fslip > 1.15:
+            understeer = _clamp((fslip - 1.15) / 0.85, 0.3, 1.0)
+
+        sample["lk"] = round(lockup, 3)
+        sample["ws"] = round(wheelspin, 3)
+        sample["spd"] = round(spd_kmh, 1)
+        sample["cr"] = round(crash, 3)
+        sample["to"] = tyres_out
+        sample["kb"] = round(kerb, 3)
+        sample["us"] = round(understeer, 3)
+        return sample
 
     def start(self) -> None:
         port_specs = [
@@ -2613,7 +2947,7 @@ class RpmTelemetryEngine:
                         break
                     except OSError:
                         break
-                    if not controller.rpm_enabled:
+                    if not self.telemetry_active():
                         continue
                     sample = self._parse_udp(kind, data)
                     if sample is not None:
@@ -2641,19 +2975,20 @@ class RpmTelemetryEngine:
         return None
 
     def sample(self) -> dict:
-        if not controller.rpm_enabled:
+        if not self.telemetry_active():
+            self.reset_pedal_history()
             return _normalize_rpm_sample("", 0.0, 0.0, active=False)
         ac = read_ac_shared_memory()
         if ac is not None and ac.get("active"):
-            return ac
+            return self._finalize_sample(ac)
         with self._lock:
             udp = self._last_udp_sample
             udp_t = self._last_udp_time
         if udp is not None and (time.monotonic() - udp_t) <= RPM_STALE_S:
-            return udp
+            return self._finalize_sample(dict(udp))
         if ac is not None:
-            return ac
-        return _normalize_rpm_sample("", 0.0, 0.0, active=False)
+            return self._finalize_sample(ac)
+        return self._finalize_sample(_normalize_rpm_sample("", 0.0, 0.0, active=False))
 
 
 rpm_engine = RpmTelemetryEngine()
@@ -2681,7 +3016,8 @@ async def rpm_loop():
         await asyncio.sleep(period)
         try:
             ws = controller.ws
-            if ws is None or not controller.rpm_enabled:
+            if ws is None or not rpm_engine.telemetry_active():
+                rpm_engine.reset_pedal_history()
                 controller.rpm_text = ""
                 last_active = False
                 last_status = None
@@ -2696,7 +3032,7 @@ async def rpm_loop():
                 msg = {"type": "rpm", **sample}
                 await ws.send(json.dumps(msg, separators=(",", ":")))
                 last_active = active
-            if active:
+            if controller.rpm_enabled and active:
                 controller.rpm_text = f"  RPM {sample['rpm']:5d}/{sample['max']:5d} ({sample['src']})"
             else:
                 controller.rpm_text = ""
@@ -2940,7 +3276,20 @@ async def handle_control_message(websocket, data: dict) -> None:
             if wanted_rpm != controller.rpm_enabled:
                 controller.rpm_enabled = wanted_rpm
                 print(f"\n[RPM] RPM lights {'ENABLED' if wanted_rpm else 'DISABLED'}")
-                await websocket.send(rpm_status_message(rpm_engine.sample() if wanted_rpm else None))
+                await websocket.send(rpm_status_message(rpm_engine.sample() if rpm_engine.telemetry_active() else None))
+        if "pedal_rumble" in data:
+            wanted_pr = bool(data.get("pedal_rumble"))
+            if wanted_pr != controller.pedal_rumble_enabled:
+                controller.pedal_rumble_enabled = wanted_pr
+                print(f"\n[RUMBLE] Pedal rumble {'ENABLED' if wanted_pr else 'DISABLED'}")
+                await websocket.send(rpm_status_message(rpm_engine.sample() if rpm_engine.telemetry_active() else None))
+        if "reverse_pedals" in data and isinstance(data.get("reverse_pedals"), dict):
+            rp = data["reverse_pedals"]
+            controller.reverse_pedals = {
+                "throttle": bool(rp.get("throttle", False)),
+                "brake": bool(rp.get("brake", False)),
+                "clutch": bool(rp.get("clutch", False)),
+            }
         if "keyboard_bindings" in data:
             wanted_kb = bool(data.get("keyboard_bindings"))
             if wanted_kb != controller.keyboard_bindings:
@@ -3115,7 +3464,10 @@ async def handle_client(websocket):
     controller.ffb_text = ""
     controller.ffb_short = ""
     controller.rpm_enabled = False
+    controller.pedal_rumble_enabled = False
+    controller.reverse_pedals = {"throttle": False, "brake": False, "clutch": False}
     controller.rpm_text = ""
+    rpm_engine.reset_pedal_history()
     controller.normal_vjoy_buttons = {}
     controller.keyboard_bindings = False
     controller.current_user = None
@@ -3321,7 +3673,10 @@ async def handle_client(websocket):
             controller.rumble_text = ""
             controller.rumble_short = ""
             controller.rpm_enabled = False
+            controller.pedal_rumble_enabled = False
+            controller.reverse_pedals = {"throttle": False, "brake": False, "clutch": False}
             controller.rpm_text = ""
+            rpm_engine.reset_pedal_history()
             controller.current_user = None
             # Reset Forza state
             controller.handbrake = 0.0
